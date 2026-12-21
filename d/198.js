@@ -1,0 +1,1 @@
+HOLDOC.defs(198,[["value","ADELIC_PRINCIPAL_LEVEL_CONJ_MAXIMAL_COMPACT","","FLT/adelicprincipalunit.ml:34"],["value","COMPACT_IN_ADELIC_PRINCIPAL_LEVEL_FINITE_GL","","FLT/adelicprincipalunit.ml:547"],["value","ADELIC_MAXIMAL_COMPACT_FINITE_PRINCIPAL_COSETS","","FLT/adelicprincipalunit.ml:732"]]);

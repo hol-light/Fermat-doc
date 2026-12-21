@@ -1,0 +1,1 @@
+HOLDOC.defs(2539,[["value","placespecpointiff_saved_interface","","FLT/placespecpointiff.ml:219"],["theorem","LAURENT_QEXPAND_MODULAR_JBAR","|- !(k0:B ring) hq q.\n        field k0 /\\ ring_homomorphism(rational_field,k0) hq /\\ ~(q = 0)\n        ==> laurent_qexpand k0 q (modular_jbar k0 hq) = modular_jnbar k0 hq q","FLT/placespecpointiff.ml:224"]]);

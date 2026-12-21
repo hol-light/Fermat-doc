@@ -1,0 +1,1 @@
+HOLDOC.defs(909,[["theorem","EXISTS_IDELE_NORM_EQ_AND_SND_EQ_ONE","|- !(k:A ring) (r:real).\n        number_field k /\\ &0 < r\n        ==> ?z. ring_unit (adele_ring k) z /\\\n                SND z = ring_1(finite_adele_ring(ring_of_integers k)) /\\\n                idele_norm k z = r","FLT/idelenormone.ml:13"]]);

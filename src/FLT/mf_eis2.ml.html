@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/mf_eis2.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/mf_eis2.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/mf_eis2.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (8)</summary><ul class="outline"><li class="k-value"><a href="#L44" title="mf_eis2_saved_interface">mf_eis2_saved_interface</a></li>
+<li class="k-theorem"><a href="#L53" title="LAT_MOEBIUS">LAT_MOEBIUS</a></li>
+<li class="k-theorem"><a href="#L67" title="ROWMUL_BIJECTION">ROWMUL_BIJECTION</a></li>
+<li class="k-theorem"><a href="#L75" title="WP_MOEBIUS">WP_MOEBIUS</a></li>
+<li class="k-theorem"><a href="#L106" title="NORM_INV_SQUARE_SHIFT">NORM_INV_SQUARE_SHIFT</a></li>
+<li class="k-theorem"><a href="#L123" title="INV_SQUARE_SHIFT_USUMMABLE">INV_SQUARE_SHIFT_USUMMABLE</a></li>
+<li class="k-theorem"><a href="#L158" title="E2_ROWS_USUMS">E2_ROWS_USUMS</a></li>
+<li class="k-theorem"><a href="#L180" title="USUMS_VSUM">USUMS_VSUM</a></li></ul></details>
+<details open><summary>Loads (2)</summary><ul><li><a href="mf_eisdim.ml.html">FLT/mf_eisdim.ml</a></li><li><a href="mf_weierstrass.ml.html">FLT/mf_weierstrass.ml</a></li></ul></details>
+<details><summary>Loaded by (9)</summary><ul><li><a href="artinltwist.ml.html">FLT/artinltwist.ml</a></li><li><a href="fibremodelpifin_state.ml.html">FLT/fibremodelpifin_state.ml</a></li><li><a href="mf_eis2char.ml.html">FLT/mf_eis2char.ml</a></li><li><a href="mf_fricke.ml.html">FLT/mf_fricke.ml</a></li><li><a href="mf_wzeta.ml.html">FLT/mf_wzeta.ml</a></li><li><a href="mg_ram_orbits.ml.html">FLT/mg_ram_orbits.ml</a></li><li><a href="mg_x0_integral_lift_jcharts.ml.html">FLT/mg_x0_integral_lift_jcharts.ml</a></li><li><a href="modcurve_prolongmul.ml.html">FLT/modcurve_prolongmul.ml</a></li><li><a href="modcurve_valltoneinf.ml.html">FLT/modcurve_valltoneinf.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="204"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Weight 2 Eisenstein series, part 1: lattice sums. Let N &gt;= 1 and let wt   *)</c>
+<c>(* be a weight that is periodic mod N in both variables (latper). The sums   *)</c>
+<c>(* of (c t + d)^-2 converge only conditionally, so the weight 2 lattice sum  *)</c>
+<c>(* is defined through the Weierstrass function wp t of the lattice Z t + Z   *)</c>
+<c>(* (mf_weierstrass.ml) and E_2 (e2, mf_level1.ml):                           *)</c>
+<c>(*   L(t) = N^-2 sum_{a,b &lt; N} wt(a,b) (wp t ((a t + b)/N) + pi^2 E_2(t)/3)  *)</c>
+<c>(* (latsum2). It is the sum over c, unordered, of the absolutely convergent  *)</c>
+<c>(* sums over d of wt(c,d) (c t + d)^-2 (LATSUM2_USUMS), and it has the       *)</c>
+<c>(* q_N-expansion of the lattice sums of mf_eisconst.ml for k = 2             *)</c>
+<c>(* (LATSUM2_QEXPANSION). For A = (a b; c d) in SL2(Z) (LATSUM2_SLASH)        *)</c>
+<c>(*   L | A = L1 - 2 pi i c N^-2 M / (c t + d),                               *)</c>
+<c>(* where L1 is the lattice sum of the weight x -&gt; wt(x A^-1) and M is the    *)</c>
+<c>(* total mass sum_{a,b &lt; N} wt(a,b) (latmass). So the lattice sum is in      *)</c>
+<c>(* M_2(N,chi) when M = 0 and wt(x A^-1) = chi(d_A) wt(x) for A in Gamma0(N)  *)</c>
+<c>(* (LATSUM2_MODULAR_FORM_CHAR).                                              *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The Weierstrass function. For A in SL2(Z), lat (A t) x = lat t (x         *)</c>
+<c>(* A)/j(A,t) (LAT_MOEBIUS), and x -&gt; x A is a bijection of Z^2, so wp (A t)  *)</c>
+<c>(* (w/j) = j^2 wp t w (WP_MOEBIUS). The points ((x A)_1 t + (x A)_2)/N       *)</c>
+<c>(* reduce mod the lattice to the points of the residues of x A mod N         *)</c>
+<c>(* (WP_RESIDUE_POINT, by WP_PERIODIC), x -&gt; x A permutes the residues mod N  *)</c>
+<c>(* (RESIDUE_BOX_PERMUTE), and E_2 transforms by E2_TRANSFORM.                *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The iterated sums. The rows sum_d (w + d)^-2 converge absolutely          *)</c>
+<c>(* (INV_SQUARE_SHIFT_USUMMABLE), and so does the sum over c of the rows of   *)</c>
+<c>(* E_2, by the auxiliary series e2aux of mf_level1.ml (E2_ROWS_USUMS). Sums  *)</c>
+<c>(* over Z split into the residue classes mod N (USUMS_RESIDUES). For         *)</c>
+<c>(* c = a + N c1 and d = b + N d1 the sum over d of (c t + d)^-2 is N^-2      *)</c>
+<c>(* times the row of wpterm t (-w) plus the row of (c1 t + d1)^-2, where      *)</c>
+<c>(* w = (a t + b)/N (WP_ROW_SPLIT). The first rows sum to wp t w              *)</c>
+<c>(* (WP_ROWS_USUMS, WP_EVEN) and the second to (pi^2/3) E_2(t).               *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The q-expansion. The row computation of mf_eisconst.ml (the Lipschitz     *)</c>
+<c>(* formula and the Lambert regrouping) works for k = 2 once the rows         *)</c>
+<c>(* converge absolutely (LATSUM2_ROW), and the q-expansion gives the          *)</c>
+<c>(* holomorphy and the boundedness at infinity (QEXPANSION_HOLOMORPHIC,       *)</c>
+<c>(* QEXPANSION_BOUNDED).                                                      *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 7 of the 32 theorems of this file are kept.   *)</c>
+
+<a s=0>needs</a> <a href="mf_eisdim.ml.html"><g>"FLT/mf_eisdim.ml"</g></a>;;
+<a s=0>needs</a> <a href="mf_weierstrass.ml.html"><g>"FLT/mf_weierstrass.ml"</g></a>;;
+<k>let</k> <d s=1>mf_eis2_saved_interface</d> = !<a s=2>the_interface</a>;;
+<a s=3>prioritize_num</a>();;
+<a s=4>prioritize_real</a>();;
+<a s=5>prioritize_complex</a>();;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The Weierstrass function under SL2(Z).                                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=6>LAT_MOEBIUS</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>A</v> <v>t</v> <v>x</v>. <v>A</v> <a s=9>IN</a> <a s=10>group_carrier</a> <a s=11>modular_group</a> <a s=12>/\</a> <v>t</v> <a s=9>IN</a> <a s=13>upper_halfplane</a>
+           <a s=14>==&gt;</a> <a s=15>mf_lat</a> (<a s=16>fractional_linear</a> <v>A</v> <v>t</v>) <v>x</v> =
+               <a s=15>mf_lat</a> <v>t</v> (<a s=17>rowmul</a> <v>x</v> <v>A</v>) <m c=0>/</m> <a s=20>automorphy_factor</a> <v>A</v> <v>t</v>`</t>,
+  <a s=21>REPEAT</a> <a s=22>STRIP_TAC</a> <a s=23>THEN</a>
+  <a s=24>MP_TAC</a>(<a s=25>SPECL</a> [<t>`A:mat2`</t>; <t>`t:<a s=26>complex</a>`</t>] <a s=27>AUTOMORPHY_FACTOR_NONZERO_MODULAR</a>) <a s=23>THEN</a>
+  <a s=28>ASM_REWRITE_TAC</a>[] <a s=23>THEN</a>
+  <a s=29>SPEC_TAC</a>(<t>`x:int#int`</t>,<t>`x:int#int`</t>) <a s=23>THEN</a> <a s=29>SPEC_TAC</a>(<t>`A:mat2`</t>,<t>`A:mat2`</t>) <a s=23>THEN</a>
+  <a s=30>REWRITE_TAC</a>[<a s=31>FORALL_MAT2</a>; <a s=32>FORALL_PAIR_THM</a>; <a s=33>mf_lat</a>; <a s=34>rowmul</a>;
+              <a s=35>FRACTIONAL_LINEAR_MAT2</a>; <a s=36>AUTOMORPHY_FACTOR_MAT2</a>;
+              <a s=37>RING_MAT2_COMPONENT</a>; <a s=38>FST</a>; <a s=39>SND</a>] <a s=23>THEN</a>
+  <a s=30>REWRITE_TAC</a>[<a s=40>int_add_th</a>; <a s=41>int_mul_th</a>; <a s=42>CX_ADD</a>; <a s=43>CX_MUL</a>] <a s=23>THEN</a>
+  <a s=21>REPEAT</a> <a s=44>GEN_TAC</a> <a s=23>THEN</a> <a s=45>CONV_TAC</a> <a s=46>COMPLEX_FIELD</a>);;
+
+<k>let</k> <d s=47>ROWMUL_BIJECTION</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>A</v>. <v>A</v> <a s=9>IN</a> <a s=10>group_carrier</a> <a s=11>modular_group</a>
+       <a s=14>==&gt;</a> (<a s=8>!</a><v>x</v> <v>y</v>. <a s=17>rowmul</a> <v>x</v> <v>A</v> = <a s=17>rowmul</a> <v>y</v> <v>A</v> <a s=14>==&gt;</a> <v>x</v> = <v>y</v>) <a s=12>/\</a>
+           (<a s=8>!</a><v>y</v>. <a s=48>?</a><v>x</v>. <a s=17>rowmul</a> <v>x</v> <v>A</v> = <v>y</v>)`</t>,
+  <a s=30>REWRITE_TAC</a>[<a s=49>MODULAR_GROUP_CARRIER</a>; <a s=50>IN_ELIM_THM</a>] <a s=23>THEN</a> <a s=21>REPEAT</a> <a s=22>STRIP_TAC</a> <a s=51>THENL</a>
+   [<a s=52>ASM_MESON_TAC</a>[<a s=53>ROWMUL_ADJ</a>];
+    <a s=54>EXISTS_TAC</a> <t>`<a s=17>rowmul</a> y (<a s=55>mat2_adj</a> A)`</t> <a s=23>THEN</a> <a s=52>ASM_MESON_TAC</a>[<a s=53>ROWMUL_ADJ</a>]]);;
+
+<k>let</k> <d s=56>WP_MOEBIUS</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>A</v> <v>t</v> <v>w</v>. <v>A</v> <a s=9>IN</a> <a s=10>group_carrier</a> <a s=11>modular_group</a> <a s=12>/\</a> <v>t</v> <a s=9>IN</a> <a s=13>upper_halfplane</a>
+           <a s=14>==&gt;</a> <a s=57>wp</a> (<a s=16>fractional_linear</a> <v>A</v> <v>t</v>) (<v>w</v> <m c=0>/</m> <a s=20>automorphy_factor</a> <v>A</v> <v>t</v>) =
+               <a s=20>automorphy_factor</a> <v>A</v> <v>t</v> <m c=1>pow</m> 2 <m c=2>*</m> <a s=57>wp</a> <v>t</v> <v>w</v>`</t>,
+  <a s=21>REPEAT</a> <a s=22>STRIP_TAC</a> <a s=23>THEN</a> <a s=30>REWRITE_TAC</a>[<a s=65>wp</a>] <a s=23>THEN</a>
+  <a s=66>SUBGOAL_THEN</a>
+   <t>`<a s=67>wpterm</a> (<a s=16>fractional_linear</a> A t) (w <m c=0>/</m> <a s=20>automorphy_factor</a> A t) =
+    (\<v>x</v>. <a s=20>automorphy_factor</a> A t <m c=1>pow</m> 2 <m c=2>*</m> <a s=67>wpterm</a> t w <v>x</v>) <a s=68>o</a> (\<v>x</v>. <a s=17>rowmul</a> <v>x</v> A)`</t>
+  <a s=69>SUBST1_TAC</a> <a s=51>THENL</a>
+   [<a s=30>REWRITE_TAC</a>[<a s=70>FUN_EQ_THM</a>; <a s=71>o_DEF</a>; <a s=72>wpterm</a>] <a s=23>THEN</a> <a s=73>X_GEN_TAC</a> <t>`x:int#int`</t> <a s=23>THEN</a>
+    <a s=74>ASM_SIMP_TAC</a>[<a s=6>LAT_MOEBIUS</a>] <a s=23>THEN</a>
+    <a s=30>REWRITE_TAC</a>[<a s=75>complex_div</a>; <a s=76>GSYM</a> <a s=77>COMPLEX_SUB_RDISTRIB</a>; <a s=78>COMPLEX_POW_MUL</a>;
+                <a s=79>COMPLEX_INV_MUL</a>; <a s=80>COMPLEX_POW_INV</a>; <a s=81>COMPLEX_INV_INV</a>] <a s=23>THEN</a>
+    <a s=45>CONV_TAC</a> <a s=82>COMPLEX_RING</a>;
+    <a s=83>ALL_TAC</a>] <a s=23>THEN</a>
+  <a s=24>MP_TAC</a>(<a s=84>ISPECL</a> [<t>`\x:int#int. <a s=17>rowmul</a> x A`</t>;
+                 <t>`\<v>x</v>. <a s=20>automorphy_factor</a> A t <m c=1>pow</m> 2 <m c=2>*</m> <a s=67>wpterm</a> t w <v>x</v>`</t>]
+                 <a s=85>USUM_UNIV_BIJECTION</a>) <a s=23>THEN</a>
+  <a s=86>ANTS_TAC</a> <a s=51>THENL</a>
+   [<a s=30>REWRITE_TAC</a>[] <a s=23>THEN</a> <a s=52>ASM_MESON_TAC</a>[<a s=47>ROWMUL_BIJECTION</a>];
+    <a s=87>DISCH_THEN</a> <a s=69>SUBST1_TAC</a>] <a s=23>THEN</a>
+  <a s=88>MATCH_MP_TAC</a> <a s=89>FAMILY_SUM_UNIQUE</a> <a s=23>THEN</a>
+  <a s=88>MATCH_MP_TAC</a> <a s=90>FAMILY_SUMS_COMPLEX_LMUL</a> <a s=23>THEN</a>
+  <a s=30>REWRITE_TAC</a>[<a s=91>ETA_AX</a>] <a s=23>THEN</a> <a s=88>MATCH_MP_TAC</a> <a s=92>USUMS_USUM</a> <a s=23>THEN</a>
+  <a s=74>ASM_SIMP_TAC</a>[<a s=93>WPTERM_USUMMABLE</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Absolute convergence of the rows of weight 2 lattice sums, and sums over  *)</c>
+<c>(* the residue classes mod N.                                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=94>NORM_INV_SQUARE_SHIFT</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>w</v> <v>x</v>. <m c=3>&amp;</m>2 <m c=2>*</m> <a s=97>norm</a>(<v>w</v>:<a s=26>complex</a>) <m c=4>&lt;=</m> <a s=97>norm</a> <v>x</v> <a s=12>/\</a> <a s=101>~</a>(<v>x</v> = <a s=102>Cx</a>(<m c=3>&amp;</m>0))
+         <a s=14>==&gt;</a> <a s=97>norm</a>(<a s=103>inv</a>((<v>w</v> <m c=5>+</m> <v>x</v>) <m c=1>pow</m> 2)) <m c=4>&lt;=</m> <m c=3>&amp;</m>4 <m c=2>*</m> <a s=103>inv</a>(<a s=97>norm</a> <v>x</v> <m c=1>pow</m> 2)`</t>,
+  <a s=21>REPEAT</a> <a s=22>STRIP_TAC</a> <a s=23>THEN</a> <a s=30>REWRITE_TAC</a>[<a s=107>COMPLEX_NORM_INV</a>; <a s=108>COMPLEX_NORM_POW</a>] <a s=23>THEN</a>
+  <a s=66>SUBGOAL_THEN</a> <t>`<m c=3>&amp;</m>0 <m c=6>&lt;</m> <a s=97>norm</a>(x:<a s=26>complex</a>)`</t> <a s=112>ASSUME_TAC</a> <a s=51>THENL</a>
+   [<a s=28>ASM_REWRITE_TAC</a>[<a s=113>NORM_POS_LT</a>; <a s=114>COMPLEX_VEC_0</a>]; <a s=83>ALL_TAC</a>] <a s=23>THEN</a>
+  <a s=88>MATCH_MP_TAC</a> <a s=115>REAL_LE_TRANS</a> <a s=23>THEN</a>
+  <a s=54>EXISTS_TAC</a> <t>`<a s=103>inv</a>((<a s=97>norm</a>(x:<a s=26>complex</a>) <m c=0>/</m> <m c=3>&amp;</m>2) <m c=1>pow</m> 2)`</t> <a s=23>THEN</a> <a s=116>CONJ_TAC</a> <a s=51>THENL</a>
+   [<a s=88>MATCH_MP_TAC</a> <a s=117>REAL_LE_INV2</a> <a s=23>THEN</a> <a s=116>CONJ_TAC</a> <a s=51>THENL</a>
+     [<a s=88>MATCH_MP_TAC</a> <a s=118>REAL_POW_LT</a> <a s=23>THEN</a> <a s=119>ASM_REAL_ARITH_TAC</a>;
+      <a s=88>MATCH_MP_TAC</a> <a s=120>REAL_POW_LE2</a> <a s=23>THEN</a> <a s=116>CONJ_TAC</a> <a s=51>THENL</a>
+       [<a s=119>ASM_REAL_ARITH_TAC</a>;
+        <a s=121>UNDISCH_TAC</a> <t>`<m c=3>&amp;</m>2 <m c=2>*</m> <a s=97>norm</a>(w:<a s=26>complex</a>) <m c=4>&lt;=</m> <a s=97>norm</a>(x:<a s=26>complex</a>)`</t> <a s=23>THEN</a>
+        <a s=122>NORM_ARITH_TAC</a>]];
+    <a s=88>MATCH_MP_TAC</a> <a s=123>REAL_EQ_IMP_LE</a> <a s=23>THEN</a> <a s=121>UNDISCH_TAC</a> <t>`<m c=3>&amp;</m>0 <m c=6>&lt;</m> <a s=97>norm</a>(x:<a s=26>complex</a>)`</t> <a s=23>THEN</a>
+    <a s=45>CONV_TAC</a> <a s=124>REAL_FIELD</a>]);;
+
+<k>let</k> <d s=125>INV_SQUARE_SHIFT_USUMMABLE</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>w</v>. <a s=126>family_summable</a> (:int) (\<v>n</v>. <a s=103>inv</a>((<v>w</v> <m c=5>+</m> <a s=102>Cx</a>(real_of_int <v>n</v>)) <m c=1>pow</m> 2))`</t>,
+  <a s=44>GEN_TAC</a> <a s=23>THEN</a> <a s=88>MATCH_MP_TAC</a> <a s=127>USUMMABLE_INT_SYM</a> <a s=23>THEN</a>
+  <a s=128>X_CHOOSE_TAC</a> <t>`M:num`</t> (<a s=129>SPEC</a> <t>`<m c=3>&amp;</m>2 <m c=2>*</m> <a s=97>norm</a>(w:<a s=26>complex</a>) <m c=5>+</m> <m c=3>&amp;</m>1`</t> <a s=130>REAL_ARCH_SIMPLE</a>) <a s=23>THEN</a>
+  <a s=54>EXISTS_TAC</a>
+   <t>`\<v>m</v>. if <v>m</v> <m c=4>&lt;=</m> M
+        then <a s=97>norm</a>(<a s=103>inv</a>((w <m c=5>+</m> <a s=102>Cx</a>(<m c=3>&amp;</m><v>m</v>)) <m c=1>pow</m> 2)) <m c=5>+</m> <a s=97>norm</a>(<a s=103>inv</a>((w <m c=7>-</m> <a s=102>Cx</a>(<m c=3>&amp;</m><v>m</v>)) <m c=1>pow</m> 2))
+        else <m c=3>&amp;</m>4 <m c=2>*</m> <a s=103>inv</a>(<m c=3>&amp;</m><v>m</v> <m c=1>pow</m> 2)`</t> <a s=23>THEN</a>
+  <a s=116>CONJ_TAC</a> <a s=51>THENL</a>
+   [<a s=88>MATCH_MP_TAC</a> <a s=135>REAL_SUMMABLE_EQ_EVENTUALLY</a> <a s=23>THEN</a>
+    <a s=54>EXISTS_TAC</a> <t>`\<v>m</v>. <m c=3>&amp;</m>4 <m c=2>*</m> <a s=103>inv</a>(<m c=3>&amp;</m><v>m</v> <m c=1>pow</m> 2)`</t> <a s=23>THEN</a> <a s=116>CONJ_TAC</a> <a s=51>THENL</a>
+     [<a s=54>EXISTS_TAC</a> <t>`M <m c=5>+</m> 1`</t> <a s=23>THEN</a>
+      <a s=136>SIMP_TAC</a>[<a s=137>ARITH_RULE</a> <t>`M <m c=5>+</m> 1 <m c=4>&lt;=</m> n <a s=14>==&gt;</a> <a s=101>~</a>(n <m c=4>&lt;=</m> M)`</t>];
+      <a s=88>MATCH_MP_TAC</a> <a s=138>REAL_SUMMABLE_LMUL</a> <a s=23>THEN</a>
+      <a s=136>SIMP_TAC</a>[<a s=139>REAL_SUMMABLE_ZETA_INTEGER</a>; <a s=140>LE_REFL</a>]];
+    <a s=73>X_GEN_TAC</a> <t>`m:num`</t> <a s=23>THEN</a>
+    <a s=30>REWRITE_TAC</a>[<a s=141>int_of_num_th</a>; <a s=142>int_neg_th</a>; <a s=143>CX_NEG</a>; <a s=76>GSYM</a> <a s=144>complex_sub</a>] <a s=23>THEN</a>
+    <a s=145>COND_CASES_TAC</a> <a s=51>THENL</a>
+     [<a s=24>MP_TAC</a>(<a s=146>ISPEC</a> <t>`<a s=103>inv</a>((w <m c=5>+</m> <a s=102>Cx</a>(<m c=3>&amp;</m>m)) <m c=1>pow</m> 2)`</t> <a s=147>NORM_POS_LE</a>) <a s=23>THEN</a>
+      <a s=24>MP_TAC</a>(<a s=146>ISPEC</a> <t>`<a s=103>inv</a>((w <m c=7>-</m> <a s=102>Cx</a>(<m c=3>&amp;</m>m)) <m c=1>pow</m> 2)`</t> <a s=147>NORM_POS_LE</a>) <a s=23>THEN</a>
+      <m c=8>REAL_ARITH_TAC</m>;
+      <a s=83>ALL_TAC</a>] <a s=23>THEN</a>
+    <a s=66>SUBGOAL_THEN</a> <t>`<m c=3>&amp;</m>2 <m c=2>*</m> <a s=97>norm</a>(w:<a s=26>complex</a>) <m c=4>&lt;=</m> <m c=3>&amp;</m>m <a s=12>/\</a> <a s=101>~</a>(<m c=3>&amp;</m>m = <m c=3>&amp;</m>0)`</t>
+    <a s=150>STRIP_ASSUME_TAC</a> <a s=51>THENL</a>
+     [<a s=121>UNDISCH_TAC</a> <t>`<a s=101>~</a>(m:num <m c=4>&lt;=</m> M)`</t> <a s=23>THEN</a>
+      <a s=30>REWRITE_TAC</a>[<a s=151>NOT_LE</a>; <a s=76>GSYM</a> <a s=152>REAL_OF_NUM_LT</a>] <a s=23>THEN</a>
+      <a s=121>UNDISCH_TAC</a> <t>`<m c=3>&amp;</m>2 <m c=2>*</m> <a s=97>norm</a>(w:<a s=26>complex</a>) <m c=5>+</m> <m c=3>&amp;</m>1 <m c=4>&lt;=</m> <m c=3>&amp;</m>M`</t> <a s=23>THEN</a>
+      <a s=24>MP_TAC</a>(<a s=146>ISPEC</a> <t>`w:<a s=26>complex</a>`</t> <a s=147>NORM_POS_LE</a>) <a s=23>THEN</a> <m c=8>REAL_ARITH_TAC</m>;
+      <a s=83>ALL_TAC</a>] <a s=23>THEN</a>
+    <a s=116>CONJ_TAC</a> <a s=51>THENL</a>
+     [<a s=24>MP_TAC</a>(<a s=25>SPECL</a> [<t>`w:<a s=26>complex</a>`</t>; <t>`<a s=102>Cx</a>(<m c=3>&amp;</m>m)`</t>] <a s=94>NORM_INV_SQUARE_SHIFT</a>);
+      <a s=24>MP_TAC</a>(<a s=25>SPECL</a> [<t>`w:<a s=26>complex</a>`</t>; <t>`<m c=9>--</m><a s=102>Cx</a>(<m c=3>&amp;</m>m)`</t>] <a s=94>NORM_INV_SQUARE_SHIFT</a>)] <a s=23>THEN</a>
+    <a s=28>ASM_REWRITE_TAC</a>[<a s=155>NORM_NEG</a>; <a s=156>COMPLEX_NORM_CX</a>; <a s=157>REAL_ABS_NUM</a>; <a s=158>CX_INJ</a>;
+                    <a s=159>COMPLEX_NEG_EQ_0</a>; <a s=76>GSYM</a> <a s=144>complex_sub</a>]]);;
+
+<k>let</k> <d s=160>E2_ROWS_USUMS</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>z</v>. <v>z</v> <a s=9>IN</a> <a s=13>upper_halfplane</a>
+       <a s=14>==&gt;</a> ((\<v>c</v>. <a s=161>family_sum</a> (:int)
+                   (\<v>d</v>. <a s=103>inv</a>((<a s=102>Cx</a>(real_of_int <v>c</v>) <m c=2>*</m> <v>z</v> <m c=5>+</m>
+                             <a s=102>Cx</a>(real_of_int <v>d</v>)) <m c=1>pow</m> 2)))
+            <a s=162>family_sums</a> (<a s=102>Cx</a>(<a s=163>pi</a> <m c=1>pow</m> 2 <m c=0>/</m> <m c=3>&amp;</m>3) <m c=2>*</m> <a s=164>mf_e2</a> <v>z</v>)) (:int)`</t>,
+  <a s=21>REPEAT</a> <a s=22>STRIP_TAC</a> <a s=23>THEN</a>
+  <a s=66>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>c</v>. <a s=161>family_sum</a> (:int)
+          (\<v>d</v>. <a s=103>inv</a>((<a s=102>Cx</a>(real_of_int <v>c</v>) <m c=2>*</m> z <m c=5>+</m> <a s=102>Cx</a>(real_of_int <v>d</v>)) <m c=1>pow</m> 2)) =
+        <a s=161>family_sum</a> (:int) (\<v>d</v>. <a s=165>e2aux</a> z (<v>c</v>,<v>d</v>))`</t>
+  (<k>fun</k> th -&gt; <a s=30>REWRITE_TAC</a>[<a href="#L169">th</a>]) <a s=51>THENL</a>
+   [<a s=44>GEN_TAC</a> <a s=23>THEN</a> <a s=74>ASM_SIMP_TAC</a>[<a s=166>E2_ROW_AUX</a>] <a s=23>THEN</a> <a s=45>CONV_TAC</a> <a s=167>SYM_CONV</a> <a s=23>THEN</a>
+    <a s=88>MATCH_MP_TAC</a> <a s=168>ZSUM_UNIQUE</a> <a s=23>THEN</a> <a s=88>MATCH_MP_TAC</a> <a s=169>USUM_ZSUM</a> <a s=23>THEN</a>
+    <a s=30>REWRITE_TAC</a>[<a s=125>INV_SQUARE_SHIFT_USUMMABLE</a>];
+    <a s=83>ALL_TAC</a>] <a s=23>THEN</a>
+  <a s=24>MP_TAC</a>(<a s=84>ISPECL</a> [<t>`(:int)`</t>; <t>`(:int)`</t>; <t>`<a s=165>e2aux</a> z`</t>] <a s=170>FAMILY_SUMS_FST</a>) <a s=23>THEN</a>
+  <a s=74>ASM_SIMP_TAC</a>[<a s=171>CROSS_UNIV</a>; <a s=172>E2AUX_USUMMABLE</a>; <a s=76>GSYM</a> <a s=173>E2_VALUE_AUX</a>] <a s=23>THEN</a>
+  <a s=88>MATCH_MP_TAC</a> <a s=174>EQ_IMP</a> <a s=23>THEN</a> <a s=175>AP_THM_TAC</a> <a s=23>THEN</a> <a s=176>AP_TERM_TAC</a> <a s=23>THEN</a>
+  <a s=30>REWRITE_TAC</a>[<a s=177>eisenstein2</a>] <a s=23>THEN</a> <a s=88>MATCH_MP_TAC</a> <a s=168>ZSUM_UNIQUE</a> <a s=23>THEN</a>
+  <a s=74>ASM_SIMP_TAC</a>[<a s=178>EISENSTEIN2_E2</a>]);;
+
+<k>let</k> <d s=179>USUMS_VSUM</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>k</v>:B-&gt;bool) <v>s</v> (<v>f</v>:B-&gt;A-&gt;<a s=26>complex</a>) <v>l</v>.
+        <a s=180>FINITE</a> <v>k</v> <a s=12>/\</a> (<a s=8>!</a><v>i</v>. <v>i</v> <a s=9>IN</a> <v>k</v> <a s=14>==&gt;</a> ((<v>f</v> <v>i</v>) <a s=162>family_sums</a> (<v>l</v> <v>i</v>)) <v>s</v>)
+        <a s=14>==&gt;</a> ((\<v>x</v>. <a s=181>vsum</a> <v>k</v> (\<v>i</v>. <v>f</v> <v>i</v> <v>x</v>)) <a s=162>family_sums</a> (<a s=181>vsum</a> <v>k</v> <v>l</v>)) <v>s</v>`</t>,
+  <a s=44>GEN_TAC</a> <a s=23>THEN</a> <a s=44>GEN_TAC</a> <a s=23>THEN</a> <a s=44>GEN_TAC</a> <a s=23>THEN</a> <a s=44>GEN_TAC</a> <a s=23>THEN</a>
+  <a s=30>REWRITE_TAC</a>[<a s=182>IMP_CONJ</a>] <a s=23>THEN</a> <a s=29>SPEC_TAC</a>(<t>`k:B-&gt;bool`</t>,<t>`k:B-&gt;bool`</t>) <a s=23>THEN</a>
+  <a s=88>MATCH_MP_TAC</a> <a s=183>FINITE_INDUCT_STRONG</a> <a s=23>THEN</a>
+  <a s=136>SIMP_TAC</a>[<a s=184>VSUM_CLAUSES</a>; <a s=185>NOT_IN_EMPTY</a>] <a s=23>THEN</a> <a s=116>CONJ_TAC</a> <a s=51>THENL</a>
+   [<a s=24>MP_TAC</a>(<a s=84>ISPECL</a> [<t>`s:A-&gt;bool`</t>; <t>`{}:A-&gt;bool`</t>; <t>`\<v>x</v>:A. <a s=186>vec</a> 0:<a s=26>complex</a>`</t>;
+                   <t>`<a s=186>vec</a> 0:<a s=26>complex</a>`</t>] <a s=187>FAMILY_SUMS_SUPERSET</a>) <a s=23>THEN</a>
+    <a s=30>REWRITE_TAC</a>[<a s=188>EMPTY_SUBSET</a>; <a s=185>NOT_IN_EMPTY</a>] <a s=23>THEN</a> <a s=87>DISCH_THEN</a> <a s=69>SUBST1_TAC</a> <a s=23>THEN</a>
+    <a s=24>MP_TAC</a>(<a s=84>ISPECL</a> [<t>`{}:A-&gt;bool`</t>; <t>`\<v>x</v>:A. <a s=186>vec</a> 0:<a s=26>complex</a>`</t>] <a s=189>FAMILY_SUMS_FINITE</a>)
+    <a s=23>THEN</a>
+    <a s=30>REWRITE_TAC</a>[<a s=190>FINITE_EMPTY</a>; <a s=184>VSUM_CLAUSES</a>];
+    <a s=191>MAP_EVERY</a> <a s=73>X_GEN_TAC</a> [<t>`i:B`</t>; <t>`k:B-&gt;bool`</t>] <a s=23>THEN</a> <a s=22>STRIP_TAC</a> <a s=23>THEN</a>
+    <a s=30>REWRITE_TAC</a>[<a s=192>IN_INSERT</a>] <a s=23>THEN</a> <a s=193>DISCH_TAC</a> <a s=23>THEN</a>
+    <a s=88>MATCH_MP_TAC</a> <a s=194>FAMILY_SUMS_ADD</a> <a s=23>THEN</a> <a s=116>CONJ_TAC</a> <a s=51>THENL</a>
+     [<a s=30>REWRITE_TAC</a>[<a s=91>ETA_AX</a>] <a s=23>THEN</a> <a s=52>ASM_MESON_TAC</a>[];
+      <a s=195>FIRST_X_ASSUM</a> <a s=88>MATCH_MP_TAC</a> <a s=23>THEN</a> <a s=52>ASM_MESON_TAC</a>[]]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The transformation law of the weight 2 lattice sums, and their            *)</c>
+<c>(* modularity when the total mass of the weight vanishes.                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+<a s=2>the_interface</a> := <a s=1>mf_eis2_saved_interface</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[1078,""],[3061,"../../hol-light/printer.ml.html"],[3065,"../../hol-light/realax.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[2813,"../Modular/modular_group.ml.html"],[1219,"mf_weierstrass.ml.html"],[1084,"mf_eisconst.ml.html"],[3069,"../../hol-light/simp.ml.html"],[1119,"mf_group.ml.html"],[3058,"../../hol-light/pair.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[3045,"../../hol-light/int.ml.html"],[3053,"../../hol-light/meson.ml.html"],[2754,"zsigmondy.ml.html"],[3017,"../../hol-light/arith.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[3026,"../../hol-light/class.ml.html"],[3030,"../../hol-light/equal.ml.html"],[1207,"mf_structure.ml.html"],[2988,"../../hol-light/Multivariate/family_sums.ml.html"],[1058,"mf_analysis.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[3063,"../../hol-light/real.ml.html"],[3023,"../../hol-light/calc_rat.ml.html"],[3005,"../../hol-light/Multivariate/realanalysis.ml.html"],[3021,"../../hol-light/calc_int.ml.html"],[3007,"../../hol-light/Multivariate/transcendentals.ml.html"],[1154,"mf_level1.ml.html"],[3074,"../../hol-light/theorems.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,44,0],[2,99,23],[3,48,0],[3,1757,225],[4,14,0],[1,53,1],[5,907,115],[6,244,70],[7,39,680],[8,30,1464],[9,141,95],[6,98,68],[9,220,96],[6,159,69],[10,70,108],[9,258,98],[11,64,10],[3,1783,261],[4,62,375],[9,254,97],[5,183,16],[5,688,89],[5,134,8],[5,446,58],[6,263,32],[4,41,370],[9,302,30],[12,675,59],[5,466,61],[12,666,55],[13,75,4],[14,350,33],[10,69,1],[11,63,2],[9,268,27],[9,262,26],[15,647,49],[14,87,18],[14,91,19],[16,107,18],[16,132,22],[4,471,99],[4,486,102],[5,518,65],[5,350,46],[4,848,160],[1,67,2],[6,326,71],[13,186,24],[7,63,4],[5,134,9],[17,979,70],[11,67,3],[5,474,64],[13,85,57],[1,75,3],[10,83,112],[16,173,577],[3,1779,260],[4,65,376],[18,1774,234],[16,130,572],[19,146,271],[4,54,373],[10,82,5],[5,705,92],[10,76,110],[20,19,17],[5,404,53],[21,35,3],[20,18,0],[10,75,3],[5,472,62],[12,738,76],[4,61,8],[22,373,43],[4,362,78],[4,439,93],[4,785,150],[4,794,151],[4,799,152],[4,740,146],[5,177,14],[6,294,36],[23,1424,79],[5,762,100],[5,639,79],[5,582,73],[24,131,4],[24,552,57],[21,16,0],[25,1217,70],[10,364,29],[1,106,4],[16,87,568],[3,397,242],[26,411,1243],[16,75,564],[19,274,273],[27,44795,2797],[6,429,74],[4,44,371],[4,58,374],[16,105,570],[19,49,270],[26,2659,1253],[4,997,179],[4,992,178],[16,78,565],[3,1767,256],[19,278,274],[5,249,32],[26,456,100],[4,394,85],[3,1723,215],[5,538,67],[28,1009,200],[28,628,134],[29,617,43],[28,1080,212],[5,458,60],[26,1002,139],[28,367,79],[29,645,47],[1,123,5],[24,108,235],[23,1380,78],[5,473,63],[6,249,31],[28,1410,262],[16,122,571],[3,1764,255],[19,842,281],[26,2662,1254],[30,581,92],[12,732,73],[16,2159,492],[30,897,131],[30,1266,170],[19,334,57],[16,89,14],[16,97,16],[4,467,98],[4,118,19],[21,405,56],[6,286,35],[26,431,94],[29,566,41],[28,101,13],[5,671,85],[19,433,74],[28,17,0],[16,95,569],[26,2656,1252],[26,435,95],[4,506,106],[31,164,23],[4,463,97],[4,282,58],[1,158,6],[24,105,234],[24,98,233],[32,1182,781],[33,969,94],[33,1244,95],[33,1264,61],[22,333,39],[25,405,23],[25,1456,77],[24,1570,123],[7,2779,379],[33,1250,59],[33,1282,62],[34,129,21],[5,396,51],[5,392,50],[33,954,47],[33,978,51],[1,180,7],[7,134,696],[26,1229,1245],[34,91,14],[7,1274,230],[26,1231,169],[7,174,29],[26,87,1241],[24,271,28],[7,414,67],[24,149,7],[7,1414,248],[5,192,19],[7,202,36],[5,432,57],[24,394,39],[5,698,91]];window.HOLDOC_SETS=[[18,19],[58,59,60,61],[62,63,64],[95,96],[98,99,100],[104,105,106],[109,110,111],[131,132,133,134],[148,149],[153,154]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

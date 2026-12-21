@@ -1,0 +1,1 @@
+HOLDOC.defs(1172,[["value","CUSP_FORM_CONJ_HECKE_EIGENVALUE_EQ_OF_HAS_NEBENTYPUS","","FLT/mf_nebenbasis.ml:67"]]);

@@ -1,0 +1,1 @@
+HOLDOC.shard("e4",[["E4_CUBE_DIV_DISCRIMINANT_SMUL","E4_CUBE_DIV_DISCRIMINANT_SMUL","theorem","src/FLT/modcurve_qparam.ml.html#L949","FLT/modcurve_qparam.ml"],["E4E6_EIS_BOUND","E4E6_EIS_BOUND","theorem","src/FLT/mf_qexp_small_lemmas.ml.html#L183","FLT/mf_qexp_small_lemmas.ml"]]);

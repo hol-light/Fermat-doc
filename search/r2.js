@@ -1,0 +1,1 @@
+HOLDOC.shard("r2",[["r2j_h0_tac","r2j_h0_tac","value","src/FLT/mg_eisenstein_bound_join.ml.html#L548","FLT/mg_eisenstein_bound_join.ml"],["r2j_jb_tm","r2j_jb_tm","term","src/FLT/mg_eisenstein_bound_join.ml.html#L544","FLT/mg_eisenstein_bound_join.ml"]]);

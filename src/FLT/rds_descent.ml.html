@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/rds_descent.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/rds_descent.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/rds_descent.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (12)</summary><ul class="outline"><li class="k-value"><a href="#L68" title="rds_descent_saved_tie">rds_descent_saved_tie</a></li>
+<li class="k-value"><a href="#L76" title="rds_descent_saved_interface">rds_descent_saved_interface</a></li>
+<li class="k-theorem"><a href="#L89" title="RING_MATRIX_CHARPOLY_CONJUGATE_INV">RING_MATRIX_CHARPOLY_CONJUGATE_INV</a></li>
+<li class="k-theorem"><a href="#L121" title="ABSOLUTELY_IRREDUCIBLE_RING_VECTOR_MODULE_SPAN">ABSOLUTELY_IRREDUCIBLE_RING_VECTOR_MODULE_SPAN</a></li>
+<li class="k-theorem"><a href="#L175" title="IRREDUCIBLE_BASE_CHANGE_IMP_SCALAR_ENDOMORPHISMS">IRREDUCIBLE_BASE_CHANGE_IMP_SCALAR_ENDOMORPHISMS</a></li>
+<li class="k-theorem"><a href="#L322" title="GL2_REP_COMMON_EIGENVECTOR_CHARACTERS">GL2_REP_COMMON_EIGENVECTOR_CHARACTERS</a></li>
+<li class="k-theorem"><a href="#L538" title="GL2_REP_REDUCIBLE_COMMON_EIGENVECTOR">GL2_REP_REDUCIBLE_COMMON_EIGENVECTOR</a></li>
+<li class="k-theorem"><a href="#L612" title="GL2_REP_SEMISIMPLE_DESCENT_COMMON_EIGENVECTOR">GL2_REP_SEMISIMPLE_DESCENT_COMMON_EIGENVECTOR</a></li>
+<li class="k-theorem"><a href="#L687" title="GL2_REP_SEMISIMPLIFICATION_FINITE_FIELD">GL2_REP_SEMISIMPLIFICATION_FINITE_FIELD</a></li>
+<li class="k-theorem"><a href="#L722" title="GL2_REP_SEMISIMPLE_DESCENT_FINITE_FIELD">GL2_REP_SEMISIMPLE_DESCENT_FINITE_FIELD</a></li>
+<li class="k-theorem"><a href="#L992" title="GL2_REP_DESCENT_FINITE_SUBFIELD">GL2_REP_DESCENT_FINITE_SUBFIELD</a></li>
+<li class="k-theorem"><a href="#L1038" title="RESIDUAL_GALOIS_REP_TRACE_DET_IN_SUBFIELD">RESIDUAL_GALOIS_REP_TRACE_DET_IN_SUBFIELD</a></li></ul></details>
+<details open><summary>Loads (3)</summary><ul><li><a href="dssemisimplerep.ml.html">FLT/dssemisimplerep.ml</a></li><li><a href="dsresidualrep.ml.html">FLT/dsresidualrep.ml</a></li><li><a href="galrepfrob.ml.html">FLT/galrepfrob.ml</a></li></ul></details>
+<details><summary>Loaded by (1)</summary><ul><li><a href="rds_residual.ml.html">FLT/rds_residual.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="1146"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Descent of two-dimensional representations over a finite field to the     *)</c>
+<c>(* field of their traces, and the traces of a residual Galois representation *)</c>
+<c>(* (part of the reduction of lt_residual_ds_hyp to the Galois                *)</c>
+<c>(* representations of weight 2 eigenforms).                                  *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Main results.                                                             *)</c>
+<c>(*                                                                           *)</c>
+<c>(* GL2_REP_SEMISIMPLE_DESCENT_FINITE_FIELD: let h be a field extension of k  *)</c>
+<c>(* into a finite field l and rho a homomorphism of a group G into GL_2(l)    *)</c>
+<c>(* whose traces and determinants lie in h(k). Then there is a homomorphism   *)</c>
+<c>(* psi of G into GL_2(k), semisimple on k^2, with psi g = 1 wherever rho g = *)</c>
+<c>(* 1, such that h(psi g) and rho g have the same characteristic polynomial   *)</c>
+<c>(* for every g in G.                                                         *)</c>
+<c>(*                                                                           *)</c>
+<c>(* GL2_REP_DESCENT_FINITE_SUBFIELD: the same for a subfield sf of l, with    *)</c>
+<c>(* psi a homomorphism into GL_2 of subring_generated l sf (the instance h =  *)</c>
+<c>(* identity; this is the form used by the reduction).                        *)</c>
+<c>(*                                                                           *)</c>
+<c>(* GROUP_REP_DESCENT_FINITE_FIELD_ABSOLUTELY_IRREDUCIBLE: for GL_N and an    *)</c>
+<c>(* absolutely irreducible rho whose characteristic polynomials have their    *)</c>
+<c>(* coefficients in h(k), rho is conjugate in GL_N(l) to h o psi for a        *)</c>
+<c>(* homomorphism psi into GL_N(k). This is                                    *)</c>
+<c>(* GROUP_REP_DESCENT_FINITE_FIELD_CHARPOLY of dsresidualrep.ml with the      *)</c>
+<c>(* predicate absolutely_irreducible_group_module in place of the written out *)</c>
+<c>(* spanning condition, for the module free_module with matrix_action (by     *)</c>
+<c>(* ABSOLUTELY_IRREDUCIBLE_MATRIX_ACTION of galrep.ml) and, under the name    *)</c>
+<c>(* with the suffix _VECTOR_MODULE, for ring_vector_module with matrices      *)</c>
+<c>(* acting by ring_matrix_vector_mul.                                         *)</c>
+<c>(*                                                                           *)</c>
+<c>(* RESIDUAL_GALOIS_REP_TRACE_DET_IN_SUBFIELD: if the traces and the          *)</c>
+<c>(* determinants of a residual Galois representation over a finite field l    *)</c>
+<c>(* lie in a subfield sf at the Frobenius elements of the primes outside a    *)</c>
+<c>(* finite set, they lie in sf at every element of the Galois group.          *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Proofs. For the descent there are three cases. (1) Every matrix is a      *)</c>
+<c>(* combination of the rho g: GROUP_REP_DESCENT_FINITE_FIELD_CHARPOLY gives a *)</c>
+<c>(* representation over k up to conjugation, conjugate matrices have the same *)</c>
+<c>(* characteristic polynomial, and the representation is made semisimple by   *)</c>
+<c>(* (2) over k itself (GL2_REP_SEMISIMPLIFICATION_FINITE_FIELD). Otherwise    *)</c>
+<c>(* l^2 is not absolutely irreducible                                         *)</c>
+<c>(* (ABSOLUTELY_IRREDUCIBLE_RING_VECTOR_MODULE_SPAN), and by                  *)</c>
+<c>(* ABSOLUTELY_IRREDUCIBLE_GROUP_MODULE of Library/representations.ml either  *)</c>
+<c>(* (2) or (3) holds. (2) rho is not irreducible on l^2: there is a common    *)</c>
+<c>(* eigenvector (GL2_REP_REDUCIBLE_COMMON_EIGENVECTOR); its eigenvalue chi1 g *)</c>
+<c>(* and chi2 g = trace - chi1 g are homomorphisms into the units with sum the *)</c>
+<c>(* trace and product the determinant                                         *)</c>
+<c>(* (GL2_REP_COMMON_EIGENVECTOR_CHARACTERS), and                              *)</c>
+<c>(* DS_SEMISIMPLE_REP_OF_CHARACTERS of dssemisimplerep.ml realizes the two    *)</c>
+<c>(* characters by a semisimple representation over k                          *)</c>
+<c>(* (GL2_REP_SEMISIMPLE_DESCENT_COMMON_EIGENVECTOR). (3) Some endomorphism of *)</c>
+<c>(* l^2 commutes with all rho g and is not scalar: by Schur's lemma rho is    *)</c>
+<c>(* then not irreducible over an algebraic closure c of l                     *)</c>
+<c>(* (IRREDUCIBLE_BASE_CHANGE_IMP_SCALAR_ENDOMORPHISMS), so (2) applies over   *)</c>
+<c>(* c, and the characteristic polynomials come back to l because l embeds in  *)</c>
+<c>(* c.                                                                        *)</c>
+<c>(*                                                                           *)</c>
+<c>(* For the Galois representation r, the map x |-&gt; x^|sf| is a ring           *)</c>
+<c>(* endomorphism of l whose fixed points are sf; r and its twist by this map  *)</c>
+<c>(* have equal traces and determinants at the Frobenius elements, hence       *)</c>
+<c>(* everywhere by GALOIS_REP_TRACE_DET_EQ_OF_FROBENIUS_UNCOND of              *)</c>
+<c>(* galrepfrob.ml.                                                            *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The first section has general lemmas. No new definitions.                 *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 10 of the 14 theorems of this file are kept.  *)</c>
+
+<k>let</k> <d s=0>rds_descent_saved_tie</d> = !<a s=1>type_invention_error</a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="dssemisimplerep.ml.html"><g>"FLT/dssemisimplerep.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="dsresidualrep.ml.html"><g>"FLT/dsresidualrep.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="galrepfrob.ml.html"><g>"FLT/galrepfrob.ml"</g></a>;;
+
+<k>let</k> <d s=3>rds_descent_saved_interface</d> = !<a s=4>the_interface</a>;;
+<a s=5>prioritize_num</a>();;
+<a s=1>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ========================================================================= *)</c>
+<c>(* General lemmas on matrices and representations.                           *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The characteristic polynomial of x^-1 y x is that of y (the companion of  *)</c>
+<c>(* RING_MATRIX_CHARPOLY_CONJUGATE, which has x y x^-1).                      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=6>RING_MATRIX_CHARPOLY_CONJUGATE_INV</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>r</v>:A ring) (<v>x</v>:A^N^N) (<v>y</v>:A^N^N).
+        <a s=9>ring_matrix</a> <v>r</v> <v>x</v> <a s=10>/\</a> <a s=11>ring_unit</a> <v>r</v> (<a s=12>ring_matrix_det</a> <v>r</v> <v>x</v>) <a s=10>/\</a>
+        <a s=9>ring_matrix</a> <v>r</v> <v>y</v>
+        <a s=13>==&gt;</a> <a s=14>ring_matrix_charpoly</a> <v>r</v>
+              (<a s=15>ring_matrix_mul</a> <v>r</v>
+                (<a s=15>ring_matrix_mul</a> <v>r</v> (<a s=16>ring_matrix_inv</a> <v>r</v> <v>x</v>) <v>y</v>) <v>x</v>) =
+            <a s=14>ring_matrix_charpoly</a> <v>r</v> <v>y</v>`</t>,
+  <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`r:A ring`</t>; <t>`<a s=16>ring_matrix_inv</a> r (x:A^N^N)`</t>; <t>`y:A^N^N`</t>]
+    <a s=22>RING_MATRIX_CHARPOLY_CONJUGATE</a>) <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=24>RING_MATRIX_INV</a>; <a s=25>RING_UNIT_MATRIX_DET_INV</a>] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=27>SUBST1_TAC</a> <a s=28>o</a> <a s=29>SYM</a>) <a s=19>THEN</a> <a s=30>AP_TERM_TAC</a> <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=16>ring_matrix_inv</a> r (<a s=16>ring_matrix_inv</a> r (x:A^N^N)) = x`</t>
+  <a s=27>SUBST1_TAC</a> <a s=32>THENL</a>
+   [<a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`<a s=33>general_linear_group</a> (r:A ring):(A^N^N)group`</t>;
+                   <t>`x:A^N^N`</t>] <a s=34>GROUP_INV_INV</a>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[<a s=36>GENERAL_LINEAR_GROUP</a>; <a s=37>IN_ELIM_THM</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=39>CONV_TAC</a> <a s=40>SYM_CONV</a> <a s=19>THEN</a> <a s=41>MATCH_MP_TAC</a> <a s=42>RING_MATRIX_MUL_ASSOC</a> <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[<a s=24>RING_MATRIX_INV</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Absolute irreducibility of r^N under matrices acting by                   *)</c>
+<c>(* ring_matrix_vector_mul. If r^N with the matrices rho g is absolutely      *)</c>
+<c>(* irreducible, every N x N matrix over r is a finite combination of the rho *)</c>
+<c>(* g; over a nontrivial ring the two are equivalent (for free_module with    *)</c>
+<c>(* matrix_action this is ABSOLUTELY_IRREDUCIBLE_MATRIX_ACTION of galrep.ml;  *)</c>
+<c>(* the direction from the combinations is also a local lemma of              *)</c>
+<c>(* dsresidualrep.ml).                                                        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=43>ABSOLUTELY_IRREDUCIBLE_RING_VECTOR_MODULE_SPAN</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>l</v>:B ring) (<v>G</v>:K group) (<v>rho</v>:K-&gt;B^N^N).
+        <a s=44>group_homomorphism</a> (<v>G</v>,<a s=33>general_linear_group</a> <v>l</v>) <v>rho</v> <a s=10>/\</a>
+        <a s=45>absolutely_irreducible_group_module</a> <v>l</v> <v>G</v> (<a s=46>ring_vector_module</a> <v>l</v>)
+          (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> <v>l</v> (<v>rho</v> <v>g</v>))
+        <a s=13>==&gt;</a> <a s=8>!</a><v>m</v>:B^N^N.
+              <a s=9>ring_matrix</a> <v>l</v> <v>m</v>
+              <a s=13>==&gt;</a> <a s=48>?</a><v>s</v> <v>c</v>. <a s=49>FINITE</a> <v>s</v> <a s=10>/\</a> <v>s</v> <a s=50>SUBSET</a> <a s=51>group_carrier</a> <v>G</v> <a s=10>/\</a>
+                        (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <v>s</v> <a s=13>==&gt;</a> <v>c</v> <v>g</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>l</v>) <a s=10>/\</a>
+                        <v>m</v> = (<a s=54>lambda</a> <v>u</v> <v>v</v>. <a s=55>ring_sum</a> <v>l</v> <v>s</v>
+                                 (\<v>g</v>. <a s=56>ring_mul</a> <v>l</v> (<v>c</v> <v>g</v>) ((<v>rho</v> <v>g</v>)<a s=57>$</a><v>u</v><a s=57>$</a><v>v</v>)))`</t>,
+  <a s=17>REPEAT</a> <a s=58>GEN_TAC</a> <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=60>absolutely_irreducible_group_module</a>] <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=61>X_GEN_TAC</a> <t>`m:B^N^N`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+  <a s=63>FIRST_X_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`<a s=47>ring_matrix_vector_mul</a> l (m:B^N^N)`</t>) <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=65>MODULE_HOMOMORPHISM_RING_MATRIX_VECTOR_MUL</a>] <a s=19>THEN</a>
+  <a s=41>MATCH_MP_TAC</a> <a s=66>MONO_EXISTS</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`s:K-&gt;bool`</t> <a s=19>THEN</a>
+  <a s=41>MATCH_MP_TAC</a> <a s=66>MONO_EXISTS</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`c:K-&gt;B`</t> <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=67>ring_vector_module</a>; <a s=68>FST</a>; <a s=69>SND</a>; <a s=70>RING_VECTOR_GROUP</a>;
+              <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+  <a s=18>STRIP_TAC</a> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> s <a s=13>==&gt;</a> <a s=9>ring_matrix</a> l ((rho:K-&gt;B^N^N) <v>g</v>)`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=72>FIRST_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=73>CONJUNCT1</a> <a s=28>o</a>
+      <a s=74>GEN_REWRITE_RULE</a> <a s=75>I</a> [<a s=76>group_homomorphism</a>]) <a s=19>THEN</a>
+    <a s=77>UNDISCH_TAC</a> <t>`(s:K-&gt;bool) <a s=50>SUBSET</a> <a s=51>group_carrier</a> G`</t> <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=78>SUBSET</a>; <a s=79>FORALL_IN_IMAGE</a>; <a s=36>GENERAL_LINEAR_GROUP</a>;
+                <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+    <a s=80>MESON_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=81>SIMP_TAC</a>[<a s=82>CART_EQ</a>; <a s=83>LAMBDA_BETA</a>] <a s=19>THEN</a>
+  <a s=61>X_GEN_TAC</a> <t>`u:num`</t> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`v:num`</t> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=63>FIRST_X_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`<a s=84>ring_vector_basis</a> l v:B^N`</t>) <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=85>RING_VECTOR_RING_VECTOR_BASIS</a>] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=86>AP_TERM</a> <t>`\<v>x</v>:B^N. <v>x</v><a s=57>$</a>u`</t>) <a s=19>THEN</a> <a s=59>REWRITE_TAC</a>[] <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=87>RING_MATRIX_VECTOR_MUL_BASIS</a>] <a s=19>THEN</a> <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a>
+  <a s=88>W</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=89>PART_MATCH</a> (<a s=90>lhand</a> <a s=28>o</a> <a s=91>rand</a>) <a s=92>RING_VECTOR_GROUP_SUM_COMPONENT</a> <a s=28>o</a>
+    <a s=90>lhand</a> <a s=28>o</a> snd) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=93>ANTS_TAC</a> <a s=32>THENL</a>
+   [<a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=81>SIMP_TAC</a>[<a s=94>ring_vector</a>; <a s=83>LAMBDA_BETA</a>] <a s=19>THEN</a> <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=95>RING_MUL</a> <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=96>RING_MATRIX_VECTOR_MUL_COMPONENT</a>; <a s=97>RING_SUM</a>];
+    <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a>] <a s=19>THEN</a>
+  <a s=41>MATCH_MP_TAC</a> <a s=98>RING_SUM_EQ</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=83>LAMBDA_BETA</a>; <a s=87>RING_MATRIX_VECTOR_MUL_BASIS</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Let j embed the ring l into an algebraically closed field c and let rho   *)</c>
+<c>(* be a homomorphism into GL_N(l) such that j o rho is irreducible on c^N.   *)</c>
+<c>(* Then every endomorphism of l^N that commutes with all rho g is a scalar   *)</c>
+<c>(* (Schur's lemma over c for the matrix of the endomorphism).                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=99>IRREDUCIBLE_BASE_CHANGE_IMP_SCALAR_ENDOMORPHISMS</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>l</v>:B ring) (<v>c</v>:C ring) (<v>j</v>:B-&gt;C) (<v>G</v>:K group) (<v>rho</v>:K-&gt;B^N^N)
+    (<v>f</v>:B^N-&gt;B^N).
+        <a s=100>algebraically_closed_field</a> <v>c</v> <a s=10>/\</a> <a s=101>ring_monomorphism</a> (<v>l</v>,<v>c</v>) <v>j</v> <a s=10>/\</a>
+        <a s=44>group_homomorphism</a> (<v>G</v>,<a s=33>general_linear_group</a> <v>l</v>) <v>rho</v> <a s=10>/\</a>
+        <a s=102>group_module_homomorphism</a> <v>l</v> <v>G</v>
+          (<a s=46>ring_vector_module</a> <v>l</v>,<a s=46>ring_vector_module</a> <v>l</v>)
+          ((\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> <v>l</v> (<v>rho</v> <v>g</v>)),
+           (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> <v>l</v> (<v>rho</v> <v>g</v>))) <v>f</v> <a s=10>/\</a>
+        <a s=103>irreducible_group_module</a> <v>c</v> <v>G</v> (<a s=46>ring_vector_module</a> <v>c</v>)
+          (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> <v>c</v> (<a s=104>ring_matrix_map</a> <v>j</v> (<v>rho</v> <v>g</v>)))
+        <a s=13>==&gt;</a> <a s=48>?</a><v>a</v>. <v>a</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>l</v> <a s=10>/\</a>
+                <a s=8>!</a><v>x</v>. <a s=105>ring_vector</a> <v>l</v> <v>x</v> <a s=13>==&gt;</a> <v>f</v> <v>x</v> = <a s=54>lambda</a> <v>i</v>. <a s=56>ring_mul</a> <v>l</v> <v>a</v> (<v>x</v><a s=57>$</a><v>i</v>)`</t>,
+  <a s=17>REPEAT</a> <a s=58>GEN_TAC</a> <a s=19>THEN</a> <a s=59>REWRITE_TAC</a>[<a s=106>group_module_homomorphism</a>] <a s=19>THEN</a>
+  <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=71>ASSUME_TAC</a> <a s=28>o</a> <a s=107>MATCH_MP</a> <a s=108>RING_MONOMORPHISM_IMP_HOMOMORPHISM</a>) <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=109>LABEL_TAC</a> <g>"inj"</g> <a s=28>o</a> <a s=110>CONJUNCT2</a> <a s=28>o</a>
+    <a s=74>GEN_REWRITE_RULE</a> <a s=75>I</a> [<a s=111>ring_monomorphism</a>]) <a s=19>THEN</a>
+  <a s=112>ABBREV_TAC</a> <t>`M = <a s=113>ring_matrix_of</a> l (f:B^N-&gt;B^N)`</t> <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=9>ring_matrix</a> l (M:B^N^N)`</t> <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=114>EXPAND_TAC</a> <g>"M"</g> <a s=19>THEN</a> <a s=41>MATCH_MP_TAC</a> <a s=115>RING_MATRIX_RING_MATRIX_OF</a> <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>v</v>:B^N. <a s=105>ring_vector</a> l <v>v</v>
+            <a s=13>==&gt;</a> <a s=47>ring_matrix_vector_mul</a> l (M:B^N^N) <v>v</v> = f <v>v</v>`</t>
+  (<a s=109>LABEL_TAC</a> <g>"Mf"</g>) <a s=32>THENL</a>
+   [<a s=114>EXPAND_TAC</a> <g>"M"</g> <a s=19>THEN</a> <a s=41>MATCH_MP_TAC</a> <a s=116>RING_MATRIX_VECTOR_MUL_MATRIX_OF</a> <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G <a s=13>==&gt;</a> <a s=9>ring_matrix</a> l ((rho:K-&gt;B^N^N) <v>g</v>)`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=72>FIRST_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=73>CONJUNCT1</a> <a s=28>o</a>
+      <a s=74>GEN_REWRITE_RULE</a> <a s=75>I</a> [<a s=76>group_homomorphism</a>]) <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=78>SUBSET</a>; <a s=79>FORALL_IN_IMAGE</a>; <a s=36>GENERAL_LINEAR_GROUP</a>;
+                <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+    <a s=80>MESON_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G
+        <a s=13>==&gt;</a> <a s=15>ring_matrix_mul</a> l (M:B^N^N) ((rho:K-&gt;B^N^N) <v>g</v>) =
+            <a s=15>ring_matrix_mul</a> l (rho <v>g</v>) M`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=117>RING_MATRIX_EQ_VECTOR_MUL_BASIS</a> <a s=19>THEN</a>
+    <a s=118>EXISTS_TAC</a> <t>`l:B ring`</t> <a s=19>THEN</a> <a s=23>ASM_SIMP_TAC</a>[<a s=119>RING_MATRIX_MUL</a>] <a s=19>THEN</a>
+    <a s=61>X_GEN_TAC</a> <t>`i:num`</t> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=120>RING_MATRIX_VECTOR_MUL_ASSOC</a>; <a s=85>RING_VECTOR_RING_VECTOR_BASIS</a>;
+                 <a s=121>RING_VECTOR_MATRIX_VECTOR_MUL</a>] <a s=19>THEN</a>
+    <a s=63>FIRST_X_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=122>SPECL</a> [<t>`g:K`</t>; <t>`<a s=84>ring_vector_basis</a> l i:B^N`</t>]) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[<a s=67>ring_vector_module</a>; <a s=68>FST</a>; <a s=70>RING_VECTOR_GROUP</a>; <a s=37>IN_ELIM_THM</a>;
+                    <a s=85>RING_VECTOR_RING_VECTOR_BASIS</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=9>ring_matrix</a> c (<a s=104>ring_matrix_map</a> (j:B-&gt;C) (M:B^N^N))`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=41>MATCH_MP_TAC</a> <a s=123>RING_MATRIX_MAP</a> <a s=19>THEN</a> <a s=118>EXISTS_TAC</a> <t>`l:B ring`</t> <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G
+        <a s=13>==&gt;</a> <a s=9>ring_matrix</a> c (<a s=104>ring_matrix_map</a> (j:B-&gt;C) ((rho:K-&gt;B^N^N) <v>g</v>))`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a> <a s=41>MATCH_MP_TAC</a> <a s=123>RING_MATRIX_MAP</a> <a s=19>THEN</a>
+    <a s=118>EXISTS_TAC</a> <t>`l:B ring`</t> <a s=19>THEN</a> <a s=23>ASM_SIMP_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G
+        <a s=13>==&gt;</a> <a s=15>ring_matrix_mul</a> c (<a s=104>ring_matrix_map</a> (j:B-&gt;C) (M:B^N^N))
+                              (<a s=104>ring_matrix_map</a> j ((rho:K-&gt;B^N^N) <v>g</v>)) =
+            <a s=15>ring_matrix_mul</a> c (<a s=104>ring_matrix_map</a> j (rho <v>g</v>))
+                              (<a s=104>ring_matrix_map</a> j M)`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=124>TRANS_TAC</a> <a s=125>EQ_TRANS</a>
+     <t>`<a s=104>ring_matrix_map</a> (j:B-&gt;C)
+        (<a s=15>ring_matrix_mul</a> l (M:B^N^N) ((rho:K-&gt;B^N^N) g))`</t> <a s=19>THEN</a>
+    <a s=126>CONJ_TAC</a> <a s=32>THENL</a>
+     [<a s=39>CONV_TAC</a> <a s=40>SYM_CONV</a> <a s=19>THEN</a> <a s=41>MATCH_MP_TAC</a> <a s=127>RING_MATRIX_MAP_MUL</a> <a s=19>THEN</a>
+      <a s=23>ASM_SIMP_TAC</a>[];
+      <a s=23>ASM_SIMP_TAC</a>[] <a s=19>THEN</a> <a s=41>MATCH_MP_TAC</a> <a s=127>RING_MATRIX_MAP_MUL</a> <a s=19>THEN</a>
+      <a s=23>ASM_SIMP_TAC</a>[]];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a>
+   [<t>`c:C ring`</t>; <t>`G:K group`</t>;
+    <t>`<a s=46>ring_vector_module</a> c:(C^N)group#(C-&gt;C^N-&gt;C^N)`</t>;
+    <t>`\<v>g</v>:K. <a s=47>ring_matrix_vector_mul</a> c
+             (<a s=104>ring_matrix_map</a> (j:B-&gt;C) ((rho:K-&gt;B^N^N) <v>g</v>)):C^N-&gt;C^N`</t>;
+    <t>`<a s=47>ring_matrix_vector_mul</a> c
+       (<a s=104>ring_matrix_map</a> (j:B-&gt;C) (M:B^N^N)):C^N-&gt;C^N`</t>]
+    <a s=128>SCHUR_LEMMA_ALGEBRAICALLY_CLOSED</a>) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[<a s=129>FINITELY_GENERATED_RING_VECTOR_MODULE</a>] <a s=19>THEN</a>
+  <a s=93>ANTS_TAC</a> <a s=32>THENL</a>
+   [<a s=59>REWRITE_TAC</a>[<a s=106>group_module_homomorphism</a>] <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=65>MODULE_HOMOMORPHISM_RING_MATRIX_VECTOR_MUL</a>] <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=67>ring_vector_module</a>; <a s=68>FST</a>; <a s=70>RING_VECTOR_GROUP</a>; <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+    <a s=130>MAP_EVERY</a> <a s=61>X_GEN_TAC</a> [<t>`g:K`</t>; <t>`x:C^N`</t>] <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=131>GSYM</a> <a s=120>RING_MATRIX_VECTOR_MUL_ASSOC</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=67>ring_vector_module</a>; <a s=68>FST</a>; <a s=69>SND</a>; <a s=70>RING_VECTOR_GROUP</a>;
+              <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`e:C`</t>
+   (<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a> (<a s=109>LABEL_TAC</a> <g>"sc"</g>))) <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>u</v> <v>v</v>. 1 <m c=0>&lt;=</m> <v>u</v> <a s=10>/\</a> <v>u</v> <m c=0>&lt;=</m> <a s=137>dimindex</a>(:N) <a s=10>/\</a> 1 <m c=0>&lt;=</m> <v>v</v> <a s=10>/\</a> <v>v</v> <m c=0>&lt;=</m> <a s=137>dimindex</a>(:N)
+          <a s=13>==&gt;</a> (j:B-&gt;C) ((M:B^N^N)<a s=57>$</a><v>u</v><a s=57>$</a><v>v</v>) = if <v>u</v> = <v>v</v> then e else <a s=138>ring_0</a> c`</t>
+  (<a s=109>LABEL_TAC</a> <g>"ent"</g>) <a s=32>THENL</a>
+   [<a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=139>REMOVE_THEN</a> <g>"sc"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`<a s=84>ring_vector_basis</a> c v:C^N`</t>) <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=85>RING_VECTOR_RING_VECTOR_BASIS</a>] <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=86>AP_TERM</a> <t>`\<v>x</v>:C^N. <v>x</v><a s=57>$</a>u`</t>) <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=87>RING_MATRIX_VECTOR_MUL_BASIS</a>; <a s=140>RING_MATRIX_MAP_COMPONENT</a>] <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=83>LAMBDA_BETA</a>; <a s=141>ring_vector_basis</a>] <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a>
+    <a s=142>COND_CASES_TAC</a> <a s=19>THEN</a> <a s=23>ASM_SIMP_TAC</a>[<a s=143>RING_MUL_RID</a>; <a s=144>RING_MUL_RZERO</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>u</v> <v>v</v>. 1 <m c=0>&lt;=</m> <v>u</v> <a s=10>/\</a> <v>u</v> <m c=0>&lt;=</m> <a s=137>dimindex</a>(:N) <a s=10>/\</a> 1 <m c=0>&lt;=</m> <v>v</v> <a s=10>/\</a> <v>v</v> <m c=0>&lt;=</m> <a s=137>dimindex</a>(:N)
+          <a s=13>==&gt;</a> (M:B^N^N)<a s=57>$</a><v>u</v><a s=57>$</a><v>v</v> <a s=52>IN</a> <a s=53>ring_carrier</a> l`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=77>UNDISCH_TAC</a> <t>`<a s=9>ring_matrix</a> l (M:B^N^N)`</t> <a s=19>THEN</a> <a s=81>SIMP_TAC</a>[<a s=145>ring_matrix</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=118>EXISTS_TAC</a> <t>`(M:B^N^N)<a s=57>$</a>1<a s=57>$</a>1`</t> <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=146>LE_REFL</a>; <a s=147>DIMINDEX_GE_1</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=148>ring_matrix_scalar</a> l ((M:B^N^N)<a s=57>$</a>1<a s=57>$</a>1):B^N^N = M`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=81>SIMP_TAC</a>[<a s=82>CART_EQ</a>; <a s=149>RING_MATRIX_SCALAR_COMPONENT</a>] <a s=19>THEN</a>
+    <a s=61>X_GEN_TAC</a> <t>`u:num`</t> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=61>X_GEN_TAC</a> <t>`v:num`</t> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=39>CONV_TAC</a> <a s=40>SYM_CONV</a> <a s=19>THEN</a> <a s=150>USE_THEN</a> <g>"inj"</g> <a s=41>MATCH_MP_TAC</a> <a s=19>THEN</a>
+    <a s=142>COND_CASES_TAC</a> <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=146>LE_REFL</a>; <a s=147>DIMINDEX_GE_1</a>; <a s=151>RING_0</a>] <a s=19>THEN</a>
+    <a s=72>FIRST_ASSUM</a>(<k>fun</k> th -&gt; <a s=59>REWRITE_TAC</a>[<a s=107>MATCH_MP</a> <a s=152>RING_HOMOMORPHISM_0</a> <a href="#L307">th</a>]);
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=61>X_GEN_TAC</a> <t>`x:B^N`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`(M:B^N^N)<a s=57>$</a>1<a s=57>$</a>1`</t>; <t>`x:B^N`</t>]
+    <a s=153>RING_MATRIX_VECTOR_MUL_SCALAR</a>) <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=146>LE_REFL</a>; <a s=147>DIMINDEX_GE_1</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The characters of a two-dimensional representation with an invariant      *)</c>
+<c>(* line: if w is a common eigenvector of the rho g over a field, the         *)</c>
+<c>(* eigenvalue chi1 g and chi2 g = trace - chi1 g are homomorphisms into the  *)</c>
+<c>(* group of units, with sum the trace and product the determinant of rho g;  *)</c>
+<c>(* both are 1 where rho g = 1.                                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=154>GL2_REP_COMMON_EIGENVECTOR_CHARACTERS</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>l</v>:B ring) (<v>G</v>:K group) (<v>rho</v>:K-&gt;B^2^2) (<v>w</v>:B^2).
+        <a s=155>field</a> <v>l</v> <a s=10>/\</a> <a s=44>group_homomorphism</a> (<v>G</v>,<a s=33>general_linear_group</a> <v>l</v>) <v>rho</v> <a s=10>/\</a>
+        <a s=105>ring_vector</a> <v>l</v> <v>w</v> <a s=10>/\</a> <a s=156>~</a>(<v>w</v> = <a s=54>lambda</a> <v>i</v>. <a s=138>ring_0</a> <v>l</v>) <a s=10>/\</a>
+        (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+             <a s=13>==&gt;</a> <a s=48>?</a><v>c</v>. <v>c</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>l</v> <a s=10>/\</a>
+                     <a s=47>ring_matrix_vector_mul</a> <v>l</v> (<v>rho</v> <v>g</v>) <v>w</v> =
+                     <a s=54>lambda</a> <v>i</v>. <a s=56>ring_mul</a> <v>l</v> <v>c</v> (<v>w</v><a s=57>$</a><v>i</v>))
+        <a s=13>==&gt;</a> <a s=48>?</a><v>chi1</v> <v>chi2</v>.
+              <a s=44>group_homomorphism</a> (<v>G</v>,<a s=157>unit_group</a> <v>l</v>) <v>chi1</v> <a s=10>/\</a>
+              <a s=44>group_homomorphism</a> (<v>G</v>,<a s=157>unit_group</a> <v>l</v>) <v>chi2</v> <a s=10>/\</a>
+              (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+                   <a s=13>==&gt;</a> <a s=47>ring_matrix_vector_mul</a> <v>l</v> (<v>rho</v> <v>g</v>) <v>w</v> =
+                       (<a s=54>lambda</a> <v>i</v>. <a s=56>ring_mul</a> <v>l</v> (<v>chi1</v> <v>g</v>) (<v>w</v><a s=57>$</a><v>i</v>)) <a s=10>/\</a>
+                       <a s=158>ring_matrix_trace</a> <v>l</v> (<v>rho</v> <v>g</v>) =
+                       <a s=159>ring_add</a> <v>l</v> (<v>chi1</v> <v>g</v>) (<v>chi2</v> <v>g</v>) <a s=10>/\</a>
+                       <a s=12>ring_matrix_det</a> <v>l</v> (<v>rho</v> <v>g</v>) =
+                       <a s=56>ring_mul</a> <v>l</v> (<v>chi1</v> <v>g</v>) (<v>chi2</v> <v>g</v>)) <a s=10>/\</a>
+              (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v> <a s=10>/\</a> <v>rho</v> <v>g</v> = <a s=160>ring_matrix_1</a> <v>l</v>
+                   <a s=13>==&gt;</a> <v>chi1</v> <v>g</v> = <a s=161>ring_1</a> <v>l</v> <a s=10>/\</a> <v>chi2</v> <v>g</v> = <a s=161>ring_1</a> <v>l</v>)`</t>,
+  <a s=17>REPEAT</a> <a s=58>GEN_TAC</a> <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a> (<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a>
+   (<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a> (<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a> <a s=20>MP_TAC</a>)))) <a s=19>THEN</a>
+  <a s=162>GEN_REWRITE_TAC</a> (<a s=163>LAND_CONV</a> <a s=28>o</a> <a s=164>BINDER_CONV</a>) [<a s=165>RIGHT_IMP_EXISTS_THM</a>] <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=166>SKOLEM_THM</a>] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`chi1:K-&gt;B`</t> (<a s=109>LABEL_TAC</a> <g>"eig"</g>)) <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=71>ASSUME_TAC</a> <a s=28>o</a> <a s=107>MATCH_MP</a> <a s=167>FIELD_IMP_INTEGRAL_DOMAIN</a>) <a s=19>THEN</a>
+  <c>(* a component of w that is not zero *)</c>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=48>?</a><v>n</v>:num. 1 <m c=0>&lt;=</m> <v>n</v> <a s=10>/\</a> <v>n</v> <m c=0>&lt;=</m> <a s=137>dimindex</a>(:2) <a s=10>/\</a>
+            (w:B^2)<a s=57>$</a><v>n</v> <a s=52>IN</a> <a s=53>ring_carrier</a> l <a s=10>/\</a> <a s=156>~</a>(w<a s=57>$</a><v>n</v> = <a s=138>ring_0</a> l)`</t>
+  <a s=168>STRIP_ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=130>MAP_EVERY</a> <a s=77>UNDISCH_TAC</a>
+     [<t>`<a s=156>~</a>(w:B^2 = <a s=54>lambda</a> <v>i</v>. <a s=138>ring_0</a> l)`</t>; <t>`<a s=105>ring_vector</a> l (w:B^2)`</t>] <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=94>ring_vector</a>; <a s=169>DIMINDEX_2</a>; <a s=170>FORALL_1_2</a>] <a s=19>THEN</a>
+    <a s=81>SIMP_TAC</a>[<a s=82>CART_EQ</a>; <a s=169>DIMINDEX_2</a>; <a s=170>FORALL_1_2</a>; <a s=83>LAMBDA_BETA</a>; <a s=171>ARITH</a>] <a s=19>THEN</a>
+    <a s=80>MESON_TAC</a>[<a s=172>ARITH_RULE</a>
+     <t>`(1:num) <m c=0>&lt;=</m> 1 <a s=10>/\</a> (1:num) <m c=0>&lt;=</m> 2 <a s=10>/\</a> (2:num) <m c=0>&lt;=</m> 2`</t>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <c>(* the facts at one group element *)</c>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G
+        <a s=13>==&gt;</a> <a s=9>ring_matrix</a> l ((rho:K-&gt;B^2^2) <v>g</v>) <a s=10>/\</a>
+            (chi1:K-&gt;B) <v>g</v> <a s=52>IN</a> <a s=53>ring_carrier</a> l <a s=10>/\</a>
+            <a s=173>ring_sub</a> l (<a s=158>ring_matrix_trace</a> l (rho <v>g</v>)) (chi1 <v>g</v>) <a s=52>IN</a>
+            <a s=53>ring_carrier</a> l <a s=10>/\</a>
+            <a s=156>~</a>(chi1 <v>g</v> = <a s=138>ring_0</a> l) <a s=10>/\</a>
+            <a s=156>~</a>(<a s=173>ring_sub</a> l (<a s=158>ring_matrix_trace</a> l (rho <v>g</v>)) (chi1 <v>g</v>) = <a s=138>ring_0</a> l) <a s=10>/\</a>
+            (<a s=47>ring_matrix_vector_mul</a> l (rho <v>g</v>) w)<a s=57>$</a>n =
+            <a s=56>ring_mul</a> l (chi1 <v>g</v>) ((w:B^2)<a s=57>$</a>n) <a s=10>/\</a>
+            <a s=56>ring_mul</a> l (chi1 <v>g</v>)
+              (<a s=173>ring_sub</a> l (<a s=158>ring_matrix_trace</a> l (rho <v>g</v>)) (chi1 <v>g</v>)) =
+            <a s=12>ring_matrix_det</a> l (rho <v>g</v>)`</t>
+  (<a s=109>LABEL_TAC</a> <g>"fact"</g>) <a s=32>THENL</a>
+   [<a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=139>REMOVE_THEN</a> <g>"eig"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t>) <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=31>SUBGOAL_THEN</a>
+     <t>`<a s=9>ring_matrix</a> l ((rho:K-&gt;B^2^2) g) <a s=10>/\</a>
+      <a s=11>ring_unit</a> l (<a s=12>ring_matrix_det</a> l (rho g))`</t>
+    <a s=168>STRIP_ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=72>FIRST_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=73>CONJUNCT1</a> <a s=28>o</a>
+        <a s=74>GEN_REWRITE_RULE</a> <a s=75>I</a> [<a s=76>group_homomorphism</a>]) <a s=19>THEN</a>
+      <a s=59>REWRITE_TAC</a>[<a s=78>SUBSET</a>; <a s=79>FORALL_IN_IMAGE</a>; <a s=36>GENERAL_LINEAR_GROUP</a>;
+                  <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+      <a s=26>DISCH_THEN</a> <a s=41>MATCH_MP_TAC</a> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[];
+      <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=112>ABBREV_TAC</a> <t>`a = (chi1:K-&gt;B) g`</t> <a s=19>THEN</a>
+    <a s=112>ABBREV_TAC</a> <t>`t = <a s=158>ring_matrix_trace</a> l ((rho:K-&gt;B^2^2) g)`</t> <a s=19>THEN</a>
+    <a s=112>ABBREV_TAC</a> <t>`d = <a s=12>ring_matrix_det</a> l ((rho:K-&gt;B^2^2) g)`</t> <a s=19>THEN</a>
+    <a s=31>SUBGOAL_THEN</a> <t>`(t:B) <a s=52>IN</a> <a s=53>ring_carrier</a> l <a s=10>/\</a> (d:B) <a s=52>IN</a> <a s=53>ring_carrier</a> l`</t>
+    <a s=168>STRIP_ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=130>MAP_EVERY</a> <a s=114>EXPAND_TAC</a> [<g>"t"</g>; <g>"d"</g>] <a s=19>THEN</a>
+      <a s=59>REWRITE_TAC</a>[<a s=174>RING_MATRIX_TRACE_IN_CARRIER</a>; <a s=175>RING_MATRIX_DET</a>];
+      <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=31>SUBGOAL_THEN</a> <t>`<a s=56>ring_mul</a> l a (<a s=173>ring_sub</a> l t a):B = d`</t> <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`(rho:K-&gt;B^2^2) g`</t>; <t>`a:B`</t>]
+        <a s=176>RING_MAT2_EIGENVECTOR_CHARPOLY</a>) <a s=19>THEN</a>
+      <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+      <a s=41>MATCH_MP_TAC</a>(<m c=1>TAUT</m> <t>`p <a s=10>/\</a> (q <a s=13>==&gt;</a> r) <a s=13>==&gt;</a> (p &lt;=&gt; q) <a s=13>==&gt;</a> r`</t>) <a s=19>THEN</a>
+      <a s=126>CONJ_TAC</a> <a s=32>THENL</a>
+       [<a s=118>EXISTS_TAC</a> <t>`w:B^2`</t> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[]; <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+      <a s=41>MATCH_MP_TAC</a>(<a s=179>RING_RULE</a>
+       <t>`<a s=8>!</a><v>r</v> <v>a</v> <v>t</v> <v>d</v>:B.
+          <v>a</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v> <a s=10>/\</a> <v>t</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v> <a s=10>/\</a> <v>d</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v>
+          <a s=13>==&gt;</a> <a s=159>ring_add</a> <v>r</v> (<a s=173>ring_sub</a> <v>r</v> (<a s=56>ring_mul</a> <v>r</v> <v>a</v> <v>a</v>) (<a s=56>ring_mul</a> <v>r</v> <v>t</v> <v>a</v>)) <v>d</v> =
+              <a s=138>ring_0</a> <v>r</v>
+              <a s=13>==&gt;</a> <a s=56>ring_mul</a> <v>r</v> <v>a</v> (<a s=173>ring_sub</a> <v>r</v> <v>t</v> <v>a</v>) = <v>d</v>`</t>) <a s=19>THEN</a>
+      <a s=35>ASM_REWRITE_TAC</a>[];
+      <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=31>SUBGOAL_THEN</a> <t>`<a s=156>~</a>(d:B = <a s=138>ring_0</a> l)`</t> <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=77>UNDISCH_TAC</a> <t>`<a s=11>ring_unit</a> l (d:B)`</t> <a s=19>THEN</a> <a s=23>ASM_SIMP_TAC</a>[<a s=180>FIELD_UNIT</a>];
+      <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=181>RING_SUB</a>; <a s=83>LAMBDA_BETA</a>] <a s=19>THEN</a>
+    <a s=126>CONJ_TAC</a> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=77>UNDISCH_TAC</a> <t>`<a s=56>ring_mul</a> l a (<a s=173>ring_sub</a> l t a):B = d`</t> <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=182>RING_MUL_LZERO</a>; <a s=144>RING_MUL_RZERO</a>; <a s=181>RING_SUB</a>; <a s=151>RING_0</a>] <a s=19>THEN</a>
+    <a s=183>ASM_MESON_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <c>(* multiplicativity *)</c>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v> <v>g'</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G <a s=10>/\</a> <v>g'</v> <a s=52>IN</a> <a s=51>group_carrier</a> G
+           <a s=13>==&gt;</a> (rho:K-&gt;B^2^2)(<a s=184>group_mul</a> G <v>g</v> <v>g'</v>) =
+               <a s=15>ring_matrix_mul</a> l (rho <v>g</v>) (rho <v>g'</v>)`</t>
+  (<a s=109>LABEL_TAC</a> <g>"rmul"</g>) <a s=32>THENL</a>
+   [<a s=72>FIRST_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=110>CONJUNCT2</a> <a s=28>o</a>
+      <a s=74>GEN_REWRITE_RULE</a> <a s=75>I</a> [<a s=185>GROUP_HOMOMORPHISM</a>]) <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=36>GENERAL_LINEAR_GROUP</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v> <v>g'</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G <a s=10>/\</a> <v>g'</v> <a s=52>IN</a> <a s=51>group_carrier</a> G
+           <a s=13>==&gt;</a> (chi1:K-&gt;B)(<a s=184>group_mul</a> G <v>g</v> <v>g'</v>) =
+               <a s=56>ring_mul</a> l (chi1 <v>g</v>) (chi1 <v>g'</v>)`</t>
+  (<a s=109>LABEL_TAC</a> <g>"mul1"</g>) <a s=32>THENL</a>
+   [<a s=130>MAP_EVERY</a> <a s=61>X_GEN_TAC</a> [<t>`g:K`</t>; <t>`g':K`</t>] <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=31>SUBGOAL_THEN</a> <t>`<a s=184>group_mul</a> G (g:K) g' <a s=52>IN</a> <a s=51>group_carrier</a> G`</t> <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=23>ASM_SIMP_TAC</a>[<a s=186>GROUP_MUL</a>]; <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"fact"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`<a s=184>group_mul</a> G (g:K) g'`</t>) <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"fact"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g':K`</t>) <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"fact"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t>) <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"eig"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g':K`</t>) <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"rmul"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=122>SPECL</a> [<t>`g:K`</t>; <t>`g':K`</t>]) <a s=19>THEN</a>
+    <a s=139>REMOVE_THEN</a> <g>"fact"</g> (<a s=187>K</a> <a s=38>ALL_TAC</a>) <a s=19>THEN</a> <a s=139>REMOVE_THEN</a> <g>"rmul"</g> (<a s=187>K</a> <a s=38>ALL_TAC</a>) <a s=19>THEN</a>
+    <a s=139>REMOVE_THEN</a> <g>"eig"</g> (<a s=187>K</a> <a s=38>ALL_TAC</a>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a>
+    <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=188>INTEGRAL_DOMAIN_MUL_RCANCEL</a> <a s=19>THEN</a>
+    <a s=130>MAP_EVERY</a> <a s=118>EXISTS_TAC</a> [<t>`l:B ring`</t>; <t>`(w:B^2)<a s=57>$</a>n`</t>] <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=95>RING_MUL</a>] <a s=19>THEN</a>
+    <a s=63>FIRST_X_ASSUM</a>(<a s=27>SUBST1_TAC</a> <a s=28>o</a> <a s=29>SYM</a> <a s=28>o</a> <a s=189>check</a> (<k>fun</k> th -&gt;
+      <a s=190>is_eq</a>(<a s=191>concl</a> <a href="#L451">th</a>) &amp;&amp;
+      <a s=91>rand</a>(<a s=191>concl</a> <a href="#L451">th</a>) =
+      <t>`<a s=56>ring_mul</a> l ((chi1:K-&gt;B) (<a s=184>group_mul</a> G g g')) ((w:B^2)<a s=57>$</a>n)`</t>)) <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=120>RING_MATRIX_VECTOR_MUL_ASSOC</a>; <a s=192>RING_MATRIX_VECTOR_MUL_LMUL</a>;
+                 <a s=83>LAMBDA_BETA</a>] <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a>(<a s=179>RING_RULE</a>
+     <t>`<a s=8>!</a><v>r</v> <v>a</v> <v>b</v> <v>x</v>:B.
+        <v>a</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v> <a s=10>/\</a> <v>b</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v> <a s=10>/\</a> <v>x</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v>
+        <a s=13>==&gt;</a> <a s=56>ring_mul</a> <v>r</v> <v>b</v> (<a s=56>ring_mul</a> <v>r</v> <v>a</v> <v>x</v>) =
+            <a s=56>ring_mul</a> <v>r</v> (<a s=56>ring_mul</a> <v>r</v> <v>a</v> <v>b</v>) <v>x</v>`</t>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=118>EXISTS_TAC</a> <t>`chi1:K-&gt;B`</t> <a s=19>THEN</a>
+  <a s=118>EXISTS_TAC</a>
+   <t>`\<v>g</v>:K. <a s=173>ring_sub</a> l (<a s=158>ring_matrix_trace</a> l ((rho:K-&gt;B^2^2) <v>g</v>))
+                     ((chi1:K-&gt;B) <v>g</v>)`</t> <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=17>REPEAT</a> <a s=126>CONJ_TAC</a> <a s=32>THENL</a>
+   [<c>(* chi1 is a homomorphism into the units *)</c>
+    <a s=59>REWRITE_TAC</a>[<a s=185>GROUP_HOMOMORPHISM</a>; <a s=193>UNIT_GROUP</a>; <a s=78>SUBSET</a>; <a s=79>FORALL_IN_IMAGE</a>;
+                <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=180>FIELD_UNIT</a>];
+    <c>(* chi2 is a homomorphism into the units *)</c>
+    <a s=59>REWRITE_TAC</a>[<a s=185>GROUP_HOMOMORPHISM</a>; <a s=193>UNIT_GROUP</a>; <a s=78>SUBSET</a>; <a s=79>FORALL_IN_IMAGE</a>;
+                <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=180>FIELD_UNIT</a>] <a s=19>THEN</a>
+    <a s=130>MAP_EVERY</a> <a s=61>X_GEN_TAC</a> [<t>`g:K`</t>; <t>`g':K`</t>] <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=31>SUBGOAL_THEN</a> <t>`<a s=184>group_mul</a> G (g:K) g' <a s=52>IN</a> <a s=51>group_carrier</a> G`</t> <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=23>ASM_SIMP_TAC</a>[<a s=186>GROUP_MUL</a>]; <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"fact"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`<a s=184>group_mul</a> G (g:K) g'`</t>) <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"fact"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g':K`</t>) <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"fact"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t>) <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"rmul"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=122>SPECL</a> [<t>`g:K`</t>; <t>`g':K`</t>]) <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"mul1"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=122>SPECL</a> [<t>`g:K`</t>; <t>`g':K`</t>]) <a s=19>THEN</a>
+    <a s=139>REMOVE_THEN</a> <g>"fact"</g> (<a s=187>K</a> <a s=38>ALL_TAC</a>) <a s=19>THEN</a> <a s=139>REMOVE_THEN</a> <g>"rmul"</g> (<a s=187>K</a> <a s=38>ALL_TAC</a>) <a s=19>THEN</a>
+    <a s=139>REMOVE_THEN</a> <g>"mul1"</g> (<a s=187>K</a> <a s=38>ALL_TAC</a>) <a s=19>THEN</a> <a s=139>REMOVE_THEN</a> <g>"eig"</g> (<a s=187>K</a> <a s=38>ALL_TAC</a>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a> <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=194>INTEGRAL_DOMAIN_MUL_LCANCEL</a> <a s=19>THEN</a>
+    <a s=130>MAP_EVERY</a> <a s=118>EXISTS_TAC</a>
+     [<t>`l:B ring`</t>; <t>`<a s=56>ring_mul</a> l ((chi1:K-&gt;B) g) (chi1 g')`</t>] <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=95>RING_MUL</a>; <a s=195>RING_MATRIX_DET_MUL</a>] <a s=19>THEN</a>
+    <a s=17>REPEAT</a>(<a s=63>FIRST_X_ASSUM</a>(<a s=27>SUBST1_TAC</a> <a s=28>o</a> <a s=29>SYM</a> <a s=28>o</a> <a s=189>check</a>
+     (<k>fun</k> th -&gt; <a s=190>is_eq</a>(<a s=191>concl</a> <a href="#L494">th</a>) &amp;&amp;
+                <a s=196>can</a> (<a s=197>term_match</a> [] <t>`<a s=12>ring_matrix_det</a> (l:B ring) (m:B^2^2)`</t>)
+                    (<a s=91>rand</a>(<a s=191>concl</a> <a href="#L494">th</a>))))) <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a>(<a s=179>RING_RULE</a>
+     <t>`<a s=8>!</a><v>r</v> <v>a</v> <v>b</v> <v>x</v> <v>y</v>:B.
+        <v>a</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v> <a s=10>/\</a> <v>b</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v> <a s=10>/\</a>
+        <v>x</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v> <a s=10>/\</a> <v>y</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v>
+        <a s=13>==&gt;</a> <a s=56>ring_mul</a> <v>r</v> (<a s=56>ring_mul</a> <v>r</v> <v>a</v> <v>x</v>) (<a s=56>ring_mul</a> <v>r</v> <v>b</v> <v>y</v>) =
+            <a s=56>ring_mul</a> <v>r</v> (<a s=56>ring_mul</a> <v>r</v> <v>a</v> <v>b</v>) (<a s=56>ring_mul</a> <v>r</v> <v>x</v> <v>y</v>)`</t>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <c>(* eigenvector, trace and determinant *)</c>
+    <a s=23>ASM_SIMP_TAC</a>[] <a s=19>THEN</a>
+    <a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"fact"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t>) <a s=19>THEN</a>
+    <a s=139>REMOVE_THEN</a> <g>"fact"</g> (<a s=187>K</a> <a s=38>ALL_TAC</a>) <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a>(<a s=179>RING_RULE</a>
+     <t>`<a s=8>!</a><v>r</v> <v>a</v> <v>t</v>:B. <v>a</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v> <a s=10>/\</a> <v>t</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>r</v>
+                <a s=13>==&gt;</a> <v>t</v> = <a s=159>ring_add</a> <v>r</v> <v>a</v> (<a s=173>ring_sub</a> <v>r</v> <v>t</v> <v>a</v>)`</t>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[<a s=174>RING_MATRIX_TRACE_IN_CARRIER</a>];
+    <c>(* the identity matrix *)</c>
+    <a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=31>SUBGOAL_THEN</a> <t>`(chi1:K-&gt;B) g = <a s=161>ring_1</a> l`</t> <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=139>REMOVE_THEN</a> <g>"eig"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t>) <a s=19>THEN</a>
+      <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=23>ASM_SIMP_TAC</a>[<a s=198>RING_MATRIX_VECTOR_MUL_1</a>] <a s=19>THEN</a>
+      <a s=26>DISCH_THEN</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=86>AP_TERM</a> <t>`\<v>v</v>:B^2. <v>v</v><a s=57>$</a>n`</t> <a s=28>o</a> <a s=199>last</a> <a s=28>o</a> <a s=200>CONJUNCTS</a>) <a s=19>THEN</a>
+      <a s=23>ASM_SIMP_TAC</a>[<a s=83>LAMBDA_BETA</a>] <a s=19>THEN</a> <a s=26>DISCH_THEN</a>(<a s=71>ASSUME_TAC</a> <a s=28>o</a> <a s=29>SYM</a>) <a s=19>THEN</a>
+      <a s=41>MATCH_MP_TAC</a> <a s=188>INTEGRAL_DOMAIN_MUL_RCANCEL</a> <a s=19>THEN</a>
+      <a s=130>MAP_EVERY</a> <a s=118>EXISTS_TAC</a> [<t>`l:B ring`</t>; <t>`(w:B^2)<a s=57>$</a>n`</t>] <a s=19>THEN</a>
+      <a s=23>ASM_SIMP_TAC</a>[<a s=201>RING_1</a>; <a s=202>RING_MUL_LID</a>];
+      <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"fact"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t>) <a s=19>THEN</a>
+    <a s=139>REMOVE_THEN</a> <g>"fact"</g> (<a s=187>K</a> <a s=38>ALL_TAC</a>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[<a s=203>RING_MATRIX_DET_1</a>] <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=199>last</a> <a s=28>o</a> <a s=200>CONJUNCTS</a>) <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=202>RING_MUL_LID</a>; <a s=181>RING_SUB</a>; <a s=201>RING_1</a>;
+                 <a s=174>RING_MATRIX_TRACE_IN_CARRIER</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A two-dimensional representation over a field that is not irreducible has *)</c>
+<c>(* a common eigenvector (compare IRREDUCIBLE_MAT2_NO_EIGENVECTOR of          *)</c>
+<c>(* dssemisimplerep.ml: irreducible if some rho g has no eigenvector).        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=204>GL2_REP_REDUCIBLE_COMMON_EIGENVECTOR</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>k</v>:A ring) (<v>G</v>:K group) (<v>rho</v>:K-&gt;A^2^2).
+        <a s=155>field</a> <v>k</v> <a s=10>/\</a> <a s=44>group_homomorphism</a> (<v>G</v>,<a s=33>general_linear_group</a> <v>k</v>) <v>rho</v> <a s=10>/\</a>
+        <a s=156>~</a><a s=103>irreducible_group_module</a> <v>k</v> <v>G</v> (<a s=46>ring_vector_module</a> <v>k</v>)
+           (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> <v>k</v> (<v>rho</v> <v>g</v>))
+        <a s=13>==&gt;</a> <a s=48>?</a><v>w</v>. <a s=105>ring_vector</a> <v>k</v> <v>w</v> <a s=10>/\</a> <a s=156>~</a>(<v>w</v> = <a s=54>lambda</a> <v>i</v>. <a s=138>ring_0</a> <v>k</v>) <a s=10>/\</a>
+                <a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+                    <a s=13>==&gt;</a> <a s=48>?</a><v>c</v>. <v>c</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>k</v> <a s=10>/\</a>
+                            <a s=47>ring_matrix_vector_mul</a> <v>k</v> (<v>rho</v> <v>g</v>) <v>w</v> =
+                            <a s=54>lambda</a> <v>i</v>. <a s=56>ring_mul</a> <v>k</v> <v>c</v> (<v>w</v><a s=57>$</a><v>i</v>)`</t>,
+  <a s=17>REPEAT</a> <a s=58>GEN_TAC</a> <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a>
+   (<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a> <a s=20>MP_TAC</a>)) <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=205>irreducible_group_module</a>] <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=206>RING_VECTOR_MODULE_GROUP_MODULE</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=156>~</a><a s=207>trivial_group</a>(<a s=208>FST</a>(<a s=46>ring_vector_module</a> k:(A^2)group#(A-&gt;A^2-&gt;A^2)))`</t>
+   (<k>fun</k> th -&gt; <a s=59>REWRITE_TAC</a>[<a href="#L555">th</a>])
+  <a s=32>THENL</a>
+   [<a s=59>REWRITE_TAC</a>[<a s=67>ring_vector_module</a>; <a s=68>FST</a>; <a s=70>RING_VECTOR_GROUP</a>; <a s=209>trivial_group</a>] <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=210>EXTENSION</a>; <a s=211>IN_SING</a>; <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`(<a s=54>lambda</a> <v>i</v>. <a s=161>ring_1</a> k):A^2`</t>) <a s=19>THEN</a>
+    <a s=81>SIMP_TAC</a>[<a s=94>ring_vector</a>; <a s=82>CART_EQ</a>; <a s=83>LAMBDA_BETA</a>; <a s=169>DIMINDEX_2</a>; <a s=170>FORALL_1_2</a>;
+             <a s=171>ARITH</a>; <a s=201>RING_1</a>] <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=212>FIELD_NONTRIVIAL</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=213>NOT_FORALL_THM</a>; <a s=214>NOT_IMP</a>; <a s=215>DE_MORGAN_THM</a>] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`s:A^2-&gt;bool`</t> <a s=20>MP_TAC</a>) <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=216>group_submodule</a>; <a s=217>submodule</a>; <a s=218>subgroup_of</a>; <a s=67>ring_vector_module</a>;
+              <a s=68>FST</a>; <a s=69>SND</a>; <a s=70>RING_VECTOR_GROUP</a>; <a s=78>SUBSET</a>; <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+  <a s=219>BETA_TAC</a> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=48>?</a><v>w</v>:A^2. <v>w</v> <a s=52>IN</a> s <a s=10>/\</a> <a s=156>~</a>(<v>w</v> = <a s=54>lambda</a> <v>i</v>. <a s=138>ring_0</a> k)`</t>
+  <a s=168>STRIP_ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=77>UNDISCH_TAC</a> <t>`<a s=156>~</a>(s = {(<a s=54>lambda</a> <v>i</v>. <a s=138>ring_0</a> k):A^2})`</t> <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=210>EXTENSION</a>; <a s=211>IN_SING</a>] <a s=19>THEN</a> <a s=220>ASM_SMT_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=118>EXISTS_TAC</a> <t>`w:A^2`</t> <a s=19>THEN</a> <a s=23>ASM_SIMP_TAC</a>[] <a s=19>THEN</a>
+  <a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+  <a s=112>ABBREV_TAC</a> <t>`v = <a s=47>ring_matrix_vector_mul</a> k ((rho:K-&gt;A^2^2) g) w`</t> <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`(v:A^2) <a s=52>IN</a> s`</t> <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=220>ASM_SMT_TAC</a>[]; <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=105>ring_vector</a> k (w:A^2) <a s=10>/\</a> <a s=105>ring_vector</a> k (v:A^2)`</t>
+  <a s=168>STRIP_ASSUME_TAC</a> <a s=32>THENL</a> [<a s=220>ASM_SMT_TAC</a>[]; <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=221>ASM_CASES_TAC</a>
+   <t>`<a s=56>ring_mul</a> k ((w:A^2)<a s=57>$</a>1) ((v:A^2)<a s=57>$</a>2) = <a s=56>ring_mul</a> k (w<a s=57>$</a>2) (v<a s=57>$</a>1)`</t>
+  <a s=32>THENL</a>
+   [<a s=41>MATCH_MP_TAC</a> <a s=222>VEC2_PROPORTIONAL</a> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=77>UNDISCH_TAC</a> <t>`<a s=156>~</a>(s = {v:A^2 | <a s=105>ring_vector</a> k v})`</t> <a s=19>THEN</a>
+  <a s=41>MATCH_MP_TAC</a>(<m c=1>TAUT</m> <t>`p <a s=13>==&gt;</a> <a s=156>~</a>p <a s=13>==&gt;</a> q`</t>) <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=210>EXTENSION</a>; <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`x:A^2`</t> <a s=19>THEN</a>
+  <a s=223>EQ_TAC</a> <a s=32>THENL</a> [<a s=220>ASM_SMT_TAC</a>[]; <a s=62>DISCH_TAC</a>] <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`k:A ring`</t>; <t>`w:A^2`</t>; <t>`v:A^2`</t>; <t>`x:A^2`</t>] <a s=224>VEC2_CRAMER</a>) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`a:A`</t> (<a s=132>X_CHOOSE_THEN</a> <t>`b:A`</t> <a s=168>STRIP_ASSUME_TAC</a>)) <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`(x:A^2) = <a s=54>lambda</a> <v>i</v>. <a s=159>ring_add</a> k
+       (((<a s=54>lambda</a> <v>j</v>. <a s=56>ring_mul</a> k a ((w:A^2)<a s=57>$</a><v>j</v>)):A^2)<a s=57>$</a><v>i</v>)
+       (((<a s=54>lambda</a> <v>j</v>. <a s=56>ring_mul</a> k b ((v:A^2)<a s=57>$</a><v>j</v>)):A^2)<a s=57>$</a><v>i</v>)`</t>
+  <a s=27>SUBST1_TAC</a> <a s=32>THENL</a>
+   [<a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=81>SIMP_TAC</a>[<a s=82>CART_EQ</a>; <a s=83>LAMBDA_BETA</a>];
+    <a s=183>ASM_MESON_TAC</a>[]]);;
+
+<c>(* ========================================================================= *)</c>
+<c>(* Descent of GL_2 representations over a finite field.                      *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The reducible case, over any field l above the finite field k: if the rho *)</c>
+<c>(* g have a common eigenvector and traces and determinants in h(k), the two  *)</c>
+<c>(* characters are realized by a semisimple representation over k             *)</c>
+<c>(* (DS_SEMISIMPLE_REP_OF_CHARACTERS).                                        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=225>GL2_REP_SEMISIMPLE_DESCENT_COMMON_EIGENVECTOR</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>h</v>:A-&gt;B) (<v>k</v>:A ring) (<v>l</v>:B ring) (<v>G</v>:K group) (<v>rho</v>:K-&gt;B^2^2) (<v>w</v>:B^2).
+        <a s=155>field</a> <v>k</v> <a s=10>/\</a> <a s=49>FINITE</a>(<a s=53>ring_carrier</a> <v>k</v>) <a s=10>/\</a> <a s=155>field</a> <v>l</v> <a s=10>/\</a>
+        <a s=226>ring_homomorphism</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=10>/\</a>
+        <a s=44>group_homomorphism</a> (<v>G</v>,<a s=33>general_linear_group</a> <v>l</v>) <v>rho</v> <a s=10>/\</a>
+        (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+             <a s=13>==&gt;</a> <a s=158>ring_matrix_trace</a> <v>l</v> (<v>rho</v> <v>g</v>) <a s=52>IN</a> <a s=227>IMAGE</a> <v>h</v> (<a s=53>ring_carrier</a> <v>k</v>) <a s=10>/\</a>
+                 <a s=12>ring_matrix_det</a> <v>l</v> (<v>rho</v> <v>g</v>) <a s=52>IN</a> <a s=227>IMAGE</a> <v>h</v> (<a s=53>ring_carrier</a> <v>k</v>)) <a s=10>/\</a>
+        <a s=105>ring_vector</a> <v>l</v> <v>w</v> <a s=10>/\</a> <a s=156>~</a>(<v>w</v> = <a s=54>lambda</a> <v>i</v>. <a s=138>ring_0</a> <v>l</v>) <a s=10>/\</a>
+        (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+             <a s=13>==&gt;</a> <a s=48>?</a><v>c</v>. <v>c</v> <a s=52>IN</a> <a s=53>ring_carrier</a> <v>l</v> <a s=10>/\</a>
+                     <a s=47>ring_matrix_vector_mul</a> <v>l</v> (<v>rho</v> <v>g</v>) <v>w</v> =
+                     <a s=54>lambda</a> <v>i</v>. <a s=56>ring_mul</a> <v>l</v> <v>c</v> (<v>w</v><a s=57>$</a><v>i</v>))
+        <a s=13>==&gt;</a> <a s=48>?</a><v>psi</v>:K-&gt;A^2^2.
+               <a s=44>group_homomorphism</a> (<v>G</v>,<a s=33>general_linear_group</a> <v>k</v>) <v>psi</v> <a s=10>/\</a>
+               <a s=228>semisimple_group_module</a> <v>k</v> <v>G</v> (<a s=46>ring_vector_module</a> <v>k</v>)
+                 (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> <v>k</v> (<v>psi</v> <v>g</v>)) <a s=10>/\</a>
+               (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v> <a s=10>/\</a> <v>rho</v> <v>g</v> = <a s=160>ring_matrix_1</a> <v>l</v>
+                    <a s=13>==&gt;</a> <v>psi</v> <v>g</v> = <a s=160>ring_matrix_1</a> <v>k</v>) <a s=10>/\</a>
+               (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+                    <a s=13>==&gt;</a> <a s=14>ring_matrix_charpoly</a> <v>l</v> (<a s=104>ring_matrix_map</a> <v>h</v> (<v>psi</v> <v>g</v>)) =
+                        <a s=14>ring_matrix_charpoly</a> <v>l</v> (<v>rho</v> <v>g</v>))`</t>,
+  <a s=17>REPEAT</a> <a s=58>GEN_TAC</a> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`G:K group`</t>; <t>`rho:K-&gt;B^2^2`</t>; <t>`w:B^2`</t>]
+    <a s=154>GL2_REP_COMMON_EIGENVECTOR_CHARACTERS</a>) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`chi1:K-&gt;B`</t> (<a s=132>X_CHOOSE_THEN</a> <t>`chi2:K-&gt;B`</t>
+   (<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a> (<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a>
+     (<a s=133>CONJUNCTS_THEN2</a> (<a s=109>LABEL_TAC</a> <g>"td"</g>) (<a s=109>LABEL_TAC</a> <g>"one"</g>)))))) <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G
+        <a s=13>==&gt;</a> (chi1:K-&gt;B) <v>g</v> <a s=52>IN</a> <a s=53>ring_carrier</a> l <a s=10>/\</a>
+            (chi2:K-&gt;B) <v>g</v> <a s=52>IN</a> <a s=53>ring_carrier</a> l`</t>
+  (<a s=109>LABEL_TAC</a> <g>"car"</g>) <a s=32>THENL</a>
+   [<a s=130>MAP_EVERY</a> <a s=77>UNDISCH_TAC</a>
+     [<t>`<a s=44>group_homomorphism</a> (G,<a s=157>unit_group</a> l) (chi1:K-&gt;B)`</t>;
+      <t>`<a s=44>group_homomorphism</a> (G,<a s=157>unit_group</a> l) (chi2:K-&gt;B)`</t>] <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=185>GROUP_HOMOMORPHISM</a>; <a s=193>UNIT_GROUP</a>; <a s=78>SUBSET</a>; <a s=79>FORALL_IN_IMAGE</a>;
+                <a s=37>IN_ELIM_THM</a>] <a s=19>THEN</a>
+    <a s=80>MESON_TAC</a>[<a s=229>RING_UNIT_IN_CARRIER</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`G:K group`</t>;
+                 <t>`chi1:K-&gt;B`</t>; <t>`chi2:K-&gt;B`</t>]
+    <a s=230>DS_SEMISIMPLE_REP_OF_CHARACTERS</a>) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=93>ANTS_TAC</a> <a s=32>THENL</a>
+   [<a s=126>CONJ_TAC</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"td"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t>) <a s=19>THEN</a>
+    <a s=63>FIRST_X_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t> <a s=28>o</a> <a s=189>check</a> (<k>fun</k> th -&gt;
+      <a s=196>can</a> (<a s=231>find_term</a> (<k>fun</k> t -&gt; <a s=232>is_const</a> <a href="#L660">t</a> &amp;&amp;
+             fst(<a s=233>dest_const</a> <a href="#L660">t</a>) = <g>"IMAGE"</g>)) (<a s=191>concl</a> <a href="#L659">th</a>))) <a s=19>THEN</a>
+    <a s=139>REMOVE_THEN</a> <g>"td"</g> (<a s=187>K</a> <a s=38>ALL_TAC</a>) <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a>(<a s=133>CONJUNCTS_THEN2</a> (<a s=187>K</a> <a s=38>ALL_TAC</a>)
+     (<a s=133>CONJUNCTS_THEN2</a> (<a s=27>SUBST1_TAC</a> <a s=28>o</a> <a s=29>SYM</a>) (<a s=27>SUBST1_TAC</a> <a s=28>o</a> <a s=29>SYM</a>))) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=41>MATCH_MP_TAC</a> <a s=66>MONO_EXISTS</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`psi:K-&gt;A^2^2`</t> <a s=19>THEN</a>
+  <a s=18>STRIP_TAC</a> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=126>CONJ_TAC</a> <a s=32>THENL</a>
+   [<a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=63>FIRST_X_ASSUM</a> <a s=41>MATCH_MP_TAC</a> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"one"</g> <a s=41>MATCH_MP_TAC</a> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=63>FIRST_X_ASSUM</a>(<k>fun</k> th -&gt;
+      <a s=27>SUBST1_TAC</a>(<a s=107>MATCH_MP</a> <a href="#L674">th</a> (<a s=234>ASSUME</a> <t>`(g:K) <a s=52>IN</a> <a s=51>group_carrier</a> G`</t>))) <a s=19>THEN</a>
+    <a s=39>CONV_TAC</a> <a s=40>SYM_CONV</a> <a s=19>THEN</a> <a s=41>MATCH_MP_TAC</a> <a s=235>MAT2_CHARPOLY_OF_TRACE_DET</a> <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[] <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=236>GENERAL_LINEAR_GROUP_HOMOMORPHISM_RING_MATRIX</a> <a s=19>THEN</a>
+    <a s=118>EXISTS_TAC</a> <t>`G:K group`</t> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Every two-dimensional representation over a finite field has the          *)</c>
+<c>(* characteristic polynomials of a semisimple one that is trivial where it   *)</c>
+<c>(* is (the case k = l of the main theorem).                                  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=237>GL2_REP_SEMISIMPLIFICATION_FINITE_FIELD</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>k</v>:A ring) (<v>G</v>:K group) (<v>rho</v>:K-&gt;A^2^2).
+        <a s=155>field</a> <v>k</v> <a s=10>/\</a> <a s=49>FINITE</a>(<a s=53>ring_carrier</a> <v>k</v>) <a s=10>/\</a>
+        <a s=44>group_homomorphism</a> (<v>G</v>,<a s=33>general_linear_group</a> <v>k</v>) <v>rho</v>
+        <a s=13>==&gt;</a> <a s=48>?</a><v>psi</v>:K-&gt;A^2^2.
+               <a s=44>group_homomorphism</a> (<v>G</v>,<a s=33>general_linear_group</a> <v>k</v>) <v>psi</v> <a s=10>/\</a>
+               <a s=228>semisimple_group_module</a> <v>k</v> <v>G</v> (<a s=46>ring_vector_module</a> <v>k</v>)
+                 (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> <v>k</v> (<v>psi</v> <v>g</v>)) <a s=10>/\</a>
+               (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v> <a s=10>/\</a> <v>rho</v> <v>g</v> = <a s=160>ring_matrix_1</a> <v>k</v>
+                    <a s=13>==&gt;</a> <v>psi</v> <v>g</v> = <a s=160>ring_matrix_1</a> <v>k</v>) <a s=10>/\</a>
+               (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+                    <a s=13>==&gt;</a> <a s=14>ring_matrix_charpoly</a> <v>k</v> (<v>psi</v> <v>g</v>) =
+                        <a s=14>ring_matrix_charpoly</a> <v>k</v> (<v>rho</v> <v>g</v>))`</t>,
+  <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=221>ASM_CASES_TAC</a>
+   <t>`<a s=103>irreducible_group_module</a> k (G:K group) (<a s=46>ring_vector_module</a> k)
+      (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> k ((rho:K-&gt;A^2^2) <v>g</v>))`</t>
+  <a s=32>THENL</a>
+   [<a s=118>EXISTS_TAC</a> <t>`rho:K-&gt;A^2^2`</t> <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=238>IRREDUCIBLE_IMP_SEMISIMPLE_GROUP_MODULE</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`k:A ring`</t>; <t>`G:K group`</t>; <t>`rho:K-&gt;A^2^2`</t>]
+    <a s=204>GL2_REP_REDUCIBLE_COMMON_EIGENVECTOR</a>) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`w:A^2`</t> <a s=168>STRIP_ASSUME_TAC</a>) <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`\<v>x</v>:A. <v>x</v>`</t>; <t>`k:A ring`</t>; <t>`k:A ring`</t>; <t>`G:K group`</t>;
+                 <t>`rho:K-&gt;A^2^2`</t>; <t>`w:A^2`</t>]
+    <a s=225>GL2_REP_SEMISIMPLE_DESCENT_COMMON_EIGENVECTOR</a>) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[<a s=239>RING_HOMOMORPHISM_ID</a>; <a s=240>IMAGE_ID</a>; <a s=241>RING_MATRIX_MAP_ID</a>;
+                  <a s=175>RING_MATRIX_DET</a>; <a s=174>RING_MATRIX_TRACE_IN_CARRIER</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The main theorem.                                                         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=242>GL2_REP_SEMISIMPLE_DESCENT_FINITE_FIELD</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>h</v>:A-&gt;B) (<v>k</v>:A ring) (<v>l</v>:B ring) (<v>G</v>:K group) (<v>rho</v>:K-&gt;B^2^2).
+        <a s=243>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=10>/\</a> <a s=49>FINITE</a>(<a s=53>ring_carrier</a> <v>l</v>) <a s=10>/\</a>
+        <a s=44>group_homomorphism</a> (<v>G</v>,<a s=33>general_linear_group</a> <v>l</v>) <v>rho</v> <a s=10>/\</a>
+        (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+             <a s=13>==&gt;</a> <a s=158>ring_matrix_trace</a> <v>l</v> (<v>rho</v> <v>g</v>) <a s=52>IN</a> <a s=227>IMAGE</a> <v>h</v> (<a s=53>ring_carrier</a> <v>k</v>) <a s=10>/\</a>
+                 <a s=12>ring_matrix_det</a> <v>l</v> (<v>rho</v> <v>g</v>) <a s=52>IN</a> <a s=227>IMAGE</a> <v>h</v> (<a s=53>ring_carrier</a> <v>k</v>))
+        <a s=13>==&gt;</a> <a s=48>?</a><v>psi</v>:K-&gt;A^2^2.
+               <a s=44>group_homomorphism</a> (<v>G</v>,<a s=33>general_linear_group</a> <v>k</v>) <v>psi</v> <a s=10>/\</a>
+               <a s=228>semisimple_group_module</a> <v>k</v> <v>G</v> (<a s=46>ring_vector_module</a> <v>k</v>)
+                 (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> <v>k</v> (<v>psi</v> <v>g</v>)) <a s=10>/\</a>
+               (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v> <a s=10>/\</a> <v>rho</v> <v>g</v> = <a s=160>ring_matrix_1</a> <v>l</v>
+                    <a s=13>==&gt;</a> <v>psi</v> <v>g</v> = <a s=160>ring_matrix_1</a> <v>k</v>) <a s=10>/\</a>
+               (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+                    <a s=13>==&gt;</a> <a s=14>ring_matrix_charpoly</a> <v>l</v> (<a s=104>ring_matrix_map</a> <v>h</v> (<v>psi</v> <v>g</v>)) =
+                        <a s=14>ring_matrix_charpoly</a> <v>l</v> (<v>rho</v> <v>g</v>))`</t>,
+  <k>let</k> lemma = <a s=7>prove</a>
+   (<t>`<a s=8>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v>.
+        <a s=226>ring_homomorphism</a> (<v>k</v>,<v>l</v>) <v>h</v>
+        <a s=13>==&gt;</a> <a s=138>ring_0</a> <v>l</v> <a s=52>IN</a> <a s=227>IMAGE</a> <v>h</v> (<a s=53>ring_carrier</a> <v>k</v>) <a s=10>/\</a>
+            <a s=161>ring_1</a> <v>l</v> <a s=52>IN</a> <a s=227>IMAGE</a> <v>h</v> (<a s=53>ring_carrier</a> <v>k</v>) <a s=10>/\</a>
+            (<a s=8>!</a><v>x</v>. <v>x</v> <a s=52>IN</a> <a s=227>IMAGE</a> <v>h</v> (<a s=53>ring_carrier</a> <v>k</v>)
+                 <a s=13>==&gt;</a> <a s=244>ring_neg</a> <v>l</v> <v>x</v> <a s=52>IN</a> <a s=227>IMAGE</a> <v>h</v> (<a s=53>ring_carrier</a> <v>k</v>))`</t>,
+    <a s=59>REWRITE_TAC</a>[<a s=79>FORALL_IN_IMAGE</a>] <a s=19>THEN</a> <a s=59>REWRITE_TAC</a>[<a s=245>IN_IMAGE</a>] <a s=19>THEN</a>
+    <a s=246>SMT_TAC</a>[<a s=152>RING_HOMOMORPHISM_0</a>; <a s=247>RING_HOMOMORPHISM_1</a>;
+              <a s=248>RING_HOMOMORPHISM_NEG</a>; <a s=151>RING_0</a>; <a s=201>RING_1</a>; <a s=249>RING_NEG</a>]) <k>in</k>
+  <a s=17>REPEAT</a> <a s=58>GEN_TAC</a> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=168>STRIP_ASSUME_TAC</a> <a s=28>o</a> <a s=74>GEN_REWRITE_RULE</a> <a s=75>I</a> [<a s=250>field_extension</a>]) <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=71>ASSUME_TAC</a> <a s=28>o</a> <a s=107>MATCH_MP</a> <a s=108>RING_MONOMORPHISM_IMP_HOMOMORPHISM</a>) <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=49>FINITE</a>(<a s=53>ring_carrier</a>(k:A ring))`</t> <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`<a s=53>ring_carrier</a>(k:A ring)`</t>]
+      <a s=251>FINITE_IMAGE_INJ_EQ</a>) <a s=19>THEN</a>
+    <a s=93>ANTS_TAC</a> <a s=32>THENL</a>
+     [<a s=220>ASM_SMT_TAC</a>[<a s=111>ring_monomorphism</a>]; <a s=26>DISCH_THEN</a>(<a s=27>SUBST1_TAC</a> <a s=28>o</a> <a s=29>SYM</a>)] <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=252>FINITE_SUBSET</a> <a s=19>THEN</a> <a s=118>EXISTS_TAC</a> <t>`<a s=53>ring_carrier</a>(l:B ring)`</t> <a s=19>THEN</a>
+    <a s=220>ASM_SMT_TAC</a>[<a s=253>ring_homomorphism</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G <a s=13>==&gt;</a> <a s=9>ring_matrix</a> l ((rho:K-&gt;B^2^2) <v>g</v>)`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=236>GENERAL_LINEAR_GROUP_HOMOMORPHISM_RING_MATRIX</a> <a s=19>THEN</a>
+    <a s=118>EXISTS_TAC</a> <t>`G:K group`</t> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=221>ASM_CASES_TAC</a>
+   <t>`<a s=8>!</a><v>m</v>:B^2^2.
+        <a s=9>ring_matrix</a> l <v>m</v>
+        <a s=13>==&gt;</a> <a s=48>?</a><v>s</v> <v>c</v>. <a s=49>FINITE</a> <v>s</v> <a s=10>/\</a> <v>s</v> <a s=50>SUBSET</a> <a s=51>group_carrier</a> (G:K group) <a s=10>/\</a>
+                  (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <v>s</v> <a s=13>==&gt;</a> <v>c</v> <v>g</v> <a s=52>IN</a> <a s=53>ring_carrier</a> l) <a s=10>/\</a>
+                  <v>m</v> = (<a s=54>lambda</a> <v>u</v> <v>v</v>. <a s=55>ring_sum</a> l <v>s</v>
+                         (\<v>g</v>. <a s=56>ring_mul</a> l (<v>c</v> <v>g</v>) (((rho:K-&gt;B^2^2) <v>g</v>)<a s=57>$</a><v>u</v><a s=57>$</a><v>v</v>)))`</t>
+  <a s=32>THENL</a>
+   [<c>(* every matrix is a combination of the rho g *)</c>
+    <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`G:K group`</t>;
+                   <t>`rho:K-&gt;B^2^2`</t>]
+      <a s=254>GROUP_REP_DESCENT_FINITE_FIELD_CHARPOLY</a>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=93>ANTS_TAC</a> <a s=32>THENL</a>
+     [<a s=130>MAP_EVERY</a> <a s=61>X_GEN_TAC</a> [<t>`g:K`</t>; <t>`i:num`</t>] <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+      <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`(rho:K-&gt;B^2^2) g`</t>]
+        <a s=255>RING_MATRIX_CHARPOLY_COEFF_2</a>) <a s=19>THEN</a>
+      <a s=23>ASM_SIMP_TAC</a>[] <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+      <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>] <a href="#L738">lemma</a>) <a s=19>THEN</a>
+      <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+      <a s=31>SUBGOAL_THEN</a> <t>`(i:num) = 0 <a s=256>\/</a> i = 1 <a s=256>\/</a> i = 2 <a s=256>\/</a> 2 <m c=2>&lt;</m> i`</t>
+       (<a s=260>REPEAT_TCL</a> <a s=261>DISJ_CASES_THEN</a> <a s=71>ASSUME_TAC</a>)
+      <a s=32>THENL</a> [<a s=262>ARITH_TAC</a>; <a s=38>ALL_TAC</a>; <a s=38>ALL_TAC</a>; <a s=38>ALL_TAC</a>; <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+      <a s=23>ASM_SIMP_TAC</a>[];
+      <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`psi1:K-&gt;A^2^2`</t>
+     (<a s=132>X_CHOOSE_THEN</a> <t>`Q:B^2^2`</t> <a s=168>STRIP_ASSUME_TAC</a>)) <a s=19>THEN</a>
+    <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`k:A ring`</t>; <t>`G:K group`</t>; <t>`psi1:K-&gt;A^2^2`</t>]
+      <a s=237>GL2_REP_SEMISIMPLIFICATION_FINITE_FIELD</a>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=66>MONO_EXISTS</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`psi:K-&gt;A^2^2`</t> <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a>(<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a> (<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a>
+     (<a s=133>CONJUNCTS_THEN2</a> (<a s=109>LABEL_TAC</a> <g>"one"</g>) (<a s=109>LABEL_TAC</a> <g>"cp"</g>)))) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=31>SUBGOAL_THEN</a>
+     <t>`<a s=9>ring_matrix</a> l (Q:B^2^2) <a s=10>/\</a> <a s=11>ring_unit</a> l (<a s=12>ring_matrix_det</a> l Q)`</t>
+    <a s=168>STRIP_ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=77>UNDISCH_TAC</a> <t>`(Q:B^2^2) <a s=52>IN</a> <a s=51>group_carrier</a>(<a s=33>general_linear_group</a> l)`</t> <a s=19>THEN</a>
+      <a s=59>REWRITE_TAC</a>[<a s=36>GENERAL_LINEAR_GROUP</a>; <a s=37>IN_ELIM_THM</a>];
+      <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=31>SUBGOAL_THEN</a>
+     <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G
+          <a s=13>==&gt;</a> <a s=9>ring_matrix</a> k ((psi1:K-&gt;A^2^2) <v>g</v>) <a s=10>/\</a>
+              <a s=9>ring_matrix</a> k ((psi:K-&gt;A^2^2) <v>g</v>)`</t>
+    <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+      <a s=41>MATCH_MP_TAC</a> <a s=236>GENERAL_LINEAR_GROUP_HOMOMORPHISM_RING_MATRIX</a> <a s=19>THEN</a>
+      <a s=118>EXISTS_TAC</a> <t>`G:K group`</t> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[];
+      <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=63>FIRST_X_ASSUM</a>(<a s=109>LABEL_TAC</a> <g>"conj"</g> <a s=28>o</a> <a s=189>check</a> (<k>fun</k> th -&gt;
+      <a s=196>can</a> (<a s=231>find_term</a> (<k>fun</k> t -&gt; <a href="#L815">t</a> = <t>`Q:B^2^2`</t>)) (<a s=191>concl</a> <a href="#L814">th</a>) &amp;&amp;
+      <a s=263>is_forall</a>(<a s=191>concl</a> <a href="#L814">th</a>))) <a s=19>THEN</a>
+    <a s=126>CONJ_TAC</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=32>THENL</a>
+     [<a s=150>USE_THEN</a> <g>"one"</g> <a s=41>MATCH_MP_TAC</a> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+      <a s=41>MATCH_MP_TAC</a> <a s=264>RING_MATRIX_MAP_INJECTIVE</a> <a s=19>THEN</a>
+      <a s=130>MAP_EVERY</a> <a s=118>EXISTS_TAC</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>] <a s=19>THEN</a>
+      <a s=23>ASM_SIMP_TAC</a>[<a s=265>RING_MATRIX_1</a>] <a s=19>THEN</a>
+      <a s=72>FIRST_ASSUM</a>(<k>fun</k> th -&gt; <a s=59>REWRITE_TAC</a>[<a s=107>MATCH_MP</a> <a s=266>RING_MATRIX_MAP_1</a> <a href="#L822">th</a>]) <a s=19>THEN</a>
+      <a s=139>REMOVE_THEN</a> <g>"conj"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t>) <a s=19>THEN</a>
+      <a s=23>ASM_SIMP_TAC</a>[<a s=267>RING_MATRIX_MUL_RID</a>; <a s=24>RING_MATRIX_INV</a>;
+                   <a s=268>RING_MATRIX_MUL_LINV</a>] <a s=19>THEN</a>
+      <a s=26>DISCH_THEN</a>(<a s=27>SUBST1_TAC</a> <a s=28>o</a> <a s=29>SYM</a>) <a s=19>THEN</a> <a s=269>REFL_TAC</a>;
+      <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`(psi:K-&gt;A^2^2) g`</t>]
+        <a s=270>RING_MATRIX_CHARPOLY_MAP</a>) <a s=19>THEN</a>
+      <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`(psi1:K-&gt;A^2^2) g`</t>]
+        <a s=270>RING_MATRIX_CHARPOLY_MAP</a>) <a s=19>THEN</a>
+      <a s=23>ASM_SIMP_TAC</a>[] <a s=19>THEN</a>
+      <a s=26>DISCH_THEN</a>(<a s=27>SUBST1_TAC</a> <a s=28>o</a> <a s=29>SYM</a>) <a s=19>THEN</a> <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a>
+      <a s=139>REMOVE_THEN</a> <g>"conj"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t>) <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+      <a s=26>DISCH_THEN</a>(<a s=27>SUBST1_TAC</a> <a s=28>o</a> <a s=29>SYM</a>) <a s=19>THEN</a>
+      <a s=41>MATCH_MP_TAC</a> <a s=6>RING_MATRIX_CHARPOLY_CONJUGATE_INV</a> <a s=19>THEN</a>
+      <a s=23>ASM_SIMP_TAC</a>[]];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <c>(* otherwise the representation is not absolutely irreducible *)</c>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=156>~</a><a s=45>absolutely_irreducible_group_module</a> l (G:K group)
+       (<a s=46>ring_vector_module</a> l)
+       (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> l ((rho:K-&gt;B^2^2) <v>g</v>))`</t>
+  <a s=20>MP_TAC</a> <a s=32>THENL</a>
+   [<a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=63>FIRST_X_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=189>check</a> (<k>fun</k> th -&gt;
+      <a s=271>is_neg</a>(<a s=191>concl</a> <a href="#L845">th</a>) &amp;&amp; <a s=263>is_forall</a>(<a s=91>rand</a>(<a s=191>concl</a> <a href="#L845">th</a>)))) <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=43>ABSOLUTELY_IRREDUCIBLE_RING_VECTOR_MODULE_SPAN</a> <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a>
+   [<t>`l:B ring`</t>; <t>`G:K group`</t>;
+    <t>`<a s=208>FST</a>(<a s=46>ring_vector_module</a> l:(B^2)group#(B-&gt;B^2-&gt;B^2))`</t>;
+    <t>`<a s=272>SND</a>(<a s=46>ring_vector_module</a> l:(B^2)group#(B-&gt;B^2-&gt;B^2))`</t>;
+    <t>`\<v>g</v>:K. <a s=47>ring_matrix_vector_mul</a> l ((rho:K-&gt;B^2^2) <v>g</v>):B^2-&gt;B^2`</t>]
+    <a s=273>ABSOLUTELY_IRREDUCIBLE_GROUP_MODULE</a>) <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=274>PAIR</a>] <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[<a s=129>FINITELY_GENERATED_RING_VECTOR_MODULE</a>] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a> <a s=59>REWRITE_TAC</a>[<a s=215>DE_MORGAN_THM</a>] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a> <a s=275>DISJ_CASES_TAC</a> <a s=32>THENL</a>
+   [<c>(* not irreducible: a common eigenvector over l *)</c>
+    <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`G:K group`</t>; <t>`rho:K-&gt;B^2^2`</t>]
+      <a s=204>GL2_REP_REDUCIBLE_COMMON_EIGENVECTOR</a>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`w:B^2`</t> <a s=168>STRIP_ASSUME_TAC</a>) <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=225>GL2_REP_SEMISIMPLE_DESCENT_COMMON_EIGENVECTOR</a> <a s=19>THEN</a>
+    <a s=118>EXISTS_TAC</a> <t>`w:B^2`</t> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <c>(* an endomorphism that commutes and is not scalar *)</c>
+  <a s=63>FIRST_X_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=74>GEN_REWRITE_RULE</a> <a s=75>I</a> [<a s=213>NOT_FORALL_THM</a>]) <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=214>NOT_IMP</a>] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`f:B^2-&gt;B^2`</t> <a s=168>STRIP_ASSUME_TAC</a>) <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=276>ISPEC</a> <t>`l:B ring`</t> <a s=277>EXISTS_ALGEBRAIC_CLOSURE</a>) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[<a s=278>algebraic_closure</a>; <a s=279>algebraic_extension</a>;
+                  <a s=250>field_extension</a>] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`c:(B#num)ring`</t>
+   (<a s=132>X_CHOOSE_THEN</a> <t>`j:B-&gt;B#num`</t> <a s=168>STRIP_ASSUME_TAC</a>)) <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=71>ASSUME_TAC</a> <a s=28>o</a> <a s=107>MATCH_MP</a> <a s=108>RING_MONOMORPHISM_IMP_HOMOMORPHISM</a> <a s=28>o</a>
+    <a s=189>check</a> (<k>fun</k> th -&gt; <a s=191>concl</a> <a href="#L879">th</a> = <t>`<a s=101>ring_monomorphism</a> (l,c) (j:B-&gt;B#num)`</t>)) <a s=19>THEN</a>
+  <a s=112>ABBREV_TAC</a> <t>`rho' = \<v>g</v>:K. <a s=104>ring_matrix_map</a> (j:B-&gt;B#num) ((rho:K-&gt;B^2^2) <v>g</v>)`</t>
+  <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=44>group_homomorphism</a> (G:K group,<a s=33>general_linear_group</a> c)
+                       (rho':K-&gt;(B#num)^2^2)`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=114>EXPAND_TAC</a> <g>"rho'"</g> <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=280>GROUP_HOMOMORPHISM_MATRIX_MAP_COMPOSE</a> <a s=19>THEN</a>
+    <a s=118>EXISTS_TAC</a> <t>`l:B ring`</t> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=156>~</a><a s=103>irreducible_group_module</a> c (G:K group) (<a s=46>ring_vector_module</a> c)
+       (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> c ((rho':K-&gt;(B#num)^2^2) <v>g</v>))`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=63>FIRST_X_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=189>check</a> (<k>fun</k> th -&gt;
+      <a s=271>is_neg</a>(<a s=191>concl</a> <a href="#L895">th</a>) &amp;&amp; <a s=281>is_exists</a>(<a s=91>rand</a>(<a s=191>concl</a> <a href="#L895">th</a>)))) <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`c:(B#num)ring`</t>; <t>`j:B-&gt;B#num`</t>; <t>`G:K group`</t>;
+                   <t>`rho:K-&gt;B^2^2`</t>; <t>`f:B^2-&gt;B^2`</t>]
+      <a s=99>IRREDUCIBLE_BASE_CHANGE_IMP_SCALAR_ENDOMORPHISMS</a>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=93>ANTS_TAC</a> <a s=32>THENL</a>
+     [<a s=77>UNDISCH_TAC</a>
+       <t>`<a s=103>irreducible_group_module</a> c (G:K group) (<a s=46>ring_vector_module</a> c)
+         (\<v>g</v>. <a s=47>ring_matrix_vector_mul</a> c ((rho':K-&gt;(B#num)^2^2) <v>g</v>))`</t> <a s=19>THEN</a>
+      <a s=114>EXPAND_TAC</a> <g>"rho'"</g> <a s=19>THEN</a> <a s=59>REWRITE_TAC</a>[];
+      <a s=59>REWRITE_TAC</a>[<a s=67>ring_vector_module</a>; <a s=68>FST</a>; <a s=69>SND</a>; <a s=70>RING_VECTOR_GROUP</a>;
+                  <a s=37>IN_ELIM_THM</a>]];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`c:(B#num)ring`</t>; <t>`G:K group`</t>; <t>`rho':K-&gt;(B#num)^2^2`</t>]
+    <a s=204>GL2_REP_REDUCIBLE_COMMON_EIGENVECTOR</a>) <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=282>ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD</a>] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=132>X_CHOOSE_THEN</a> <t>`w:(B#num)^2`</t> <a s=168>STRIP_ASSUME_TAC</a>) <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`(j:B-&gt;B#num) <a s=283>o</a> (h:A-&gt;B)`</t>; <t>`k:A ring`</t>; <t>`c:(B#num)ring`</t>;
+                 <t>`G:K group`</t>; <t>`rho':K-&gt;(B#num)^2^2`</t>; <t>`w:(B#num)^2`</t>]
+    <a s=225>GL2_REP_SEMISIMPLE_DESCENT_COMMON_EIGENVECTOR</a>) <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=282>ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> G
+        <a s=13>==&gt;</a> (rho':K-&gt;(B#num)^2^2) <v>g</v> = <a s=104>ring_matrix_map</a> j ((rho:K-&gt;B^2^2) <v>g</v>)`</t>
+  (<a s=109>LABEL_TAC</a> <g>"rdef"</g>) <a s=32>THENL</a>
+   [<a s=114>EXPAND_TAC</a> <g>"rho'"</g> <a s=19>THEN</a> <a s=59>REWRITE_TAC</a>[]; <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=93>ANTS_TAC</a> <a s=32>THENL</a>
+   [<a s=126>CONJ_TAC</a> <a s=32>THENL</a>
+     [<a s=41>MATCH_MP_TAC</a> <a s=284>RING_HOMOMORPHISM_COMPOSE</a> <a s=19>THEN</a>
+      <a s=118>EXISTS_TAC</a> <t>`l:B ring`</t> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[];
+      <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`c:(B#num)ring`</t>; <t>`j:B-&gt;B#num`</t>;
+                   <t>`(rho:K-&gt;B^2^2) g`</t>] <a s=285>RING_MATRIX_TRACE_MAP</a>) <a s=19>THEN</a>
+    <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`c:(B#num)ring`</t>; <t>`j:B-&gt;B#num`</t>;
+                   <t>`(rho:K-&gt;B^2^2) g`</t>] <a s=286>RING_MATRIX_DET_MAP</a>) <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[] <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a> <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=287>IMAGE_o</a>] <a s=19>THEN</a> <a s=126>CONJ_TAC</a> <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=288>FUN_IN_IMAGE</a> <a s=19>THEN</a> <a s=23>ASM_SIMP_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=41>MATCH_MP_TAC</a> <a s=66>MONO_EXISTS</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`psi:K-&gt;A^2^2`</t> <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a> (<a s=133>CONJUNCTS_THEN2</a> <a s=71>ASSUME_TAC</a>
+   (<a s=133>CONJUNCTS_THEN2</a> (<a s=109>LABEL_TAC</a> <g>"one"</g>) (<a s=109>LABEL_TAC</a> <g>"cp"</g>)))) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+  <a s=126>CONJ_TAC</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`g:K`</t> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=32>THENL</a>
+   [<a s=150>USE_THEN</a> <g>"one"</g> <a s=41>MATCH_MP_TAC</a> <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[] <a s=19>THEN</a> <a s=41>MATCH_MP_TAC</a> <a s=266>RING_MATRIX_MAP_1</a> <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=9>ring_matrix</a> k ((psi:K-&gt;A^2^2) g)`</t> <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=41>MATCH_MP_TAC</a> <a s=236>GENERAL_LINEAR_GROUP_HOMOMORPHISM_RING_MATRIX</a> <a s=19>THEN</a>
+    <a s=118>EXISTS_TAC</a> <t>`G:K group`</t> <a s=19>THEN</a> <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=9>ring_matrix</a> l (<a s=104>ring_matrix_map</a> (h:A-&gt;B) ((psi:K-&gt;A^2^2) g))`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=41>MATCH_MP_TAC</a> <a s=123>RING_MATRIX_MAP</a> <a s=19>THEN</a> <a s=118>EXISTS_TAC</a> <t>`k:A ring`</t> <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=139>REMOVE_THEN</a> <g>"cp"</g> (<a s=20>MP_TAC</a> <a s=28>o</a> <a s=64>SPEC</a> <t>`g:K`</t>) <a s=19>THEN</a> <a s=23>ASM_SIMP_TAC</a>[] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=104>ring_matrix_map</a> ((j:B-&gt;B#num) <a s=283>o</a> (h:A-&gt;B)) ((psi:K-&gt;A^2^2) g) =
+    <a s=104>ring_matrix_map</a> j (<a s=104>ring_matrix_map</a> h (psi g))`</t>
+  <a s=27>SUBST1_TAC</a> <a s=32>THENL</a>
+   [<a s=81>SIMP_TAC</a>[<a s=82>CART_EQ</a>; <a s=140>RING_MATRIX_MAP_COMPONENT</a>; <a s=289>o_THM</a>]; <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`c:(B#num)ring`</t>; <t>`j:B-&gt;B#num`</t>;
+                 <t>`<a s=104>ring_matrix_map</a> (h:A-&gt;B) ((psi:K-&gt;A^2^2) g)`</t>]
+    <a s=270>RING_MATRIX_CHARPOLY_MAP</a>) <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`c:(B#num)ring`</t>; <t>`j:B-&gt;B#num`</t>;
+                 <t>`(rho:K-&gt;B^2^2) g`</t>]
+    <a s=270>RING_MATRIX_CHARPOLY_MAP</a>) <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[] <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a> <a s=26>DISCH_THEN</a> <a s=27>SUBST1_TAC</a> <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=290>FUN_EQ_THM</a>; <a s=289>o_THM</a>] <a s=19>THEN</a>
+  <a s=41>MATCH_MP_TAC</a> <a s=291>MONO_FORALL</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`m:1-&gt;num`</t> <a s=19>THEN</a>
+  <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=41>MATCH_MP_TAC</a> <a s=28>o</a> <a s=110>CONJUNCT2</a> <a s=28>o</a>
+    <a s=74>GEN_REWRITE_RULE</a> <a s=75>I</a> [<a s=111>ring_monomorphism</a>] <a s=28>o</a>
+    <a s=189>check</a> (<k>fun</k> th -&gt; <a s=191>concl</a> <a href="#L975">th</a> = <t>`<a s=101>ring_monomorphism</a> (l,c) (j:B-&gt;B#num)`</t>)) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`1<a s=292>..</a><a s=137>dimindex</a>(:2)`</t>;
+                 <t>`\<v>i</v> <v>j</v>. (<a s=104>ring_matrix_map</a> (h:A-&gt;B) ((psi:K-&gt;A^2^2) g))<a s=57>$</a><v>i</v><a s=57>$</a><v>j</v>`</t>]
+    <a s=293>RING_CHARPOLY</a>) <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`1<a s=292>..</a><a s=137>dimindex</a>(:2)`</t>;
+                 <t>`\<v>i</v> <v>j</v>. ((rho:K-&gt;B^2^2) g)<a s=57>$</a><v>i</v><a s=57>$</a><v>j</v>`</t>]
+    <a s=293>RING_CHARPOLY</a>) <a s=19>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=131>GSYM</a> <a s=294>ring_matrix_charpoly</a>; <a s=131>GSYM</a> <a s=295>RING_POLYNOMIAL</a>;
+              <a s=296>ring_polynomial</a>; <a s=297>ring_powerseries</a>] <a s=19>THEN</a>
+  <a s=246>SMT_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The form used by the reduction: a subfield sf of l, the representation    *)</c>
+<c>(* over subring_generated l sf, whose matrices are matrices over l.          *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=298>GL2_REP_DESCENT_FINITE_SUBFIELD</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>l</v>:B ring) (<v>sf</v>:B-&gt;bool) (<v>G</v>:C group) (<v>rho</v>:C-&gt;B^2^2).
+        <a s=155>field</a> <v>l</v> <a s=10>/\</a> <a s=49>FINITE</a>(<a s=53>ring_carrier</a> <v>l</v>) <a s=10>/\</a> <v>sf</v> <a s=299>subfield_of</a> <v>l</v> <a s=10>/\</a>
+        <a s=44>group_homomorphism</a>(<v>G</v>,<a s=33>general_linear_group</a> <v>l</v>) <v>rho</v> <a s=10>/\</a>
+        (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+             <a s=13>==&gt;</a> <a s=158>ring_matrix_trace</a> <v>l</v> (<v>rho</v> <v>g</v>) <a s=52>IN</a> <v>sf</v> <a s=10>/\</a>
+                 <a s=12>ring_matrix_det</a> <v>l</v> (<v>rho</v> <v>g</v>) <a s=52>IN</a> <v>sf</v>)
+        <a s=13>==&gt;</a> <a s=48>?</a><v>rho0</v>:C-&gt;B^2^2.
+              <a s=44>group_homomorphism</a>
+                (<v>G</v>,<a s=33>general_linear_group</a>(<a s=300>subring_generated</a> <v>l</v> <v>sf</v>)) <v>rho0</v> <a s=10>/\</a>
+              (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v> <a s=10>/\</a> <v>rho</v> <v>g</v> = <a s=160>ring_matrix_1</a> <v>l</v>
+                   <a s=13>==&gt;</a> <v>rho0</v> <v>g</v> = <a s=160>ring_matrix_1</a> <v>l</v>) <a s=10>/\</a>
+              (<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> <v>G</v>
+                   <a s=13>==&gt;</a> <a s=14>ring_matrix_charpoly</a> <v>l</v> (<v>rho0</v> <v>g</v>) =
+                       <a s=14>ring_matrix_charpoly</a> <v>l</v> (<v>rho</v> <v>g</v>))`</t>,
+  <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=71>ASSUME_TAC</a> <a s=28>o</a> <a s=107>MATCH_MP</a> <a s=301>SUBFIELD_IMP_SUBRING_OF</a>) <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`\<v>x</v>:B. <v>x</v>`</t>; <t>`<a s=300>subring_generated</a> l (sf:B-&gt;bool)`</t>; <t>`l:B ring`</t>;
+                 <t>`G:C group`</t>; <t>`rho:C-&gt;B^2^2`</t>]
+    <a s=242>GL2_REP_SEMISIMPLE_DESCENT_FINITE_FIELD</a>) <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=240>IMAGE_ID</a>; <a s=302>CARRIER_SUBRING_GENERATED_SUBRING</a>;
+               <a s=241>RING_MATRIX_MAP_ID</a>] <a s=19>THEN</a>
+  <a s=93>ANTS_TAC</a> <a s=32>THENL</a>
+   [<a s=59>REWRITE_TAC</a>[<a s=250>field_extension</a>; <a s=303>RING_MONOMORPHISM_INCLUSION</a>] <a s=19>THEN</a>
+    <a s=183>ASM_MESON_TAC</a>[<a s=304>subfield_of</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=41>MATCH_MP_TAC</a> <a s=66>MONO_EXISTS</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`rho0:C-&gt;B^2^2`</t> <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=160>ring_matrix_1</a> (<a s=300>subring_generated</a> l (sf:B-&gt;bool)):B^2^2 =
+    <a s=160>ring_matrix_1</a> l`</t>
+  <a s=27>SUBST1_TAC</a> <a s=32>THENL</a>
+   [<a s=59>REWRITE_TAC</a>[<a s=305>ring_matrix_1</a>; <a s=306>SUBRING_GENERATED</a>]; <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=81>SIMP_TAC</a>[]);;
+
+<c>(* ========================================================================= *)</c>
+<c>(* Traces and determinants of a residual Galois representation in a          *)</c>
+<c>(* subfield.                                                                 *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* If the traces and determinants at the Frobenius elements of the primes    *)</c>
+<c>(* outside a finite set lie in the subfield sf of the finite field l, so do  *)</c>
+<c>(* all traces and determinants: r and its twist by x |-&gt; x^|sf| agree at     *)</c>
+<c>(* those Frobenius elements, hence everywhere.                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=307>RESIDUAL_GALOIS_REP_TRACE_DET_IN_SUBFIELD</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>qb</v>:A ring) (<v>l</v>:B ring) (<v>sf</v>:B-&gt;bool) (<v>r</v>:(A-&gt;A)-&gt;B^2^2) (<v>S</v>:num-&gt;bool).
+        ring_char <v>qb</v> = 0 <a s=10>/\</a>
+        <a s=308>galois_extension</a> (<a s=309>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=310>I</a> <a s=10>/\</a>
+        <a s=49>FINITE</a>(<a s=53>ring_carrier</a> <v>l</v>) <a s=10>/\</a> <v>sf</v> <a s=299>subfield_of</a> <v>l</v> <a s=10>/\</a>
+        <a s=311>residual_galois_rep</a> (<a s=309>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=310>I</a> <v>l</v> <v>r</v> <a s=10>/\</a>
+        <a s=49>FINITE</a> <v>S</v> <a s=10>/\</a>
+        (<a s=8>!</a><v>p</v> <v>v</v> <v>m</v> <v>t</v>. <a s=312>prime</a> <v>p</v> <a s=10>/\</a> <a s=156>~</a>(<v>p</v> <a s=52>IN</a> <v>S</v>) <a s=10>/\</a> <a s=313>valuation_lies_over</a> <v>qb</v> (<v>v</v>,<v>m</v>) <v>p</v> <a s=10>/\</a>
+                   <a s=314>is_frobenius_at</a> (<a s=309>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=310>I</a> (<v>v</v>,<v>m</v>) <v>p</v> <v>t</v>
+                   <a s=13>==&gt;</a> <a s=158>ring_matrix_trace</a> <v>l</v> (<v>r</v> <v>t</v>) <a s=52>IN</a> <v>sf</v> <a s=10>/\</a>
+                       <a s=12>ring_matrix_det</a> <v>l</v> (<v>r</v> <v>t</v>) <a s=52>IN</a> <v>sf</v>)
+        <a s=13>==&gt;</a> <a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a>
+                      (<a s=315>galois_group</a> (<a s=309>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=310>I</a>)
+                <a s=13>==&gt;</a> <a s=158>ring_matrix_trace</a> <v>l</v> (<v>r</v> <v>g</v>) <a s=52>IN</a> <v>sf</v> <a s=10>/\</a>
+                    <a s=12>ring_matrix_det</a> <v>l</v> (<v>r</v> <v>g</v>) <a s=52>IN</a> <v>sf</v>`</t>,
+  <a s=17>REPEAT</a> <a s=58>GEN_TAC</a> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=168>STRIP_ASSUME_TAC</a> <a s=28>o</a> <a s=74>GEN_REWRITE_RULE</a> <a s=75>I</a> [<a s=316>residual_galois_rep</a>]) <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=71>ASSUME_TAC</a> <a s=28>o</a> <a s=107>MATCH_MP</a> <a s=167>FIELD_IMP_INTEGRAL_DOMAIN</a>) <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=71>ASSUME_TAC</a> <a s=28>o</a> <a s=107>MATCH_MP</a> <a s=301>SUBFIELD_IMP_SUBRING_OF</a>) <a s=19>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=71>ASSUME_TAC</a> <a s=28>o</a> <a s=107>MATCH_MP</a> <a s=317>SUBFIELD_OF_IMP_SUBSET</a>) <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=49>FINITE</a>(sf:B-&gt;bool)`</t> <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=41>MATCH_MP_TAC</a> <a s=252>FINITE_SUBSET</a> <a s=19>THEN</a> <a s=118>EXISTS_TAC</a> <t>`<a s=53>ring_carrier</a>(l:B ring)`</t> <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=112>ABBREV_TAC</a> <t>`q = <a s=318>CARD</a>(sf:B-&gt;bool)`</t> <a s=19>THEN</a>
+  <c>(* sf is the set of fixed points of x |-&gt; x^q *)</c>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>x</v>:B. <v>x</v> <a s=52>IN</a> sf &lt;=&gt; <v>x</v> <a s=52>IN</a> <a s=53>ring_carrier</a> l <a s=10>/\</a> <a s=319>ring_pow</a> l <v>x</v> q = <v>x</v>`</t>
+  (<a s=109>LABEL_TAC</a> <g>"fix"</g>) <a s=32>THENL</a>
+   [<a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`sf:B-&gt;bool`</t>] <a s=320>FINITE_SUBFIELD_EXPLICIT</a>) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=162>GEN_REWRITE_TAC</a> (<a s=164>BINDER_CONV</a> <a s=28>o</a> <a s=163>LAND_CONV</a> <a s=28>o</a> <a s=321>RAND_CONV</a>)
+      [<a href="#L1069">th</a>]) <a s=19>THEN</a>
+    <a s=59>REWRITE_TAC</a>[<a s=37>IN_ELIM_THM</a>];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <c>(* x |-&gt; x^q is a ring homomorphism of l *)</c>
+  <a s=31>SUBGOAL_THEN</a> <t>`<a s=226>ring_homomorphism</a> (l,l) (\<v>x</v>:B. <a s=319>ring_pow</a> l <v>x</v> q)`</t>
+  <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`<a s=300>subring_generated</a> l (sf:B-&gt;bool)`</t>; <t>`l:B ring`</t>;
+                   <t>`\<v>x</v>:B. <v>x</v>`</t>] <a s=322>FROBENIUS_POWER_HOMOMORPHISM</a>) <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[<a s=302>CARRIER_SUBRING_GENERATED_SUBRING</a>] <a s=19>THEN</a>
+    <a s=26>DISCH_THEN</a> <a s=41>MATCH_MP_TAC</a> <a s=19>THEN</a> <a s=126>CONJ_TAC</a> <a s=32>THENL</a>
+     [<a s=183>ASM_MESON_TAC</a>[<a s=304>subfield_of</a>];
+      <a s=41>MATCH_MP_TAC</a> <a s=108>RING_MONOMORPHISM_IMP_HOMOMORPHISM</a> <a s=19>THEN</a>
+      <a s=59>REWRITE_TAC</a>[<a s=303>RING_MONOMORPHISM_INCLUSION</a>]];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <c>(* the twisted representation *)</c>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a>
+   [<t>`<a s=309>subfield_generated</a> (qb:A ring) {}`</t>; <t>`qb:A ring`</t>; <t>`<a s=310>I</a>:A-&gt;A`</t>;
+    <t>`l:B ring`</t>; <t>`l:B ring`</t>; <t>`\<v>x</v>:B. <a s=319>ring_pow</a> l <v>x</v> q`</t>; <t>`r:(A-&gt;A)-&gt;B^2^2`</t>]
+    <a s=323>RESIDUAL_GALOIS_REP_BASE_CHANGE</a>) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=59>REWRITE_TAC</a>[<a s=316>residual_galois_rep</a>] <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> (<a s=315>galois_group</a> (<a s=309>subfield_generated</a> qb {},qb) <a s=310>I</a>)
+        <a s=13>==&gt;</a> <a s=9>ring_matrix</a> l ((r:(A-&gt;A)-&gt;B^2^2) <v>g</v>)`</t>
+  (<a s=109>LABEL_TAC</a> <g>"mat"</g>) <a s=32>THENL</a>
+   [<a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=41>MATCH_MP_TAC</a> <a s=236>GENERAL_LINEAR_GROUP_HOMOMORPHISM_RING_MATRIX</a> <a s=19>THEN</a>
+    <a s=118>EXISTS_TAC</a> <t>`<a s=315>galois_group</a> (<a s=309>subfield_generated</a> (qb:A ring) {},qb) <a s=310>I</a>`</t> <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=31>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>g</v>. <v>g</v> <a s=52>IN</a> <a s=51>group_carrier</a> (<a s=315>galois_group</a> (<a s=309>subfield_generated</a> qb {},qb) <a s=310>I</a>)
+        <a s=13>==&gt;</a> <a s=158>ring_matrix_trace</a> l
+              (<a s=104>ring_matrix_map</a> (\<v>x</v>:B. <a s=319>ring_pow</a> l <v>x</v> q)
+                 ((r:(A-&gt;A)-&gt;B^2^2) <v>g</v>)) =
+            <a s=319>ring_pow</a> l (<a s=158>ring_matrix_trace</a> l (r <v>g</v>)) q <a s=10>/\</a>
+            <a s=12>ring_matrix_det</a> l
+              (<a s=104>ring_matrix_map</a> (\<v>x</v>:B. <a s=319>ring_pow</a> l <v>x</v> q) (r <v>g</v>)) =
+            <a s=319>ring_pow</a> l (<a s=12>ring_matrix_det</a> l (r <v>g</v>)) q`</t>
+  (<a s=109>LABEL_TAC</a> <g>"tw"</g>) <a s=32>THENL</a>
+   [<a s=61>X_GEN_TAC</a> <t>`g:A-&gt;A`</t> <a s=19>THEN</a> <a s=62>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`l:B ring`</t>; <t>`\<v>x</v>:B. <a s=319>ring_pow</a> l <v>x</v> q`</t>;
+                   <t>`(r:(A-&gt;A)-&gt;B^2^2) g`</t>] <a s=285>RING_MATRIX_TRACE_MAP</a>) <a s=19>THEN</a>
+    <a s=20>MP_TAC</a>(<a s=21>ISPECL</a> [<t>`l:B ring`</t>; <t>`l:B ring`</t>; <t>`\<v>x</v>:B. <a s=319>ring_pow</a> l <v>x</v> q`</t>;
+                   <t>`(r:(A-&gt;A)-&gt;B^2^2) g`</t>] <a s=286>RING_MATRIX_DET_MAP</a>) <a s=19>THEN</a>
+    <a s=23>ASM_SIMP_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=20>MP_TAC</a>(<a s=21>ISPECL</a>
+   [<t>`qb:A ring`</t>; <t>`l:B ring`</t>; <t>`r:(A-&gt;A)-&gt;B^2^2`</t>;
+    <t>`\<v>g</v>:A-&gt;A. <a s=104>ring_matrix_map</a> (\<v>x</v>:B. <a s=319>ring_pow</a> l <v>x</v> q)
+                ((r:(A-&gt;A)-&gt;B^2^2) <v>g</v>)`</t>; <t>`S:num-&gt;bool`</t>]
+    <a s=324>GALOIS_REP_TRACE_DET_EQ_OF_FROBENIUS_UNCOND</a>) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=93>ANTS_TAC</a> <a s=32>THENL</a>
+   [<a s=130>MAP_EVERY</a> <a s=61>X_GEN_TAC</a> [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`t:A-&gt;A`</t>] <a s=19>THEN</a>
+    <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=31>SUBGOAL_THEN</a>
+     <t>`(t:A-&gt;A) <a s=52>IN</a>
+      <a s=51>group_carrier</a> (<a s=315>galois_group</a> (<a s=309>subfield_generated</a> qb {},qb) <a s=310>I</a>)`</t>
+    <a s=71>ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=77>UNDISCH_TAC</a>
+       <t>`<a s=314>is_frobenius_at</a> (<a s=309>subfield_generated</a> qb {},qb) <a s=310>I</a>
+          ((v:A-&gt;bool),(m:A-&gt;bool)) p (t:A-&gt;A)`</t> <a s=19>THEN</a>
+      <a s=81>SIMP_TAC</a>[<a s=325>is_frobenius_at</a>; <a s=326>DECOMPOSITION_GROUP</a>; <a s=37>IN_ELIM_THM</a>];
+      <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=150>USE_THEN</a> <g>"tw"</g> (<k>fun</k> th -&gt; <a s=23>ASM_SIMP_TAC</a>[<a href="#L1133">th</a>]) <a s=19>THEN</a>
+    <a s=63>FIRST_X_ASSUM</a>(<a s=20>MP_TAC</a> <a s=28>o</a> <a s=122>SPECL</a>
+     [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`t:A-&gt;A`</t>]) <a s=19>THEN</a>
+    <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=80>MESON_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=19>THEN</a>
+  <a s=41>MATCH_MP_TAC</a> <a s=291>MONO_FORALL</a> <a s=19>THEN</a> <a s=61>X_GEN_TAC</a> <t>`g:A-&gt;A`</t> <a s=19>THEN</a>
+  <a s=26>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=62>DISCH_TAC</a> <a s=19>THEN</a> <a s=20>MP_TAC</a> <a href="#L1139">th</a>) <a s=19>THEN</a>
+  <a s=35>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+  <a s=150>USE_THEN</a> <g>"tw"</g> (<k>fun</k> th -&gt; <a s=23>ASM_SIMP_TAC</a>[<a href="#L1141">th</a>]) <a s=19>THEN</a>
+  <a s=23>ASM_SIMP_TAC</a>[<a s=174>RING_MATRIX_TRACE_IN_CARRIER</a>; <a s=175>RING_MATRIX_DET</a>] <a s=19>THEN</a>
+  <a s=80>MESON_TAC</a>[]);;
+
+<a s=4>the_interface</a> := <a s=3>rds_descent_saved_interface</a>;;
+<a s=1>type_invention_error</a> := <a s=0>rds_descent_saved_tie</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[2578,""],[3060,"../../hol-light/preterm.ml.html"],[3040,"../../hol-light/hol_loader.ml.html"],[3061,"../../hol-light/printer.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3030,"../../hol-light/equal.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2779,"../Library/representations.ml.html"],[3025,"../../hol-light/cart.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[3058,"../../hol-light/pair.ml.html"],[3053,"../../hol-light/meson.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[2764,"../Library/group_cohomology.ml.html"],[3045,"../../hol-light/int.ml.html"],[3017,"../../hol-light/arith.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[3026,"../../hol-light/class.ml.html"],[2971,"../../hol-light/Library/ring_groups.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[696,"dssemisimplerep.ml.html"],[2772,"../Library/modules.ml.html"],[3070,"../../hol-light/smt.ml.html"],[3018,"../../hol-light/basics.ml.html"],[1046,"matrixdeformations.ml.html"],[695,"dsresidualrep.ml.html"],[807,"galrep.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[3047,"../../hol-light/iterate.ml.html"],[2970,"../../hol-light/Library/ring_det.ml.html"],[2955,"../../hol-light/Library/galois.ml.html"],[811,"galrepfrob.ml.html"],[2863,"../../hol-light/ANT/decomposition.ml.html"]];window.HOLDOC_SYMBOLS=[[0,68,0],[1,27,2],[2,115,12],[0,76,1],[3,99,23],[4,48,0],[0,89,2],[5,907,115],[6,244,70],[7,76,361],[6,98,68],[8,2208,2691],[7,90,364],[6,159,69],[7,920,371],[7,81,362],[7,237,365],[5,183,16],[5,688,89],[5,134,8],[5,446,58],[6,294,36],[7,1019,70],[9,738,76],[7,249,16],[7,342,20],[5,639,79],[5,404,53],[10,28,7],[11,66,7],[5,392,50],[5,705,92],[5,134,9],[7,349,366],[12,287,50],[9,675,59],[7,353,22],[13,63,4],[5,177,14],[5,350,46],[11,333,39],[5,582,73],[7,134,10],[0,121,3],[12,3341,1487],[14,7769,231],[7,2824,385],[7,2837,386],[6,326,71],[13,134,696],[13,117,692],[12,30,1464],[13,39,680],[8,45,2673],[15,127,108],[8,859,2685],[8,65,2678],[15,116,107],[5,518,65],[9,666,55],[14,7768,101],[5,472,62],[5,432,57],[5,698,91],[6,249,31],[7,2915,173],[16,366,63],[7,2823,166],[17,87,18],[17,91,19],[7,2798,164],[5,249,32],[5,273,38],[6,124,13],[9,640,44],[10,20,3],[12,3340,330],[5,458,60],[13,116,15],[13,253,45],[18,981,71],[9,732,73],[15,118,20],[15,130,22],[7,2966,387],[7,2969,176],[11,57,5],[7,2974,177],[10,26,6],[19,447,15],[11,22,0],[20,410,41],[7,3375,198],[5,762,100],[7,2787,162],[8,114,15],[7,2840,169],[8,889,126],[8,1139,148],[0,175,4],[21,8752,714],[8,6151,2706],[22,303,550],[14,325,226],[7,439,368],[7,2788,383],[22,302,10],[19,501,17],[8,6551,678],[5,244,31],[6,136,14],[8,6150,634],[9,748,79],[7,3070,388],[9,766,80],[7,3073,184],[7,3085,185],[7,2991,178],[5,474,64],[7,106,6],[7,2870,172],[7,2847,170],[6,263,32],[7,447,31],[5,603,74],[16,33,4],[5,538,67],[7,480,36],[14,1275,15],[7,3486,203],[5,192,19],[11,373,43],[5,642,80],[5,620,75],[23,75,564],[24,274,273],[25,44795,2797],[15,15,106],[8,49,2674],[5,291,41],[7,441,30],[7,2965,175],[26,405,56],[8,174,25],[8,315,47],[7,75,0],[24,334,57],[15,22,2],[7,1422,375],[7,1425,93],[5,285,40],[8,92,10],[8,6288,653],[7,3299,194],[0,322,5],[8,5369,2704],[6,429,74],[27,111,45],[7,916,370],[8,61,2677],[7,86,363],[8,53,2675],[9,662,53],[11,145,23],[11,185,27],[26,302,39],[26,418,57],[8,5723,610],[5,671,85],[15,442,69],[7,578,43],[28,196,17],[23,2159,492],[8,69,2679],[7,8018,335],[7,115,8],[7,7779,316],[26,171,19],[26,371,52],[8,9689,939],[8,5609,602],[8,109,14],[8,309,46],[18,979,70],[12,39,1467],[12,3492,350],[12,41,7],[10,22,4],[8,5492,591],[10,95,20],[20,652,71],[20,492,52],[7,3281,193],[27,114,10],[8,5472,589],[7,216,13],[10,93,19],[19,165,10],[7,2851,171],[10,55,13],[6,152,16],[8,96,11],[8,169,24],[7,119,9],[0,538,6],[14,324,3],[29,357,7],[12,101,1469],[17,68,70],[12,100,18],[13,45,1],[13,221,38],[8,5387,579],[26,245,29],[26,191,22],[26,185,20],[22,260,7],[30,639,51],[12,2058,206],[5,410,55],[31,1875,62],[26,165,18],[29,253,5],[5,451,59],[29,305,6],[0,612,7],[8,6139,2705],[13,145,698],[14,5445,230],[8,2254,230],[29,1068,16],[32,259,27],[20,247,21],[20,282,29],[20,541,57],[29,17,0],[33,171,12],[0,687,8],[29,171,3],[8,6574,682],[13,979,182],[7,460,33],[0,722,9],[21,1586,695],[8,57,2676],[13,225,39],[31,1873,61],[8,6292,654],[8,6296,655],[8,100,12],[21,1585,124],[13,1545,264],[13,1418,249],[8,6138,633],[34,204,1],[35,1407,31],[6,373,72],[23,78,565],[4,1767,256],[24,278,274],[5,218,25],[5,636,78],[23,2190,493],[32,330,42],[7,546,41],[7,110,7],[7,498,37],[7,200,12],[7,291,18],[5,366,47],[7,936,66],[32,342,51],[17,71,71],[14,7981,104],[17,95,20],[5,556,70],[6,286,35],[21,17728,671],[21,17724,670],[21,4825,278],[33,891,30],[32,334,45],[21,8757,453],[36,19,17],[8,6622,694],[7,923,65],[7,506,38],[13,987,184],[13,1057,197],[36,24,2],[26,35,3],[16,361,62],[37,19,341],[38,3258,100],[7,919,64],[8,24163,1851],[8,23299,1760],[8,23294,1759],[0,992,10],[21,17,693],[8,3193,2697],[21,20,1],[8,3498,400],[8,6725,707],[21,16,0],[7,85,2],[8,3295,375],[0,1038,11],[39,660,264],[21,294,694],[36,22,18],[35,214,97],[23,2621,590],[35,356,98],[35,418,100],[39,24,263],[35,213,6],[21,24,2],[13,2017,706],[8,718,2684],[21,6831,375],[11,139,22],[29,48,1],[35,2370,45],[40,157,4],[35,417,14],[41,386,8]];window.HOLDOC_SETS=[[134,135,136],[177,178],[257,258,259]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+HOLDOC.defs(2476,[["theorem","RING_OF_NUM_1728_NZ","|- !q (k:A ring).\n       prime q /\\ 5 <= q /\\ field k /\\ ring_char k = q\n       ==> ~(ring_of_num k 1728 = ring_0 k)","FLT/modcurve_thetass.ml:26"],["value","SSJSET_WEIGHT_ARITH","","FLT/modcurve_thetass.ml:39"],["value","LAURENT_THETA_JQ_SS_PRODUCT","","FLT/modcurve_thetass.ml:64"]]);

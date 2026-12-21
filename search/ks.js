@@ -1,0 +1,1 @@
+HOLDOC.shard("ks",[["KS_CHART_MATRIX_REAL4","KS_CHART_MATRIX_REAL4","theorem","src/FLT/archorbsplit.ml.html#L329","FLT/archorbsplit.ml"],["KS_CONJ_DIAG_REAL2","KS_CONJ_DIAG_REAL2","theorem","src/FLT/archorbsplit.ml.html#L246","FLT/archorbsplit.ml"]]);

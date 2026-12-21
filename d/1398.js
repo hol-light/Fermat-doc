@@ -1,0 +1,1 @@
+HOLDOC.defs(1398,[["value","mg_ffk_x0full_saved_interface","","FLT/mg_ffk_x0full.ml:21"],["theorem","X0_FULL_SUBSET_QEXP_FIELD_GAMMA0","|- !(k:A ring) M.\n        field k /\\ ~(M = 0)\n        ==> ring_carrier(x0_function_field_full k M) SUBSET\n            ring_carrier(qexp_function_field_c k (congruence_subgroup_0 M))","FLT/mg_ffk_x0full.ml:25"]]);

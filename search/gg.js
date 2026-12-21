@@ -1,0 +1,1 @@
+HOLDOC.shard("gg",[["GG_DOM","GG_DOM","theorem","hol-light/Autoformalization/fourier_transform.ml.html#L5217","HOL Light: Autoformalization/fourier_transform.ml"],["GGY0_ABSINT","GGY0_ABSINT","theorem","hol-light/Autoformalization/fourier_transform.ml.html#L5227","HOL Light: Autoformalization/fourier_transform.ml"]]);

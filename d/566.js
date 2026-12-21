@@ -1,0 +1,1 @@
+HOLDOC.defs(566,[["value","CURVE_ABEL_JACOBI_DIV_CORRESPONDENCE_LOCAL","","FLT/curvecorrabel.ml:26"],["value","CURVE_ABEL_JACOBI_DIV_CORRESPONDENCE_MATRIX","","FLT/curvecorrabel.ml:5783"]]);

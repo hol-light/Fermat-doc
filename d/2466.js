@@ -1,0 +1,1 @@
+HOLDOC.defs(2466,[["value","modcurve_tatecoeffmap_saved_interface","","FLT/modcurve_tatecoeffmap.ml:242"],["theorem","LAURENT_COEFFMAP_OFINT","|- !(k:A ring) (k':B ring) (h:A->B) (f:(num->num)->int).\n        field k /\\ field k' /\\ ring_homomorphism(k,k') h\n        ==> laurent_coeffmap (k,k') h (laurent_ofint k f) = laurent_ofint k' f","FLT/modcurve_tatecoeffmap.ml:250"]]);

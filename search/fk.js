@@ -1,0 +1,1 @@
+HOLDOC.shard("fk",[["FKV_DC_CARR","FKV_DC_CARR","theorem","src/FLT/velu_reduction.ml.html#L46","FLT/velu_reduction.ml"],["FKV_DC_SUB","FKV_DC_SUB","theorem","src/FLT/velu_reduction.ml.html#L37","FLT/velu_reduction.ml"]]);

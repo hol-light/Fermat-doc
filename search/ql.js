@@ -1,0 +1,1 @@
+HOLDOC.shard("ql",[["QLOG_HOLOMORPHIC_COMPOSE","QLOG_HOLOMORPHIC_COMPOSE","theorem","src/FLT/mf_forms.ml.html#L789","FLT/mf_forms.ml"],["QLOG_QNOME","QLOG_QNOME","theorem","src/FLT/mf_forms.ml.html#L745","FLT/mf_forms.ml"],["QLOG_UHP","QLOG_UHP","theorem","src/FLT/mf_forms.ml.html#L733","FLT/mf_forms.ml"]]);

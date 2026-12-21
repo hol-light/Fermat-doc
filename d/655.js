@@ -1,0 +1,1 @@
+HOLDOC.defs(655,[["definition","iwasawa_section_gl","|- iwasawa_section_gl (z:complex) =\n        (ring_mat2 (Im z) (Re z) (&0) (&1):real^2^2)","FLT/cuspgeneral.ml:23"],["constant","iwasawa_section_gl","|- iwasawa_section_gl (z:complex) =\n        (ring_mat2 (Im z) (Re z) (&0) (&1):real^2^2)","defined by iwasawa_section_gl, FLT/cuspgeneral.ml:24"]]);

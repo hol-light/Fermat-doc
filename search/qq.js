@@ -1,0 +1,1 @@
+HOLDOC.shard("qq",[["QQX_QUADRATIC_RING_FINITE_EXTENSION","QQX_QUADRATIC_RING_FINITE_EXTENSION","theorem","src/Elliptic/nftwist.ml.html#L648","Elliptic/nftwist.ml"],["QQX_RING_NEG_EQ_SELF","QQX_RING_NEG_EQ_SELF","value","src/Elliptic/nftwist.ml.html#L702","Elliptic/nftwist.ml"]]);

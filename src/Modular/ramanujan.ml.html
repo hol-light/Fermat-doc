@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Modular/ramanujan.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">Modular/ramanujan.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/Modular/ramanujan.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (16)</summary><ul class="outline"><li class="k-definition"><a href="#L87" title="ramanujan_tau">ramanujan_tau</a></li>
+<li class="k-constant"><a href="#L88" title="ramanujan_tau">ramanujan_tau</a></li>
+<li class="k-theorem"><a href="#L91" title="RAMANUJAN_TAU">RAMANUJAN_TAU</a></li>
+<li class="k-theorem"><a href="#L187" title="RAMANUJAN_TAU_0">RAMANUJAN_TAU_0</a></li>
+<li class="k-theorem"><a href="#L192" title="RAMANUJAN_TAU_1">RAMANUJAN_TAU_1</a></li>
+<li class="k-theorem"><a href="#L197" title="MODULAR_DISCRIMINANT_QSERIES_RAMANUJAN_TAU">MODULAR_DISCRIMINANT_QSERIES_RAMANUJAN_TAU</a></li>
+<li class="k-theorem"><a href="#L212" title="HECKE_OPERATOR_MODULAR_DISCRIMINANT">HECKE_OPERATOR_MODULAR_DISCRIMINANT</a></li>
+<li class="k-theorem"><a href="#L225" title="RAMANUJAN_TAU_MULTIPLICATIVE">RAMANUJAN_TAU_MULTIPLICATIVE</a></li>
+<li class="k-theorem"><a href="#L238" title="RAMANUJAN_TAU_PRIME_POWER">RAMANUJAN_TAU_PRIME_POWER</a></li>
+<li class="k-theorem"><a href="#L256" title="RAMANUJAN_TAU_MUL">RAMANUJAN_TAU_MUL</a></li>
+<li class="k-theorem"><a href="#L289" title="HECKE_COEFFICIENT_EISENSTEIN_E">HECKE_COEFFICIENT_EISENSTEIN_E</a></li>
+<li class="k-theorem"><a href="#L331" title="HECKE_OPERATOR_EISENSTEIN_E">HECKE_OPERATOR_EISENSTEIN_E</a></li>
+<li class="k-theorem"><a href="#L363" title="RAMANUJAN_TAU_DIVISOR_SUM_CONVOLUTION">RAMANUJAN_TAU_DIVISOR_SUM_CONVOLUTION</a></li>
+<li class="k-theorem"><a href="#L410" title="RAMANUJAN_TAU_2">RAMANUJAN_TAU_2</a></li>
+<li class="k-theorem"><a href="#L419" title="RAMANUJAN_TAU_3">RAMANUJAN_TAU_3</a></li>
+<li class="k-theorem"><a href="#L429" title="RAMANUJAN_TAU_CONGRUENCE_691">RAMANUJAN_TAU_CONGRUENCE_691</a></li></ul></details>
+<details open><summary>Loads (3)</summary><ul><li><a href="hecke.ml.html">Modular/hecke.ml</a></li><li><a href="level_one.ml.html">Modular/level_one.ml</a></li><li><a href="../Library/multiplicative_lemmas.ml.html">Library/multiplicative_lemmas.ml</a></li></ul></details>
+<details><summary>Loaded by (1)</summary><ul><li><a href="hecke_eigenforms.ml.html">Modular/hecke_eigenforms.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="440"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* The Ramanujan tau function; the discriminant and the Eisenstein series as *)</c>
+<c>(* eigenfunctions of the Hecke operators.                                    *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   ramanujan_tau n   the coefficient of q^n, q = nome (&amp;1) z, in the       *)</c>
+<c>(*                     q-expansion of modular_discriminant, as an integer.   *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Write Delta = modular_discriminant, E_k = eisenstein_e k, T_n =           *)</c>
+<c>(* hecke_operator n k for the Hecke operator of weight k, tau(n) =           *)</c>
+<c>(* ramanujan_tau n and s_j(n) = divisor_sum j n, the sum of the j-th powers  *)</c>
+<c>(* of the divisors of n. Main results:                                       *)</c>
+<c>(*   RAMANUJAN_TAU: the q-coefficients of Delta are integers,                *)</c>
+<c>(*     qcoefficient (&amp;1) modular_discriminant n = Cx(real_of_int(tau(n))),   *)</c>
+<c>(*     so that Delta(z) is the sum of the tau(n) q^n                         *)</c>
+<c>(*     (MODULAR_DISCRIMINANT_QSERIES_RAMANUJAN_TAU); RAMANUJAN_TAU_0, ...,   *)</c>
+<c>(*     RAMANUJAN_TAU_3: tau(0) = 0, tau(1) = 1, tau(2) = -24, tau(3) = 252.  *)</c>
+<c>(*   HECKE_OPERATOR_MODULAR_DISCRIMINANT: T_n Delta = tau(n) Delta in weight *)</c>
+<c>(*     12, for all n &gt; 0.                                                    *)</c>
+<c>(*   RAMANUJAN_TAU_MULTIPLICATIVE, RAMANUJAN_TAU_PRIME_POWER,                *)</c>
+<c>(*   RAMANUJAN_TAU_MUL (Mordell): tau(m n) = tau(m) tau(n) for coprime m and *)</c>
+<c>(*     n; tau(p^(r+1)) = tau(p) tau(p^r) - p^11 tau(p^(r-1)) for a prime p   *)</c>
+<c>(*     and r &gt;= 1; and for all m and n, tau(m) tau(n) is the sum over the    *)</c>
+<c>(*     common divisors d of m and n of d^11 tau((m / d) (n / d)).            *)</c>
+<c>(*   HECKE_OPERATOR_EISENSTEIN_E: T_n E_k = s_(k-1)(n) E_k in weight k, for  *)</c>
+<c>(*     all k &gt;= 1 and n &gt; 0 (E_k is defined by its q-series for every k; for *)</c>
+<c>(*     even k &gt;= 4 it is a modular form of level one, so an eigenform).      *)</c>
+<c>(*   RAMANUJAN_TAU_DIVISOR_SUM_CONVOLUTION: for all n, with a sum over the m *)</c>
+<c>(*     from 1 to n - 1,                                                      *)</c>
+<c>(*       756 tau(n) = 65 s_11(n) + 691 (s_5(n) - 252 sum s_5(m) s_5(n - m)). *)</c>
+<c>(*   RAMANUJAN_TAU_CONGRUENCE_691 (Ramanujan): tau(n) == s_11(n) (mod 691).  *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Method. Integrality: let A and B be the sums of the series s_3(n) q^n and *)</c>
+<c>(* s_5(n) q^n, so that E_4 = 1 + 240 A and E_6 = 1 - 504 B. Then the         *)</c>
+<c>(* identity 1728 Delta = E_4^3 - E_6^2 (MODULAR_DISCRIMINANT_EISENSTEIN_E)   *)</c>
+<c>(* reads                                                                     *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   Delta = (5 A + 7 B) / 12 + 100 A^2 + 8000 A^3 - 147 B^2,                *)</c>
+<c>(*                                                                           *)</c>
+<c>(* where 12 divides 5 s_3(n) + 7 s_5(n) (DIVIDES_12_DIVISOR_SUM_3_5 of       *)</c>
+<c>(* Library/multiplicative.ml). The functions that are sums of q-series with  *)</c>
+<c>(* integer coefficients on a half-plane are closed under sums, differences,  *)</c>
+<c>(* integer multiples, products and powers (INTEGER_QSERIES_ADD, ...,         *)</c>
+<c>(* INTEGER_QSERIES_POW), and their q-coefficients are integers               *)</c>
+<c>(* (INTEGER_QSERIES_IMP_QCOEFFICIENT); these lemmas are in                   *)</c>
+<c>(* Multivariate/periodic_holomorphic.ml.                                     *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Eigenforms: T_n Delta is a cusp form of weight 12, so it is a multiple of *)</c>
+<c>(* Delta, and the factor is its coefficient of q, which is the coefficient   *)</c>
+<c>(* of q^n of Delta (CUSP_FORMS_WEIGHT_TWELVE_QCOEFFICIENT,                   *)</c>
+<c>(* QCOEFFICIENT_HECKE_OPERATOR). Mordell's relations are then those between  *)</c>
+<c>(* the coefficients of a normalized eigenform                                *)</c>
+<c>(* (HECKE_EIGENFORM_QCOEFFICIENT). For E_k the coefficients of T_n E_k are   *)</c>
+<c>(* obtained from those of E_k (HECKE_OPERATOR_QSERIES, which needs no        *)</c>
+<c>(* modularity), and the eigenvalue equation is the product formula for the   *)</c>
+<c>(* divisor sums (DIVISOR_SUM_MUL of Library/multiplicative.ml): for all m    *)</c>
+<c>(* and n, s_j(m) s_j(n) is the sum over the common divisors d of m and n of  *)</c>
+<c>(* d^j s_j((m / d) (n / d)).                                                 *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The congruence: E_12 = E_6^2 + (762048 / 691) Delta on the upper          *)</c>
+<c>(* half-plane (EISENSTEIN_E_12_EISENSTEIN_E_6 of Modular/level_one.ml, by    *)</c>
+<c>(* the Sturm bound). The coefficients of q^n (QCOEFFICIENT_EISENSTEIN_E_MUL  *)</c>
+<c>(* for those of E_6^2) give the formula for 756 tau(n), where 756 = 691 + 65 *)</c>
+<c>(* and 65 is invertible modulo 691. The values tau(2) and tau(3) are read    *)</c>
+<c>(* off from the same formula.                                                *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="hecke.ml.html"><g>"Modular/hecke.ml"</g></a>;;
+<a s=0>needs</a> <a href="level_one.ml.html"><g>"Modular/level_one.ml"</g></a>;;
+<a s=0>needs</a> <a href="../Library/multiplicative_lemmas.ml.html"><g>"Library/multiplicative_lemmas.ml"</g></a>;;
+
+<a s=1>prioritize_num</a>();;
+<a s=2>prioritize_real</a>();;
+<a s=3>prioritize_complex</a>();;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The Ramanujan tau function: tau(n) is the coefficient of q^n in the       *)</c>
+<c>(* q-expansion of the discriminant, which is an integer. With the sums A and *)</c>
+<c>(* B of the series of the divisor_sum 3 n * q^n and divisor_sum 5 n * q^n    *)</c>
+<c>(* (so that E_4 = 1 + 240 A and E_6 = 1 - 504 B), the discriminant is        *)</c>
+<c>(* (5 A + 7 B) / 12 + 100 A^2 + 8000 A^3 - 147 B^2, where 12 divides         *)</c>
+<c>(* 5 * divisor_sum 3 n + 7 * divisor_sum 5 n (DIVIDES_12_DIVISOR_SUM_3_5 of  *)</c>
+<c>(* Library/multiplicative.ml), and sums, integer multiples, products and     *)</c>
+<c>(* powers of q-series with integer coefficients are again such series (the   *)</c>
+<c>(* INTEGER_QSERIES lemmas of Multivariate/periodic_holomorphic.ml).          *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=4>ramanujan_tau</d> = <m c=0>new_definition</m>
+ <t>`<d s=7>ramanujan_tau</d> n =
+        int_of_real(<a s=8>Re</a>(<a s=9>qcoefficient</a> (<m c=1>&amp;</m>1) <a s=12>modular_discriminant</a> n))`</t>;;
+
+<k>let</k> <d s=13>RAMANUJAN_TAU</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a><v>n</v>. <a s=9>qcoefficient</a> (<m c=1>&amp;</m>1) <a s=12>modular_discriminant</a> <v>n</v> =
+       <a s=16>Cx</a>(real_of_int(<a s=7>ramanujan_tau</a> <v>n</v>))`</t>,
+  <k>let</k> lemma1 = <a s=14>prove</a>
+   (<t>`<a s=15>!</a><v>k</v> <v>z</v>. <m c=1>&amp;</m>0 <m c=2>&lt;</m> <a s=20>Im</a> <v>z</v>
+           <a s=21>==&gt;</a> ((\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> <v>k</v> <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>) <a s=31>sums</a>
+                <a s=32>infsum</a> (<a s=33>from</a> 1)
+                       (\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> <v>k</v> <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>))
+               (<a s=33>from</a> 0)`</t>,
+    <a s=34>REPEAT</a> <a s=35>STRIP_TAC</a> <a s=36>THEN</a>
+    <a s=37>MP_TAC</a>(<a s=38>ISPECL</a>
+     [<t>`\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> k <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) z <m c=4>pow</m> <v>n</v>`</t>;
+      <t>`<a s=32>infsum</a> (<a s=33>from</a> 1) (\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> k <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) z <m c=4>pow</m> <v>n</v>)`</t>;
+      <t>`1`</t>; <t>`0`</t>] <a s=39>SUMS_OFFSET_REV</a>) <a s=36>THEN</a>
+    <a s=40>REWRITE_TAC</a>[<a s=41>ARITH</a>; <a s=42>VSUM_SING_NUMSEG</a>; <a s=43>DIVISOR_SUM_0</a>; <a s=44>COMPLEX_MUL_LZERO</a>;
+                <a s=45>COMPLEX_ADD_RID</a>] <a s=36>THEN</a>
+    <a s=46>DISCH_THEN</a> <a s=47>MATCH_MP_TAC</a> <a s=36>THEN</a> <a s=40>REWRITE_TAC</a>[<a s=48>SUMS_INFSUM</a>] <a s=36>THEN</a>
+    <a s=47>MATCH_MP_TAC</a> <a s=49>SUMMABLE_DIVISOR_SUM_MUL_POW</a> <a s=36>THEN</a>
+    <a s=50>ASM_SIMP_TAC</a>[<a s=51>NORM_NOME_LT_1</a>; <a s=52>REAL_LT_01</a>]) <k>in</k>
+  <k>let</k> lemma2 = <a s=14>prove</a>
+   (<t>`<a s=15>!</a><v>k</v>. <a s=53>?</a><v>a</v>. (<a s=15>!</a><v>n</v>. <a s=54>integer</a>(<v>a</v> <v>n</v>)) <a s=55>/\</a>
+             <a s=15>!</a><v>z</v>. <m c=1>&amp;</m>0 <m c=2>&lt;</m> <a s=20>Im</a> <v>z</v>
+                 <a s=21>==&gt;</a> ((\<v>n</v>. <a s=16>Cx</a>(<v>a</v> <v>n</v>) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>) <a s=31>sums</a>
+                      <a s=32>infsum</a> (<a s=33>from</a> 1)
+                             (\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> <v>k</v> <v>n</v>)) <m c=3>*</m>
+                                  <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>))
+                     (<a s=33>from</a> 0)`</t>,
+    <a s=56>GEN_TAC</a> <a s=36>THEN</a> <a s=57>EXISTS_TAC</a> <t>`\<v>n</v>. <m c=1>&amp;</m>(<a s=22>divisor_sum</a> k <v>n</v>)`</t> <a s=36>THEN</a>
+    <a s=58>SIMP_TAC</a>[<a s=59>INTEGER_CLOSED</a>; <a href="#L94">lemma1</a>]) <k>in</k>
+  <k>let</k> lemma3 = <a s=14>prove</a>
+   (<t>`<a s=53>?</a><v>a</v>. (<a s=15>!</a><v>n</v>. <a s=54>integer</a>(<v>a</v> <v>n</v>)) <a s=55>/\</a>
+         <a s=15>!</a><v>z</v>. <m c=1>&amp;</m>0 <m c=2>&lt;</m> <a s=20>Im</a> <v>z</v>
+             <a s=21>==&gt;</a> ((\<v>n</v>. <a s=16>Cx</a>(<v>a</v> <v>n</v>) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>) <a s=31>sums</a>
+                  (<a s=16>Cx</a>(<m c=1>&amp;</m>5) <m c=3>*</m>
+                   <a s=32>infsum</a> (<a s=33>from</a> 1)
+                          (\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 3 <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>) <m c=5>+</m>
+                   <a s=16>Cx</a>(<m c=1>&amp;</m>7) <m c=3>*</m>
+                   <a s=32>infsum</a> (<a s=33>from</a> 1)
+                          (\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 5 <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>)) <m c=6>/</m>
+                  <a s=16>Cx</a>(<m c=1>&amp;</m>12))
+                 (<a s=33>from</a> 0)`</t>,
+    <a s=65>X_CHOOSE_TAC</a> <t>`r:num-&gt;num`</t>
+     (<a s=66>REWRITE_RULE</a>[<a s=67>divides</a>; <a s=68>SKOLEM_THM</a>] <a s=69>DIVIDES_12_DIVISOR_SUM_3_5</a>) <a s=36>THEN</a>
+    <a s=57>EXISTS_TAC</a> <t>`\<v>n</v>. <m c=1>&amp;</m>((r:num-&gt;num) <v>n</v>)`</t> <a s=36>THEN</a> <a s=40>REWRITE_TAC</a>[<a s=59>INTEGER_CLOSED</a>] <a s=36>THEN</a>
+    <a s=70>X_GEN_TAC</a> <t>`z:<a s=71>complex</a>`</t> <a s=36>THEN</a> <a s=72>DISCH_TAC</a> <a s=36>THEN</a> <a s=47>MATCH_MP_TAC</a> <a s=73>SUMS_EQ</a> <a s=36>THEN</a>
+    <a s=57>EXISTS_TAC</a>
+     <t>`\<v>n</v>. (<a s=16>Cx</a>(<m c=1>&amp;</m>5) <m c=3>*</m> <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 3 <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) z <m c=4>pow</m> <v>n</v> <m c=5>+</m>
+           <a s=16>Cx</a>(<m c=1>&amp;</m>7) <m c=3>*</m> <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 5 <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) z <m c=4>pow</m> <v>n</v>) <m c=6>/</m>
+          <a s=16>Cx</a>(<m c=1>&amp;</m>12)`</t> <a s=36>THEN</a>
+    <a s=74>CONJ_TAC</a> <a s=75>THENL</a>
+     [<a s=70>X_GEN_TAC</a> <t>`n:num`</t> <a s=36>THEN</a> <a s=72>DISCH_TAC</a> <a s=36>THEN</a> <a s=40>REWRITE_TAC</a>[] <a s=36>THEN</a>
+      <a s=76>FIRST_X_ASSUM</a>(<a s=37>MP_TAC</a> <a s=77>o</a> <a s=78>SPEC</a> <t>`n:num`</t> <a s=77>o</a> <a s=79>check</a> (<a s=80>is_forall</a> <a s=77>o</a> <a s=81>concl</a>)) <a s=36>THEN</a>
+      <a s=40>REWRITE_TAC</a>[<a s=82>GSYM</a> <a s=83>REAL_OF_NUM_EQ</a>; <a s=82>GSYM</a> <a s=84>REAL_OF_NUM_ADD</a>;
+                  <a s=82>GSYM</a> <a s=85>REAL_OF_NUM_MUL</a>; <a s=82>GSYM</a> <a s=86>CX_INJ</a>; <a s=87>CX_ADD</a>; <a s=88>CX_MUL</a>] <a s=36>THEN</a>
+      <a s=89>CONV_TAC</a> <a s=90>COMPLEX_FIELD</a>;
+      <a s=47>MATCH_MP_TAC</a> <a s=91>SERIES_COMPLEX_DIV</a> <a s=36>THEN</a> <a s=47>MATCH_MP_TAC</a> <a s=92>SERIES_ADD</a> <a s=36>THEN</a>
+      <a s=74>CONJ_TAC</a> <a s=36>THEN</a> <a s=47>MATCH_MP_TAC</a> <a s=93>SERIES_COMPLEX_LMUL</a> <a s=36>THEN</a>
+      <a s=50>ASM_SIMP_TAC</a>[<a href="#L94">lemma1</a>]]) <k>in</k>
+  <k>let</k> lemma4 = <a s=14>prove</a>
+   (<t>`<a s=15>!</a><v>z</v>. <m c=1>&amp;</m>0 <m c=2>&lt;</m> <a s=20>Im</a> <v>z</v>
+         <a s=21>==&gt;</a> <a s=12>modular_discriminant</a> <v>z</v> =
+             (<a s=16>Cx</a>(<m c=1>&amp;</m>5) <m c=3>*</m>
+              <a s=32>infsum</a> (<a s=33>from</a> 1)
+                     (\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 3 <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>) <m c=5>+</m>
+              <a s=16>Cx</a>(<m c=1>&amp;</m>7) <m c=3>*</m>
+              <a s=32>infsum</a> (<a s=33>from</a> 1)
+                     (\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 5 <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>)) <m c=6>/</m>
+             <a s=16>Cx</a>(<m c=1>&amp;</m>12) <m c=5>+</m>
+             <a s=16>Cx</a>(<m c=1>&amp;</m>100) <m c=3>*</m>
+             <a s=32>infsum</a> (<a s=33>from</a> 1)
+                    (\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 3 <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>) <m c=4>pow</m> 2 <m c=5>+</m>
+             <a s=16>Cx</a>(<m c=1>&amp;</m>8000) <m c=3>*</m>
+             <a s=32>infsum</a> (<a s=33>from</a> 1)
+                    (\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 3 <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>) <m c=4>pow</m> 3 <m c=7>-</m>
+             <a s=16>Cx</a>(<m c=1>&amp;</m>147) <m c=3>*</m>
+             <a s=32>infsum</a> (<a s=33>from</a> 1)
+                    (\<v>n</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 5 <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>) <m c=4>pow</m> 2`</t>,
+    <a s=40>REWRITE_TAC</a>[<a s=82>GSYM</a> <a s=98>IN_UPPER_HALFPLANE</a>] <a s=36>THEN</a> <a s=56>GEN_TAC</a> <a s=36>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=37>MP_TAC</a> <a s=77>o</a> <a s=99>MATCH_MP</a> <a s=100>MODULAR_DISCRIMINANT_EISENSTEIN_E</a>) <a s=36>THEN</a>
+    <a s=40>REWRITE_TAC</a>[<a s=101>EISENSTEIN_E_4</a>; <a s=102>EISENSTEIN_E_6</a>] <a s=36>THEN</a>
+    <a s=89>CONV_TAC</a> <a s=90>COMPLEX_FIELD</a>) <k>in</k>
+  <k>let</k> lemma5 = <a s=14>prove</a>
+   (<t>`<a s=15>!</a><v>n</v>. <a s=53>?</a><v>x</v>. <a s=54>integer</a> <v>x</v> <a s=55>/\</a> <a s=9>qcoefficient</a> (<m c=1>&amp;</m>1) <a s=12>modular_discriminant</a> <v>n</v> = <a s=16>Cx</a> <v>x</v>`</t>,
+    <a s=47>MATCH_MP_TAC</a> <a s=103>INTEGER_QSERIES_IMP_QCOEFFICIENT</a> <a s=36>THEN</a>
+    <a s=57>EXISTS_TAC</a> <t>`<m c=1>&amp;</m>0:<a s=104>real</a>`</t> <a s=36>THEN</a> <a s=58>SIMP_TAC</a>[<a s=52>REAL_LT_01</a>; <a href="#L149">lemma4</a>] <a s=36>THEN</a>
+    <a s=47>MATCH_MP_TAC</a> <a s=105>INTEGER_QSERIES_ADD</a> <a s=36>THEN</a>
+    <a s=74>CONJ_TAC</a> <a s=75>THENL</a> [<a s=106>ACCEPT_TAC</a> <a href="#L120">lemma3</a>; <a s=107>ALL_TAC</a>] <a s=36>THEN</a>
+    <a s=47>MATCH_MP_TAC</a> <a s=105>INTEGER_QSERIES_ADD</a> <a s=36>THEN</a> <a s=74>CONJ_TAC</a> <a s=75>THENL</a>
+     [<a s=107>ALL_TAC</a>; <a s=47>MATCH_MP_TAC</a> <a s=108>INTEGER_QSERIES_SUB</a> <a s=36>THEN</a> <a s=74>CONJ_TAC</a>] <a s=36>THEN</a>
+    <a s=47>MATCH_MP_TAC</a> <a s=109>INTEGER_QSERIES_CMUL</a> <a s=36>THEN</a> <a s=40>REWRITE_TAC</a>[<a s=59>INTEGER_CLOSED</a>] <a s=36>THEN</a>
+    <a s=47>MATCH_MP_TAC</a> <a s=110>INTEGER_QSERIES_POW</a> <a s=36>THEN</a> <a s=40>REWRITE_TAC</a>[<a s=52>REAL_LT_01</a>] <a s=36>THEN</a>
+    <a s=111>MATCH_ACCEPT_TAC</a> <a href="#L110">lemma2</a>) <k>in</k>
+  <a s=56>GEN_TAC</a> <a s=36>THEN</a> <a s=40>REWRITE_TAC</a>[<a s=4>ramanujan_tau</a>] <a s=36>THEN</a>
+  <a s=112>X_CHOOSE_THEN</a> <t>`x:<a s=104>real</a>`</t> <a s=113>STRIP_ASSUME_TAC</a> (<a s=78>SPEC</a> <t>`n:num`</t> <a href="#L172">lemma5</a>) <a s=36>THEN</a>
+  <a s=114>ASM_REWRITE_TAC</a>[<a s=115>RE_CX</a>] <a s=36>THEN</a> <a s=116>AP_TERM_TAC</a> <a s=36>THEN</a> <a s=117>ASM_MESON_TAC</a>[<a s=118>int_rep</a>]);;
+
+<k>let</k> <d s=119>RAMANUJAN_TAU_0</d> = <a s=14>prove</a>
+ (<t>`<a s=7>ramanujan_tau</a> 0 = <m c=1>&amp;</m>0`</t>,
+  <a s=40>REWRITE_TAC</a>[<a s=4>ramanujan_tau</a>; <a s=120>QCOEFFICIENT_MODULAR_DISCRIMINANT_0</a>; <a s=115>RE_CX</a>;
+              <a s=82>GSYM</a> <m c=8>int_of_num</m>]);;
+
+<k>let</k> <d s=123>RAMANUJAN_TAU_1</d> = <a s=14>prove</a>
+ (<t>`<a s=7>ramanujan_tau</a> 1 = <m c=1>&amp;</m>1`</t>,
+  <a s=40>REWRITE_TAC</a>[<a s=4>ramanujan_tau</a>; <a s=124>QCOEFFICIENT_MODULAR_DISCRIMINANT_1</a>; <a s=115>RE_CX</a>;
+              <a s=82>GSYM</a> <m c=8>int_of_num</m>]);;
+
+<k>let</k> <d s=125>MODULAR_DISCRIMINANT_QSERIES_RAMANUJAN_TAU</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a><v>z</v>. <m c=1>&amp;</m>0 <m c=2>&lt;</m> <a s=20>Im</a> <v>z</v>
+       <a s=21>==&gt;</a> ((\<v>n</v>. <a s=16>Cx</a>(real_of_int(<a s=7>ramanujan_tau</a> <v>n</v>)) <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>z</v> <m c=4>pow</m> <v>n</v>) <a s=31>sums</a>
+            <a s=12>modular_discriminant</a> <v>z</v>) (<a s=33>from</a> 0)`</t>,
+  <a s=40>REWRITE_TAC</a>[<a s=82>GSYM</a> <a s=13>RAMANUJAN_TAU</a>; <a s=126>MODULAR_DISCRIMINANT_QSERIES</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The discriminant is an eigenfunction of all Hecke operators of weight 12, *)</c>
+<c>(* with the eigenvalues tau(n): T_n Delta is a cusp form of weight 12, hence *)</c>
+<c>(* a multiple of Delta, and its coefficient of q is tau(n). Mordell's        *)</c>
+<c>(* theorems follow: tau is multiplicative, it satisfies the recursion for    *)</c>
+<c>(* prime powers, and tau(m) tau(n) is the sum over the common divisors d of  *)</c>
+<c>(* m and n of d^11 tau((m DIV d) * (n DIV d)) (also for m = 0 or n = 0).     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=127>HECKE_OPERATOR_MODULAR_DISCRIMINANT</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a><v>n</v> <v>z</v>. <a s=128>~</a>(<v>n</v> = 0) <a s=55>/\</a> <v>z</v> <a s=129>IN</a> <a s=130>upper_halfplane</a>
+         <a s=21>==&gt;</a> <a s=131>hecke_operator</a> <v>n</v> (<m c=1>&amp;</m>12) <a s=12>modular_discriminant</a> <v>z</v> =
+             <a s=16>Cx</a>(real_of_int(<a s=7>ramanujan_tau</a> <v>n</v>)) <m c=3>*</m> <a s=12>modular_discriminant</a> <v>z</v>`</t>,
+  <a s=34>REPEAT</a> <a s=35>STRIP_TAC</a> <a s=36>THEN</a>
+  <a s=37>MP_TAC</a>(<a s=78>SPEC</a> <t>`<a s=131>hecke_operator</a> n (<m c=1>&amp;</m>12) <a s=12>modular_discriminant</a>`</t>
+    <a s=132>CUSP_FORMS_WEIGHT_TWELVE_QCOEFFICIENT</a>) <a s=36>THEN</a>
+  <a s=50>ASM_SIMP_TAC</a>[<a s=133>HECKE_OPERATOR_CUSP_FORMS</a>; <a s=134>MODULAR_DISCRIMINANT_CUSP_FORM</a>] <a s=36>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=37>MP_TAC</a> <a s=77>o</a> <a s=78>SPEC</a> <t>`z:<a s=71>complex</a>`</t>) <a s=36>THEN</a> <a s=114>ASM_REWRITE_TAC</a>[] <a s=36>THEN</a>
+  <a s=46>DISCH_THEN</a> <a s=135>SUBST1_TAC</a> <a s=36>THEN</a> <a s=136>AP_THM_TAC</a> <a s=36>THEN</a> <a s=116>AP_TERM_TAC</a> <a s=36>THEN</a>
+  <a s=50>ASM_SIMP_TAC</a>[<a s=137>QCOEFFICIENT_HECKE_OPERATOR</a>; <a s=138>MODULAR_DISCRIMINANT_MODULAR_FORM</a>;
+               <a s=139>HECKE_COEFFICIENT_AT_1</a>; <a s=13>RAMANUJAN_TAU</a>]);;
+
+<k>let</k> <d s=140>RAMANUJAN_TAU_MULTIPLICATIVE</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a><v>m</v> <v>n</v>. <m c=9>coprime</m>(<v>m</v>,<v>n</v>)
+         <a s=21>==&gt;</a> <a s=7>ramanujan_tau</a>(<v>m</v> <m c=3>*</m> <v>n</v>) = <a s=7>ramanujan_tau</a> <v>m</v> <m c=3>*</m> <a s=7>ramanujan_tau</a> <v>n</v>`</t>,
+  <a s=37>MP_TAC</a>(<a s=38>ISPECL</a>
+   [<t>`<m c=1>&amp;</m>12:int`</t>; <t>`<a s=12>modular_discriminant</a>`</t>;
+    <t>`\<v>n</v>. <a s=16>Cx</a>(real_of_int(<a s=7>ramanujan_tau</a> <v>n</v>))`</t>] <a s=143>HECKE_EIGENFORM_QCOEFFICIENT</a>) <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=138>MODULAR_DISCRIMINANT_MODULAR_FORM</a>;
+              <a s=124>QCOEFFICIENT_MODULAR_DISCRIMINANT_1</a>;
+              <a s=127>HECKE_OPERATOR_MODULAR_DISCRIMINANT</a>] <a s=36>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=37>MP_TAC</a> <a s=77>o</a> <a s=144>CONJUNCT1</a> <a s=77>o</a> <a s=145>CONJUNCT2</a>) <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=13>RAMANUJAN_TAU</a>; <a s=82>GSYM</a> <a s=88>CX_MUL</a>; <a s=86>CX_INJ</a>; <a s=82>GSYM</a> <a s=146>int_mul_th</a>;
+              <a s=82>GSYM</a> <a s=147>int_eq</a>]);;
+
+<k>let</k> <d s=148>RAMANUJAN_TAU_PRIME_POWER</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a><v>p</v> <v>r</v>. <a s=149>prime</a> <v>p</v> <a s=55>/\</a> 1 <m c=10>&lt;=</m> <v>r</v>
+         <a s=21>==&gt;</a> <a s=7>ramanujan_tau</a>(<v>p</v> <a s=153>EXP</a> (<v>r</v> <m c=5>+</m> 1)) =
+             <a s=7>ramanujan_tau</a> <v>p</v> <m c=3>*</m> <a s=7>ramanujan_tau</a>(<v>p</v> <a s=153>EXP</a> <v>r</v>) <m c=7>-</m>
+             <m c=1>&amp;</m><v>p</v> <m c=4>pow</m> 11 <m c=3>*</m> <a s=7>ramanujan_tau</a>(<v>p</v> <a s=153>EXP</a> (<v>r</v> <m c=7>-</m> 1))`</t>,
+  <a s=37>MP_TAC</a>(<a s=38>ISPECL</a>
+   [<t>`<m c=1>&amp;</m>12:int`</t>; <t>`<a s=12>modular_discriminant</a>`</t>;
+    <t>`\<v>n</v>. <a s=16>Cx</a>(real_of_int(<a s=7>ramanujan_tau</a> <v>n</v>))`</t>] <a s=143>HECKE_EIGENFORM_QCOEFFICIENT</a>) <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=138>MODULAR_DISCRIMINANT_MODULAR_FORM</a>;
+              <a s=124>QCOEFFICIENT_MODULAR_DISCRIMINANT_1</a>;
+              <a s=127>HECKE_OPERATOR_MODULAR_DISCRIMINANT</a>] <a s=36>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=37>MP_TAC</a> <a s=77>o</a> <a s=145>CONJUNCT2</a> <a s=77>o</a> <a s=145>CONJUNCT2</a>) <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=13>RAMANUJAN_TAU</a>; <m c=11>INT_ARITH</m> <t>`<m c=1>&amp;</m>12 <m c=7>-</m> <m c=1>&amp;</m>1:int = <m c=1>&amp;</m>11`</t>;
+              <a s=156>COMPLEX_ZPOW_NUM</a>] <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=82>GSYM</a> <a s=157>CX_POW</a>; <a s=82>GSYM</a> <a s=88>CX_MUL</a>; <a s=82>GSYM</a> <a s=158>CX_SUB</a>; <a s=86>CX_INJ</a>;
+              <a s=82>GSYM</a> <a s=159>int_of_num_th</a>; <a s=82>GSYM</a> <a s=160>int_pow_th</a>; <a s=82>GSYM</a> <a s=146>int_mul_th</a>;
+              <a s=82>GSYM</a> <a s=161>int_sub_th</a>; <a s=82>GSYM</a> <a s=147>int_eq</a>]);;
+
+<k>let</k> <d s=162>RAMANUJAN_TAU_MUL</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a><v>m</v> <v>n</v>. <a s=7>ramanujan_tau</a> <v>m</v> <m c=3>*</m> <a s=7>ramanujan_tau</a> <v>n</v> =
+         <a s=163>isum</a> {d | d <m c=12>divides</m> <v>m</v> <a s=55>/\</a> d <m c=12>divides</m> <v>n</v>}
+              (\<v>d</v>. <m c=1>&amp;</m><v>d</v> <m c=4>pow</m> 11 <m c=3>*</m> <a s=7>ramanujan_tau</a>((<v>m</v> DIV <v>d</v>) <m c=3>*</m> (<v>n</v> DIV <v>d</v>)))`</t>,
+  <a s=34>REPEAT</a> <a s=56>GEN_TAC</a> <a s=36>THEN</a> <a s=166>ASM_CASES_TAC</a> <t>`m = 0`</t> <a s=75>THENL</a>
+   [<a s=114>ASM_REWRITE_TAC</a>[<a s=167>DIV_0</a>; <a s=168>MULT_CLAUSES</a>; <a s=119>RAMANUJAN_TAU_0</a>; <a s=169>INT_MUL_LZERO</a>;
+                    <a s=170>INT_MUL_RZERO</a>; <a s=171>ISUM_0</a>];
+    <a s=107>ALL_TAC</a>] <a s=36>THEN</a>
+  <a s=37>MP_TAC</a>(<a s=38>ISPECL</a>
+   [<t>`m:num`</t>; <t>`<m c=1>&amp;</m>12:int`</t>; <t>`<a s=12>modular_discriminant</a>`</t>;
+    <t>`<a s=16>Cx</a>(real_of_int(<a s=7>ramanujan_tau</a> m))`</t>]
+   <a s=172>HECKE_OPERATOR_EIGENFUNCTION_QCOEFFICIENT</a>) <a s=36>THEN</a>
+  <a s=50>ASM_SIMP_TAC</a>[<a s=138>MODULAR_DISCRIMINANT_MODULAR_FORM</a>;
+               <a s=127>HECKE_OPERATOR_MODULAR_DISCRIMINANT</a>] <a s=36>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=37>MP_TAC</a> <a s=77>o</a> <a s=78>SPEC</a> <t>`n:num`</t>) <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=173>hecke_coefficient</a>; <a s=13>RAMANUJAN_TAU</a>;
+              <m c=11>INT_ARITH</m> <t>`<m c=1>&amp;</m>12 <m c=7>-</m> <m c=1>&amp;</m>1:int = <m c=1>&amp;</m>11`</t>; <a s=156>COMPLEX_ZPOW_NUM</a>] <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=82>GSYM</a> <a s=157>CX_POW</a>; <a s=82>GSYM</a> <a s=88>CX_MUL</a>; <a s=174>VSUM_CX</a>; <a s=86>CX_INJ</a>] <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=82>GSYM</a> <a s=159>int_of_num_th</a>; <a s=82>GSYM</a> <a s=160>int_pow_th</a>; <a s=82>GSYM</a> <a s=146>int_mul_th</a>;
+              <a s=82>GSYM</a> <a s=175>int_isum</a>; <a s=82>GSYM</a> <a s=147>int_eq</a>] <a s=36>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=106>ACCEPT_TAC</a> <a s=77>o</a> <a s=176>SYM</a>));;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The Eisenstein series E_k is an eigenfunction of all Hecke operators of   *)</c>
+<c>(* weight k, with the eigenvalues divisor_sum (k - 1) n, for every k &gt;= 1    *)</c>
+<c>(* (not for k = 0: then E_0 = 1 and T_2 E_0 = 3 / 2, but divisor_sum 0 2 =   *)</c>
+<c>(* 2). The sequence of its q-coefficients is an eigenvector of               *)</c>
+<c>(* hecke_coefficient n (&amp;k): at the index 0 this is the definition of the    *)</c>
+<c>(* divisor sum, and at the indices m &gt; 0 it is the product formula. For even *)</c>
+<c>(* k &gt;= 4, when E_k is a modular form of level one                           *)</c>
+<c>(* (EISENSTEIN_E_MODULAR_FORM), this says that E_k is a Hecke eigenform.     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=177>HECKE_COEFFICIENT_EISENSTEIN_E</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a><v>k</v> <v>n</v> <v>m</v>.
+        1 <m c=10>&lt;=</m> <v>k</v> <a s=55>/\</a> <a s=128>~</a>(<v>n</v> = 0)
+        <a s=21>==&gt;</a> <a s=178>hecke_coefficient</a> <v>n</v> (<m c=1>&amp;</m><v>k</v>) (<a s=9>qcoefficient</a> (<m c=1>&amp;</m>1) (<a s=179>eisenstein_e</a> <v>k</v>)) <v>m</v> =
+            <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> (<v>k</v> <m c=7>-</m> 1) <v>n</v>)) <m c=3>*</m>
+            <a s=9>qcoefficient</a> (<m c=1>&amp;</m>1) (<a s=179>eisenstein_e</a> <v>k</v>) <v>m</v>`</t>,
+  <a s=34>REPEAT</a> <a s=35>STRIP_TAC</a> <a s=36>THEN</a>
+  <a s=50>ASM_SIMP_TAC</a>[<a s=173>hecke_coefficient</a>; <a s=180>INT_OF_NUM_SUB</a>; <a s=156>COMPLEX_ZPOW_NUM</a>] <a s=36>THEN</a>
+  <a s=166>ASM_CASES_TAC</a> <t>`m = 0`</t> <a s=75>THENL</a>
+   [<a s=114>ASM_REWRITE_TAC</a>[<a s=181>DIVIDES_0</a>; <a s=167>DIV_0</a>; <a s=168>MULT_CLAUSES</a>;
+                    <a s=182>QCOEFFICIENT_EISENSTEIN_E</a>; <a s=183>COMPLEX_MUL_RID</a>] <a s=36>THEN</a>
+    <a s=50>ASM_SIMP_TAC</a>[<a s=184>REAL_OF_NUM_DIVISOR_SUM</a>; <a s=82>GSYM</a> <a s=174>VSUM_CX</a>; <a s=157>CX_POW</a>];
+    <a s=107>ALL_TAC</a>] <a s=36>THEN</a>
+  <a s=47>MATCH_MP_TAC</a> <a s=185>EQ_TRANS</a> <a s=36>THEN</a>
+  <a s=57>EXISTS_TAC</a>
+   <t>`<m c=13>--</m><a s=16>Cx</a>(<m c=1>&amp;</m>2 <m c=3>*</m> <m c=1>&amp;</m>k <m c=6>/</m> <a s=188>bernoulli</a> k (<m c=1>&amp;</m>0)) <m c=3>*</m>
+    <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> (k <m c=7>-</m> 1) n <m c=3>*</m> <a s=22>divisor_sum</a> (k <m c=7>-</m> 1) m))`</t> <a s=36>THEN</a>
+  <a s=74>CONJ_TAC</a> <a s=75>THENL</a>
+   [<a s=107>ALL_TAC</a>;
+    <a s=114>ASM_REWRITE_TAC</a>[<a s=182>QCOEFFICIENT_EISENSTEIN_E</a>; <a s=82>GSYM</a> <a s=85>REAL_OF_NUM_MUL</a>;
+                    <a s=88>CX_MUL</a>] <a s=36>THEN</a>
+    <a s=89>CONV_TAC</a> <a s=189>COMPLEX_RING</a>] <a s=36>THEN</a>
+  <a s=190>SUBGOAL_THEN</a> <t>`<a s=191>FINITE</a> {d | d <m c=12>divides</m> n <a s=55>/\</a> d <m c=12>divides</m> m}`</t> <a s=192>ASSUME_TAC</a> <a s=75>THENL</a>
+   [<a s=114>ASM_REWRITE_TAC</a>[<a s=193>FINITE_COMMON_DIVISORS_EQ</a>]; <a s=107>ALL_TAC</a>] <a s=36>THEN</a>
+  <a s=50>ASM_SIMP_TAC</a>[<a s=194>DIVISOR_SUM_MUL</a>; <a s=195>REAL_OF_NUM_SUM</a>; <a s=82>GSYM</a> <a s=174>VSUM_CX</a>;
+               <a s=82>GSYM</a> <a s=196>VSUM_COMPLEX_LMUL</a>] <a s=36>THEN</a>
+  <a s=47>MATCH_MP_TAC</a> <a s=197>VSUM_EQ</a> <a s=36>THEN</a> <a s=70>X_GEN_TAC</a> <t>`d:num`</t> <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=198>IN_ELIM_THM</a>] <a s=36>THEN</a> <a s=35>STRIP_TAC</a> <a s=36>THEN</a>
+  <a s=190>SUBGOAL_THEN</a> <t>`<a s=128>~</a>(n DIV d <m c=3>*</m> m DIV d = 0)`</t> <a s=192>ASSUME_TAC</a> <a s=75>THENL</a>
+   [<a s=199>UNDISCH_TAC</a> <t>`(d:num) <m c=12>divides</m> n`</t> <a s=36>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=112>X_CHOOSE_THEN</a> <t>`q:num`</t> <a s=200>SUBST_ALL_TAC</a> <a s=77>o</a>
+      <a s=66>REWRITE_RULE</a>[<a s=67>divides</a>]) <a s=36>THEN</a>
+    <a s=199>UNDISCH_TAC</a> <t>`(d:num) <m c=12>divides</m> m`</t> <a s=36>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=112>X_CHOOSE_THEN</a> <t>`r:num`</t> <a s=200>SUBST_ALL_TAC</a> <a s=77>o</a>
+      <a s=66>REWRITE_RULE</a>[<a s=67>divides</a>]) <a s=36>THEN</a>
+    <a s=201>RULE_ASSUM_TAC</a>(<a s=66>REWRITE_RULE</a>[<a s=202>MULT_EQ_0</a>; <a s=203>DE_MORGAN_THM</a>]) <a s=36>THEN</a>
+    <a s=50>ASM_SIMP_TAC</a>[<a s=204>DIV_MULT</a>; <a s=202>MULT_EQ_0</a>];
+    <a s=107>ALL_TAC</a>] <a s=36>THEN</a>
+  <a s=114>ASM_REWRITE_TAC</a>[<a s=182>QCOEFFICIENT_EISENSTEIN_E</a>; <a s=82>GSYM</a> <a s=85>REAL_OF_NUM_MUL</a>;
+                  <a s=82>GSYM</a> <a s=205>REAL_OF_NUM_POW</a>; <a s=88>CX_MUL</a>; <a s=157>CX_POW</a>] <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a> <a s=189>COMPLEX_RING</a>);;
+
+<k>let</k> <d s=206>HECKE_OPERATOR_EISENSTEIN_E</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a><v>k</v> <v>n</v> <v>z</v>.
+        1 <m c=10>&lt;=</m> <v>k</v> <a s=55>/\</a> <a s=128>~</a>(<v>n</v> = 0) <a s=55>/\</a> <v>z</v> <a s=129>IN</a> <a s=130>upper_halfplane</a>
+        <a s=21>==&gt;</a> <a s=131>hecke_operator</a> <v>n</v> (<m c=1>&amp;</m><v>k</v>) (<a s=179>eisenstein_e</a> <v>k</v>) <v>z</v> =
+            <a s=16>Cx</a>(<m c=1>&amp;</m>(<a s=22>divisor_sum</a> (<v>k</v> <m c=7>-</m> 1) <v>n</v>)) <m c=3>*</m> <a s=179>eisenstein_e</a> <v>k</v> <v>z</v>`</t>,
+  <a s=34>REPEAT</a> <a s=35>STRIP_TAC</a> <a s=36>THEN</a>
+  <a s=190>SUBGOAL_THEN</a>
+   <t>`<a s=15>!</a><v>w</v>. <v>w</v> <a s=129>IN</a> <a s=130>upper_halfplane</a>
+        <a s=21>==&gt;</a> ((\<v>m</v>. <a s=9>qcoefficient</a> (<m c=1>&amp;</m>1) (<a s=179>eisenstein_e</a> k) <v>m</v> <m c=3>*</m> <a s=26>nome</a> (<m c=1>&amp;</m>1) <v>w</v> <m c=4>pow</m> <v>m</v>)
+             <a s=31>sums</a> <a s=179>eisenstein_e</a> k <v>w</v>) (<a s=33>from</a> 0)`</t>
+  <a s=192>ASSUME_TAC</a> <a s=75>THENL</a>
+   [<a s=40>REWRITE_TAC</a>[<a s=98>IN_UPPER_HALFPLANE</a>; <a s=182>QCOEFFICIENT_EISENSTEIN_E</a>;
+                <a s=207>EISENSTEIN_E_QSERIES</a>];
+    <a s=107>ALL_TAC</a>] <a s=36>THEN</a>
+  <a s=47>MATCH_MP_TAC</a> <a s=208>SERIES_UNIQUE</a> <a s=36>THEN</a>
+  <a s=57>EXISTS_TAC</a>
+   <t>`\<v>m</v>. <a s=178>hecke_coefficient</a> n (<m c=1>&amp;</m>k) (<a s=9>qcoefficient</a> (<m c=1>&amp;</m>1) (<a s=179>eisenstein_e</a> k)) <v>m</v> <m c=3>*</m>
+        <a s=26>nome</a> (<m c=1>&amp;</m>1) z <m c=4>pow</m> <v>m</v>`</t> <a s=36>THEN</a>
+  <a s=57>EXISTS_TAC</a> <t>`<a s=33>from</a> 0`</t> <a s=36>THEN</a> <a s=74>CONJ_TAC</a> <a s=75>THENL</a>
+   [<a s=47>MATCH_MP_TAC</a>(<a s=66>REWRITE_RULE</a>[<a s=209>RIGHT_IMP_FORALL_THM</a>; <a s=210>IMP_IMP</a>]
+      <a s=211>HECKE_OPERATOR_QSERIES</a>) <a s=36>THEN</a>
+    <a s=114>ASM_REWRITE_TAC</a>[];
+    <a s=50>ASM_SIMP_TAC</a>[<a s=177>HECKE_COEFFICIENT_EISENSTEIN_E</a>; <a s=82>GSYM</a> <a s=212>COMPLEX_MUL_ASSOC</a>] <a s=36>THEN</a>
+    <a s=47>MATCH_MP_TAC</a> <a s=93>SERIES_COMPLEX_LMUL</a> <a s=36>THEN</a> <a s=50>ASM_SIMP_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The formula for tau(n) in terms of divisor sums that results from         *)</c>
+<c>(* E_12 = E_6^2 + (762048 / 691) Delta (EISENSTEIN_E_12_EISENSTEIN_E_6 of    *)</c>
+<c>(* Modular/level_one.ml), the values tau(2) and tau(3), and Ramanujan's      *)</c>
+<c>(* congruence modulo 691.                                                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=213>RAMANUJAN_TAU_DIVISOR_SUM_CONVOLUTION</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a><v>n</v>. <m c=1>&amp;</m>756 <m c=3>*</m> <a s=7>ramanujan_tau</a> <v>n</v> =
+       <m c=1>&amp;</m>65 <m c=3>*</m> <m c=1>&amp;</m>(<a s=22>divisor_sum</a> 11 <v>n</v>) <m c=5>+</m>
+       <m c=1>&amp;</m>691 <m c=3>*</m>
+       (<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 5 <v>n</v>) <m c=7>-</m>
+        <m c=1>&amp;</m>252 <m c=3>*</m>
+        <m c=1>&amp;</m>(<a s=214>nsum</a> (1<a s=215>..</a><v>n</v> <m c=7>-</m> 1) (\<v>m</v>. <a s=22>divisor_sum</a> 5 <v>m</v> <m c=3>*</m> <a s=22>divisor_sum</a> 5 (<v>n</v> <m c=7>-</m> <v>m</v>))))`</t>,
+  <a s=56>GEN_TAC</a> <a s=36>THEN</a> <a s=166>ASM_CASES_TAC</a> <t>`n = 0`</t> <a s=75>THENL</a>
+   [<a s=114>ASM_REWRITE_TAC</a>[<a s=43>DIVISOR_SUM_0</a>; <a s=119>RAMANUJAN_TAU_0</a>] <a s=36>THEN</a>
+    <a s=58>SIMP_TAC</a>[<a s=216>NSUM_TRIV_NUMSEG</a>; <a s=41>ARITH</a>] <a s=36>THEN</a> <m c=14>INT_ARITH_TAC</m>;
+    <a s=107>ALL_TAC</a>] <a s=36>THEN</a>
+  <a s=37>MP_TAC</a>(<a s=38>ISPECL</a>
+   [<t>`<m c=1>&amp;</m>12:int`</t>; <t>`<a s=219>group_carrier</a> <a s=220>modular_group</a>`</t>;
+    <t>`\<v>z</v>. <a s=179>eisenstein_e</a> 6 <v>z</v> <m c=4>pow</m> 2`</t>;
+    <t>`\<v>z</v>. <a s=16>Cx</a>(<m c=1>&amp;</m>762048 <m c=6>/</m> <m c=1>&amp;</m>691) <m c=3>*</m> <a s=12>modular_discriminant</a> <v>z</v>`</t>; <t>`n:num`</t>]
+   <a s=221>QCOEFFICIENT_MODULAR_FORMS_ADD</a>) <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=222>MODULAR_GROUP_GENERATORS</a>] <a s=36>THEN</a> <a s=223>ANTS_TAC</a> <a s=75>THENL</a>
+   [<a s=58>SIMP_TAC</a>[<a s=224>MODULAR_FORMS_CMUL</a>; <a s=138>MODULAR_DISCRIMINANT_MODULAR_FORM</a>] <a s=36>THEN</a>
+    <a s=37>MP_TAC</a>(<a s=38>ISPECL</a>
+     [<t>`<m c=1>&amp;</m>6:int`</t>; <t>`<a s=219>group_carrier</a> <a s=220>modular_group</a>`</t>; <t>`<a s=179>eisenstein_e</a> 6`</t>; <t>`2`</t>]
+     <a s=225>MODULAR_FORMS_POW</a>) <a s=36>THEN</a>
+    <a s=58>SIMP_TAC</a>[<a s=226>SUBSET_REFL</a>; <a s=227>EISENSTEIN_E_MODULAR_FORM</a>; <a s=41>ARITH</a>] <a s=36>THEN</a>
+    <a s=89>CONV_TAC</a> <a s=228>INT_REDUCE_CONV</a>;
+    <a s=107>ALL_TAC</a>] <a s=36>THEN</a>
+  <a s=190>SUBGOAL_THEN</a>
+   <t>`<a s=9>qcoefficient</a> (<m c=1>&amp;</m>1)
+     (\<v>z</v>. <a s=179>eisenstein_e</a> 6 <v>z</v> <m c=4>pow</m> 2 <m c=5>+</m>
+          <a s=16>Cx</a>(<m c=1>&amp;</m>762048 <m c=6>/</m> <m c=1>&amp;</m>691) <m c=3>*</m> <a s=12>modular_discriminant</a> <v>z</v>) =
+    <a s=9>qcoefficient</a> (<m c=1>&amp;</m>1) (<a s=179>eisenstein_e</a> 12)`</t>
+  <a s=135>SUBST1_TAC</a> <a s=75>THENL</a>
+   [<a s=47>MATCH_MP_TAC</a> <a s=229>QCOEFFICIENT_EQ_ON_UPPER_HALFPLANE</a> <a s=36>THEN</a>
+    <a s=58>SIMP_TAC</a>[<a s=230>EISENSTEIN_E_12_EISENSTEIN_E_6</a>];
+    <a s=107>ALL_TAC</a>] <a s=36>THEN</a>
+  <a s=37>MP_TAC</a>(<a s=38>ISPECL</a>
+   [<t>`<m c=1>&amp;</m>12:int`</t>; <t>`<a s=219>group_carrier</a> <a s=220>modular_group</a>`</t>; <t>`<a s=16>Cx</a>(<m c=1>&amp;</m>762048 <m c=6>/</m> <m c=1>&amp;</m>691)`</t>;
+    <t>`<a s=12>modular_discriminant</a>`</t>; <t>`n:num`</t>] <a s=231>QCOEFFICIENT_MODULAR_FORMS_CMUL</a>) <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=222>MODULAR_GROUP_GENERATORS</a>; <a s=138>MODULAR_DISCRIMINANT_MODULAR_FORM</a>] <a s=36>THEN</a>
+  <a s=46>DISCH_THEN</a> <a s=135>SUBST1_TAC</a> <a s=36>THEN</a> <a s=40>REWRITE_TAC</a>[<a s=232>COMPLEX_POW_2</a>] <a s=36>THEN</a>
+  <a s=50>ASM_SIMP_TAC</a>[<a s=233>QCOEFFICIENT_EISENSTEIN_E_MUL</a>] <a s=36>THEN</a>
+  <a s=114>ASM_REWRITE_TAC</a>[<a s=182>QCOEFFICIENT_EISENSTEIN_E</a>; <a s=13>RAMANUJAN_TAU</a>;
+                  <a s=234>BERNOULLI_CONV</a> <t>`<a s=188>bernoulli</a> 6 (<m c=1>&amp;</m>0)`</t>;
+                  <a s=234>BERNOULLI_CONV</a> <t>`<a s=188>bernoulli</a> 12 (<m c=1>&amp;</m>0)`</t>] <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a> <a s=235>NUM_REDUCE_CONV</a> <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=82>GSYM</a> <a s=236>CX_NEG</a>; <a s=82>GSYM</a> <a s=88>CX_MUL</a>; <a s=82>GSYM</a> <a s=87>CX_ADD</a>; <a s=86>CX_INJ</a>] <a s=36>THEN</a>
+  <a s=40>REWRITE_TAC</a>[<a s=147>int_eq</a>; <a s=146>int_mul_th</a>; <a s=237>int_add_th</a>; <a s=161>int_sub_th</a>; <a s=159>int_of_num_th</a>] <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a> <a s=238>REAL_RAT_REDUCE_CONV</a> <a s=36>THEN</a> <m c=15>REAL_ARITH_TAC</m>);;
+
+<k>let</k> <d s=241>RAMANUJAN_TAU_2</d> = <a s=14>prove</a>
+ (<t>`<a s=7>ramanujan_tau</a> 2 = <m c=13>--</m> <m c=1>&amp;</m>24`</t>,
+  <a s=37>MP_TAC</a>(<a s=78>SPEC</a> <t>`2`</t> <a s=213>RAMANUJAN_TAU_DIVISOR_SUM_CONVOLUTION</a>) <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a> <a s=235>NUM_REDUCE_CONV</a> <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a>(<a s=242>ONCE_DEPTH_CONV</a> <a s=243>EXPAND_NSUM_CONV</a>) <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a> <a s=235>NUM_REDUCE_CONV</a> <a s=36>THEN</a>
+  <a s=58>SIMP_TAC</a>[<a s=244>DIVISOR_SUM_PRIME</a>; <a s=245>PRIME_2</a>; <a s=246>DIVISOR_SUM_1</a>] <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a> <a s=235>NUM_REDUCE_CONV</a> <a s=36>THEN</a> <m c=14>INT_ARITH_TAC</m>);;
+
+<k>let</k> <d s=247>RAMANUJAN_TAU_3</d> = <a s=14>prove</a>
+ (<t>`<a s=7>ramanujan_tau</a> 3 = <m c=1>&amp;</m>252`</t>,
+  <a s=37>MP_TAC</a>(<a s=78>SPEC</a> <t>`3`</t> <a s=213>RAMANUJAN_TAU_DIVISOR_SUM_CONVOLUTION</a>) <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a> <a s=235>NUM_REDUCE_CONV</a> <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a>(<a s=242>ONCE_DEPTH_CONV</a> <a s=243>EXPAND_NSUM_CONV</a>) <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a> <a s=235>NUM_REDUCE_CONV</a> <a s=36>THEN</a>
+  <a s=58>SIMP_TAC</a>[<a s=244>DIVISOR_SUM_PRIME</a>; <a s=245>PRIME_2</a>; <a s=248>PRIME_CONV</a> <t>`<a s=149>prime</a> 3`</t>;
+           <a s=246>DIVISOR_SUM_1</a>] <a s=36>THEN</a>
+  <a s=89>CONV_TAC</a> <a s=235>NUM_REDUCE_CONV</a> <a s=36>THEN</a> <m c=14>INT_ARITH_TAC</m>);;
+
+<k>let</k> <d s=249>RAMANUJAN_TAU_CONGRUENCE_691</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a><v>n</v>. (<a s=7>ramanujan_tau</a> <v>n</v> <a s=250>==</a> <m c=1>&amp;</m>(<a s=22>divisor_sum</a> 11 <v>n</v>)) (<m c=16>mod</m> <m c=1>&amp;</m>691)`</t>,
+  <a s=56>GEN_TAC</a> <a s=36>THEN</a> <a s=40>REWRITE_TAC</a>[<a s=253>int_congruent</a>] <a s=36>THEN</a>
+  <a s=57>EXISTS_TAC</a>
+   <t>`<m c=1>&amp;</m>202 <m c=3>*</m>
+    (<m c=1>&amp;</m>(<a s=22>divisor_sum</a> 5 n) <m c=7>-</m>
+     <m c=1>&amp;</m>252 <m c=3>*</m>
+     <m c=1>&amp;</m>(<a s=214>nsum</a> (1<a s=215>..</a>n <m c=7>-</m> 1) (\<v>m</v>. <a s=22>divisor_sum</a> 5 <v>m</v> <m c=3>*</m> <a s=22>divisor_sum</a> 5 (n <m c=7>-</m> <v>m</v>))) <m c=7>-</m>
+     <a s=7>ramanujan_tau</a> n) <m c=7>-</m>
+    <m c=1>&amp;</m>19 <m c=3>*</m> (<a s=7>ramanujan_tau</a> n <m c=7>-</m> <m c=1>&amp;</m>(<a s=22>divisor_sum</a> 11 n))`</t> <a s=36>THEN</a>
+  <a s=37>MP_TAC</a>(<a s=78>SPEC</a> <t>`n:num`</t> <a s=213>RAMANUJAN_TAU_DIVISOR_SUM_CONVOLUTION</a>) <a s=36>THEN</a>
+  <m c=14>INT_ARITH_TAC</m>);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[3065,"../../hol-light/realax.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[2819,""],[3029,"../../hol-light/drule.ml.html"],[3058,"../../hol-light/pair.ml.html"],[3000,"../../hol-light/Multivariate/periodic_holomorphic.ml.html"],[3045,"../../hol-light/int.ml.html"],[2793,"discriminant.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[3017,"../../hol-light/arith.ml.html"],[2963,"../../hol-light/Library/multiplicative.ml.html"],[2754,"../FLT/zsigmondy.ml.html"],[3006,"../../hol-light/Multivariate/topology.ml.html"],[2997,"../../hol-light/Multivariate/misc.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[3004,"../../hol-light/Multivariate/qseries.ml.html"],[3063,"../../hol-light/real.ml.html"],[2953,"../../hol-light/Library/floor.ml.html"],[3026,"../../hol-light/class.ml.html"],[2773,"../Library/multiplicative_lemmas.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3030,"../../hol-light/equal.ml.html"],[2978,"../../hol-light/Multivariate/canal.ml.html"],[2813,"modular_group.ml.html"],[2806,"level_one.ml.html"],[2794,"eisenstein.ml.html"],[3053,"../../hol-light/meson.ml.html"],[3019,"../../hol-light/bignum_zarith.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2797,"hecke.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[3047,"../../hol-light/iterate.ml.html"],[2958,"../../hol-light/Library/isum.ml.html"],[2966,"../../hol-light/Library/prime.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[3005,"../../hol-light/Multivariate/realanalysis.ml.html"],[3021,"../../hol-light/calc_int.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[2812,"modular_forms.ml.html"],[3023,"../../hol-light/calc_rat.ml.html"],[2965,"../../hol-light/Library/pocklington.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,48,0],[1,1757,225],[2,14,0],[3,87,0],[4,575,19],[5,150,27],[3,88,15],[2,31,368],[6,693,116],[7,87,568],[1,397,242],[8,80,25],[3,91,1],[9,907,115],[10,244,70],[2,44,371],[7,78,565],[1,1767,256],[11,278,274],[2,34,369],[10,159,69],[12,555,60],[7,130,572],[11,146,271],[2,54,373],[6,186,115],[7,173,577],[1,1779,260],[2,65,376],[13,1774,234],[14,21779,2551],[14,21782,2552],[15,846,200],[9,183,16],[9,688,89],[9,134,8],[9,446,58],[10,294,36],[14,22163,1870],[16,666,55],[17,196,17],[18,1741,240],[12,557,43],[2,214,41],[2,186,34],[9,639,79],[9,582,73],[14,21791,1824],[19,1413,37],[16,738,76],[6,302,27],[20,191,35],[10,326,71],[7,21,563],[10,98,68],[9,518,65],[9,474,64],[16,732,73],[21,23,2],[7,105,570],[11,49,270],[18,2659,1253],[1,1783,261],[2,62,375],[9,473,63],[16,644,46],[7,2456,508],[22,418,57],[23,8,0],[9,472,62],[2,41,370],[9,432,57],[14,21890,1840],[9,538,67],[9,134,9],[9,698,91],[24,28,7],[10,249,31],[24,95,20],[25,330,42],[26,492,52],[27,373,43],[1,1726,221],[1,1726,223],[1,1726,224],[2,463,97],[2,471,99],[2,486,102],[9,350,46],[2,848,160],[28,601,64],[14,21855,1834],[28,591,62],[7,122,571],[1,1764,255],[11,842,281],[18,2662,1254],[29,222,18],[4,501,17],[30,756,26],[31,672,29],[31,680,30],[6,1829,97],[2,1556,379],[6,1730,92],[9,337,45],[9,177,14],[6,1750,93],[6,1770,94],[6,1813,96],[9,574,72],[9,642,80],[9,671,85],[16,675,59],[2,518,108],[9,392,50],[32,979,70],[7,36,4],[3,187,2],[8,226,15],[7,86,13],[33,14,4],[3,192,3],[8,231,16],[3,197,4],[8,218,14],[3,212,5],[10,429,74],[34,39,680],[29,220,96],[35,429,67],[30,348,8],[35,648,28],[8,388,20],[9,404,53],[9,396,51],[35,1017,45],[8,396,21],[35,693,32],[3,225,6],[7,1220,582],[7,2131,587],[35,1767,63],[10,124,13],[10,136,14],[7,132,22],[7,51,7],[3,238,7],[7,2621,590],[7,75,564],[11,274,273],[36,44795,2797],[11,219,272],[7,670,331],[7,2200,495],[2,2149,334],[2,491,103],[2,475,100],[7,89,14],[7,175,32],[7,124,20],[3,256,8],[37,1294,349],[7,1184,580],[7,2121,585],[22,165,18],[11,1160,176],[11,157,23],[7,487,208],[7,492,213],[38,92,5],[35,1686,60],[35,669,29],[2,1508,256],[38,9,1],[27,66,7],[3,289,9],[35,670,68],[31,123,50],[7,523,244],[39,11,0],[31,155,2],[2,190,35],[12,650,53],[40,33,4],[7,95,569],[18,2656,1252],[41,14800,1444],[2,740,146],[9,705,92],[34,134,696],[9,249,32],[39,2412,284],[12,667,54],[37,2456,265],[2,1498,254],[18,1314,185],[34,63,4],[9,458,60],[9,407,54],[9,276,39],[11,188,29],[22,185,20],[11,1167,178],[42,152,21],[3,331,10],[31,128,1],[14,21808,1827],[40,325,52],[40,95,15],[35,922,43],[2,166,29],[3,363,11],[37,1322,350],[37,19,341],[37,1831,184],[7,701,332],[7,2327,496],[43,30,1464],[29,141,95],[44,864,62],[29,177,12],[9,762,100],[44,498,36],[44,641,47],[34,402,64],[31,635,26],[7,1828,452],[44,1080,73],[30,1382,39],[44,888,64],[2,424,90],[31,1115,46],[41,14805,1211],[17,1478,40],[2,467,98],[7,107,18],[45,425,26],[45,566,41],[20,101,13],[3,410,12],[27,214,31],[37,2036,207],[12,577,46],[39,608,110],[12,568,44],[3,419,13],[46,2594,226],[3,429,14],[7,1165,578],[7,1201,581],[7,2124,586],[7,1203,378]];window.HOLDOC_SETS=[[5,6],[10,11],[17,18,19],[23,24,25],[27,28,29,30],[60,61,62],[63,64],[94,95,96,97],[121,122],[141,142],[150,151,152],[154,155],[164,165],[186,187],[217,218],[239,240],[251,252]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

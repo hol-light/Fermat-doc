@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/bruhat_tits_actions.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/bruhat_tits_actions.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/bruhat_tits_actions.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (23)</summary><ul class="outline"><li class="k-theorem"><a href="#L45" title="GROUP_ACTION_ITER">GROUP_ACTION_ITER</a></li>
+<li class="k-theorem"><a href="#L60" title="GRAPH_EDGE_MAP_DISTANCE_LE">GRAPH_EDGE_MAP_DISTANCE_LE</a></li>
+<li class="k-theorem"><a href="#L75" title="GRAPH_TREE_PATH_AWAY">GRAPH_TREE_PATH_AWAY</a></li>
+<li class="k-theorem"><a href="#L134" title="GRAPH_TREE_PATH_SECOND_CLOSER">GRAPH_TREE_PATH_SECOND_CLOSER</a></li>
+<li class="k-theorem"><a href="#L158" title="GRAPH_TREE_CENTRE">GRAPH_TREE_CENTRE</a></li>
+<li class="k-theorem"><a href="#L226" title="GRAPH_TREE_ISOMETRY_FIXED_OR_SWAP">GRAPH_TREE_ISOMETRY_FIXED_OR_SWAP</a></li>
+<li class="k-theorem"><a href="#L335" title="GRAPH_TREE_CROSS_DISTANCE">GRAPH_TREE_CROSS_DISTANCE</a></li>
+<li class="k-theorem"><a href="#L401" title="GRAPH_TREE_SWAP_DISPLACEMENT">GRAPH_TREE_SWAP_DISPLACEMENT</a></li>
+<li class="k-theorem"><a href="#L441" title="GRAPH_TREE_SWAP_SPHERE_HAS_SIZE">GRAPH_TREE_SWAP_SPHERE_HAS_SIZE</a></li>
+<li class="k-theorem"><a href="#L486" title="LATTICE_VERTEX_GAL_ACTION_EDGE">LATTICE_VERTEX_GAL_ACTION_EDGE</a></li>
+<li class="k-theorem"><a href="#L579" title="LATTICE_VERTEX_GAL_ACTION_INVERSE">LATTICE_VERTEX_GAL_ACTION_INVERSE</a></li>
+<li class="k-theorem"><a href="#L622" title="LATTICE_VERTEX_GAL_ACTION_DISTANCE">LATTICE_VERTEX_GAL_ACTION_DISTANCE</a></li>
+<li class="k-theorem"><a href="#L671" title="LATTICE_VERTEX_TWISTED_ACTION_DISTANCE">LATTICE_VERTEX_TWISTED_ACTION_DISTANCE</a></li>
+<li class="k-theorem"><a href="#L702" title="LATTICE_VERTEX_ACTION_FIXED_OR_SWAP">LATTICE_VERTEX_ACTION_FIXED_OR_SWAP</a></li>
+<li class="k-theorem"><a href="#L774" title="LATTICE_VERTEX_TWISTED_ACTION_FIXED_OR_SWAP">LATTICE_VERTEX_TWISTED_ACTION_FIXED_OR_SWAP</a></li>
+<li class="k-theorem"><a href="#L856" title="BRUHAT_TITS_DISTANCE_ACTION_EVEN">BRUHAT_TITS_DISTANCE_ACTION_EVEN</a></li>
+<li class="k-theorem"><a href="#L969" title="LATTICE_VERTEX_ORBITAL_PARITY">LATTICE_VERTEX_ORBITAL_PARITY</a></li>
+<li class="k-theorem"><a href="#L1015" title="BRUHAT_TITS_GAL_DISTANCE_EVEN">BRUHAT_TITS_GAL_DISTANCE_EVEN</a></li>
+<li class="k-theorem"><a href="#L1056" title="BRUHAT_TITS_TWISTED_DISTANCE_EVEN">BRUHAT_TITS_TWISTED_DISTANCE_EVEN</a></li>
+<li class="k-theorem"><a href="#L1092" title="LATTICE_VERTEX_TWISTED_ORBITAL_PARITY">LATTICE_VERTEX_TWISTED_ORBITAL_PARITY</a></li>
+<li class="k-theorem"><a href="#L1152" title="BRUHAT_TITS_SWAP_ORBITAL">BRUHAT_TITS_SWAP_ORBITAL</a></li>
+<li class="k-theorem"><a href="#L1252" title="LATTICE_VERTEX_TWISTED_ORBITAL_SWAP">LATTICE_VERTEX_TWISTED_ORBITAL_SWAP</a></li>
+<li class="k-theorem"><a href="#L1299" title="LATTICE_VERTEX_TWISTED_ORBITAL_SWAP_CARD">LATTICE_VERTEX_TWISTED_ORBITAL_SWAP_CARD</a></li></ul></details>
+<details open><summary>Loads (2)</summary><ul><li><a href="graphs.ml.html">FLT/graphs.ml</a></li><li><a href="bruhat_tits_local.ml.html">FLT/bruhat_tits_local.ml</a></li></ul></details>
+<details><summary>Loaded by (1)</summary><ul><li><a href="bruhat_tits_fixed.ml.html">FLT/bruhat_tits_fixed.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="1360"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Groups acting on the Bruhat-Tits tree: orbits for a finite residue field, *)</c>
+<c>(* fixed vertices or swapped edges, and the parities and sizes of orbital    *)</c>
+<c>(* balls, for the action of GL2(K) and for the action twisted by an integral *)</c>
+<c>(* automorphism. The theorems BRUHAT_TITS_FINITE_EDGE_ORBITS,                *)</c>
+<c>(* LATTICE_VERTEX_ACTION_FIXED_OR_SWAP,                                      *)</c>
+<c>(* LATTICE_VERTEX_TWISTED_ACTION_FIXED_OR_SWAP,                              *)</c>
+<c>(* LATTICE_VERTEX_ORBITAL_PARITY, LATTICE_VERTEX_TWISTED_ORBITAL_PARITY,     *)</c>
+<c>(* LATTICE_VERTEX_ORBITAL_SWAP_CARD, LATTICE_VERTEX_TWISTED_ORBITAL_SWAP and *)</c>
+<c>(* LATTICE_VERTEX_TWISTED_ORBITAL_SWAP_CARD.                                 *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Representation: as in FLT/bruhat_tits_local.ml; graph actions and         *)</c>
+<c>(* orbits as in FLT/graphs.ml (the vertex orbits are group_orbits G V        *)</c>
+<c>(* a, the edge orbits are group_orbits G (graph_darts E) (dart_action a)). A *)</c>
+<c>(* finite residue field is an irreducible p of R with R/(p) finite. An       *)</c>
+<c>(* integral automorphism is a pair (f,g) with lattice_integral_aut ((R,K),h) *)</c>
+<c>(* (f,g); the m-th iterate of f is ITER m f; even k is (&amp;2:int) divides k,   *)</c>
+<c>(* and n + 1 - k over the integers is (&amp;n + &amp;1) - k.                         *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Method (no new constants). An isometry of a tree with a periodic vertex   *)</c>
+<c>(* maps the centres of the finite orbit (the vertices of least radius,       *)</c>
+<c>(* pairwise within 1) to themselves, so it fixes a centre or swaps two       *)</c>
+<c>(* adjacent ones (GRAPH_TREE_ISOMETRY_FIXED_OR_SWAP). The Galois action of   *)</c>
+<c>(* an integral automorphism preserves adjacency and has an inverse, so it    *)</c>
+<c>(* and the twisted actions are isometries; they fix the standard vertex,     *)</c>
+<c>(* hence displacements have the parity of the valuation of det d. An         *)</c>
+<c>(* isometry swapping the ends of an edge moves x by 2 m + 1, m the distance  *)</c>
+<c>(* from x to the nearer end (GRAPH_TREE_SWAP_DISPLACEMENT, via               *)</c>
+<c>(* GRAPH_TREE_CROSS_DISTANCE); the vertices moved by 2 r + 1 form two        *)</c>
+<c>(* branches of k^r vertices.                                                 *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Uses: FLT/graphs.ml and FLT/bruhat_tits_local.ml (and through             *)</c>
+<c>(* them FLT/bruhat_tits_neighbours.ml).                                      *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 23 of the 27 theorems of this file are kept.  *)</c>
+
+<a s=0>needs</a> <a href="graphs.ml.html"><g>"FLT/graphs.ml"</g></a>;;
+<a s=0>needs</a> <a href="bruhat_tits_local.ml.html"><g>"FLT/bruhat_tits_local.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Group actions: representatives of orbits, iterates, exponents.            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* Iterating the action of g is acting by a power of g.                      *)</c>
+<k>let</k> <d s=1>GROUP_ACTION_ITER</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>G</v> <v>s</v> (<v>a</v>:A-&gt;X-&gt;X) <v>g</v> <v>x</v> <v>n</v>.
+        <a s=4>group_action</a> <v>G</v> <v>s</v> <v>a</v> <a s=5>/\</a> <v>g</v> <a s=6>IN</a> <a s=7>group_carrier</a> <v>G</v> <a s=5>/\</a> <v>x</v> <a s=6>IN</a> <v>s</v>
+        <a s=8>==&gt;</a> <a s=9>ITER</a> <v>n</v> (<v>a</v> <v>g</v>) <v>x</v> = <v>a</v> (<a s=10>group_pow</a> <v>G</v> <v>g</v> <v>n</v>) <v>x</v>`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a> <a s=15>SPEC_TAC</a>(<t>`n:num`</t>,<t>`n:num`</t>) <a s=13>THEN</a>
+  <a s=16>INDUCT_TAC</a> <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=18>ITER</a>; <a s=19>group_pow</a>] <a s=20>THENL</a>
+   [<a s=21>ASM_SMT_TAC</a>[<a s=22>group_action</a>];
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=24>MATCH_MP_TAC</a> <a s=25>GROUP_ACTION_MUL</a> <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`s:X-&gt;bool`</t> <a s=13>THEN</a> <a s=27>ASM_SIMP_TAC</a>[<a s=28>GROUP_POW</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Graphs: orbits of darts, maps preserving edges, and trees.                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* A map preserving edges does not increase distances.                       *)</c>
+<k>let</k> <d s=29>GRAPH_EDGE_MAP_DISTANCE_LE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>E</v> (<v>f</v>:A-&gt;A) <v>u</v> <v>v</v>.
+        (<a s=3>!</a><v>x</v> <v>y</v>. {<v>x</v>,<v>y</v>} <a s=6>IN</a> <v>E</v> <a s=8>==&gt;</a> {<v>f</v> <v>x</v>,<v>f</v> <v>y</v>} <a s=6>IN</a> <v>E</v>) <a s=5>/\</a> <a s=30>graph_reachable</a> <v>E</v> <v>u</v> <v>v</v>
+        <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> (<v>f</v> <v>u</v>) (<v>f</v> <v>v</v>) <m c=0>&lt;=</m> <a s=31>graph_distance</a> <v>E</v> <v>u</v> <v>v</v>`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=36>X_CHOOSE_THEN</a> <t>`p:num-&gt;A`</t> <a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=40>GRAPH_DISTANCE_WALK</a>) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`(f:A-&gt;A) <a s=43>o</a> (p:num-&gt;A)`</t>;
+                 <t>`<a s=31>graph_distance</a> E (u:A) v`</t>] <a s=44>GRAPH_DISTANCE_LE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[<a s=45>o_THM</a>] <a s=13>THEN</a> <a s=46>DISCH_THEN</a> <a s=24>MATCH_MP_TAC</a> <a s=13>THEN</a>
+  <a s=47>UNDISCH_TAC</a> <t>`<a s=48>graph_walk</a> E (p:num-&gt;A) (<a s=31>graph_distance</a> E u v)`</t> <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=49>graph_walk</a>; <a s=45>o_THM</a>] <a s=13>THEN</a> <a s=50>ASM_MESON_TAC</a>[]);;
+
+<c>(* Along a path in a tree, once a step moves away from v every later step    *)</c>
+<c>(* does.                                                                     *)</c>
+<k>let</k> <d s=51>GRAPH_TREE_PATH_AWAY</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>V</v> <v>E</v> (<v>p</v>:num-&gt;A) <v>k</v> <v>v</v>.
+        <a s=52>graph_tree</a> <v>V</v> <v>E</v> <a s=5>/\</a> <a s=53>simple_graph_path</a> <v>E</v> <v>p</v> <v>k</v> <a s=5>/\</a> <v>v</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>k</v> <a s=5>/\</a>
+        <a s=31>graph_distance</a> <v>E</v> <v>v</v> (<v>p</v> 1) = <a s=31>graph_distance</a> <v>E</v> <v>v</v> (<v>p</v> 0) <m c=1>+</m> 1
+        <a s=8>==&gt;</a> <a s=3>!</a><v>l</v>. <v>l</v> <m c=0>&lt;=</m> <v>k</v>
+                <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> <v>v</v> (<v>p</v> <v>l</v>) = <a s=31>graph_distance</a> <v>E</v> <v>v</v> (<v>p</v> 0) <m c=1>+</m> <v>l</v>`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a> <a s=57>GEN_REWRITE_RULE</a> <a s=58>I</a> [<a s=59>graph_tree</a>]) <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a> <a s=57>GEN_REWRITE_RULE</a> <a s=58>I</a> [<a s=60>simple_graph_path</a>]) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>i</v>. <v>i</v> <m c=2>&lt;</m> k <a s=8>==&gt;</a> {(p:num-&gt;A) <v>i</v>,p(<v>i</v> <m c=1>+</m> 1)} <a s=6>IN</a> E <a s=5>/\</a> {p(<v>i</v> <m c=1>+</m> 1),p <v>i</v>} <a s=6>IN</a> E`</t>
+  (<a s=65>LABEL_TAC</a> <g>"edge"</g>) <a s=20>THENL</a>
+   [<a s=66>X_GEN_TAC</a> <t>`i:num`</t> <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`{(p:num-&gt;A) i,p(i <m c=1>+</m> 1)} <a s=6>IN</a> E`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+     [<a s=50>ASM_MESON_TAC</a>[<a s=49>graph_walk</a>]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=70>ONCE_REWRITE_TAC</a>[<a s=71>SET_RULE</a> <t>`{a:A,b} = {b,a}`</t>] <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>j</v>. <v>j</v> <m c=1>+</m> 1 <m c=0>&lt;=</m> k
+        <a s=8>==&gt;</a> <a s=31>graph_distance</a> E v ((p:num-&gt;A) <v>j</v>) = <a s=31>graph_distance</a> E v (p 0) <m c=1>+</m> <v>j</v> <a s=5>/\</a>
+            <a s=31>graph_distance</a> E v (p(<v>j</v> <m c=1>+</m> 1)) = <a s=31>graph_distance</a> E v (p 0) <m c=1>+</m> <v>j</v> <m c=1>+</m> 1`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=16>INDUCT_TAC</a> <a s=20>THENL</a> [<a s=23>ASM_REWRITE_TAC</a>[<a s=72>ADD_CLAUSES</a>]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+    <a s=73>FIRST_X_ASSUM</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=74>check</a> (<a s=75>is_imp</a> <a s=38>o</a> <a s=76>concl</a>)) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=14>STRIP_TAC</a>] <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=79>ADD1</a>] <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a> [<a s=23>ASM_REWRITE_TAC</a>[]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=81>ARITH_RULE</a> <t>`(j <m c=1>+</m> 1) <m c=1>+</m> 1 = j <m c=1>+</m> 2`</t>] <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"edge"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`j <m c=1>+</m> 1`</t>) <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"edge"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`j:num`</t>) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=14>STRIP_TAC</a>] <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=17>REWRITE_TAC</a>[<a s=81>ARITH_RULE</a>
+      <t>`(j <m c=1>+</m> 1) <m c=1>+</m> 1 = j <m c=1>+</m> 2`</t>] <a s=13>THEN</a> <a s=14>STRIP_TAC</a>] <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`v:A`</t>;
+                   <t>`(p:num-&gt;A)(j <m c=1>+</m> 1)`</t>; <t>`(p:num-&gt;A)(j <m c=1>+</m> 2)`</t>]
+      <a s=84>GRAPH_TREE_DISTANCE_EDGE</a>) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=85>DISJ_CASES_THEN</a> <a s=68>ASSUME_TAC</a>) <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a>(<m c=3>TAUT</m> <t>`<a s=88>F</a> <a s=8>==&gt;</a> p`</t>) <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`(p:num-&gt;A)(j <m c=1>+</m> 2) = p j`</t> <a s=41>MP_TAC</a> <a s=20>THENL</a>
+     [<a s=24>MATCH_MP_TAC</a> <a s=89>GRAPH_TREE_CLOSER_NEIGHBOUR_UNIQUE</a> <a s=13>THEN</a>
+      <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`v:A`</t>;
+                            <t>`(p:num-&gt;A)(j <m c=1>+</m> 1)`</t>] <a s=13>THEN</a>
+      <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=78>ASM_ARITH_TAC</a>;
+      <a s=67>DISCH_TAC</a>] <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`j <m c=1>+</m> 2 = j`</t> <a s=41>MP_TAC</a> <a s=20>THENL</a>
+     [<a s=73>FIRST_X_ASSUM</a> <a s=24>MATCH_MP_TAC</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=78>ASM_ARITH_TAC</a>;
+      <a s=91>ARITH_TAC</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=66>X_GEN_TAC</a> <t>`l:num`</t> <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+  <a s=92>ASM_CASES_TAC</a> <t>`l = 0`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[<a s=72>ADD_CLAUSES</a>] <a s=13>THEN</a>
+  <a s=73>FIRST_X_ASSUM</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`l <m c=4>-</m> 1`</t> <a s=38>o</a> <a s=74>check</a> (<a s=97>is_forall</a> <a s=38>o</a> <a s=76>concl</a>)) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=27>ASM_SIMP_TAC</a>[<a s=98>SUB_ADD</a>; <a s=81>ARITH_RULE</a> <t>`<a s=99>~</a>(l = 0) <a s=8>==&gt;</a> 1 <m c=0>&lt;=</m> l`</t>] <a s=13>THEN</a>
+  <a s=78>ASM_ARITH_TAC</a>);;
+
+<c>(* On a path of length at least 2 in a tree, the second vertex is nearer any *)</c>
+<c>(* vertex v than one of the ends.                                            *)</c>
+<k>let</k> <d s=100>GRAPH_TREE_PATH_SECOND_CLOSER</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>V</v> <v>E</v> (<v>p</v>:num-&gt;A) <v>k</v> <v>v</v>.
+        <a s=52>graph_tree</a> <v>V</v> <v>E</v> <a s=5>/\</a> <a s=53>simple_graph_path</a> <v>E</v> <v>p</v> <v>k</v> <a s=5>/\</a> <v>v</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a> 2 <m c=0>&lt;=</m> <v>k</v>
+        <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> <v>v</v> (<v>p</v> 1) <m c=2>&lt;</m> <a s=31>graph_distance</a> <v>E</v> <v>v</v> (<v>p</v> 0) <a s=101>\/</a>
+            <a s=31>graph_distance</a> <v>E</v> <v>v</v> (<v>p</v> 1) <m c=2>&lt;</m> <a s=31>graph_distance</a> <v>E</v> <v>v</v> (<v>p</v> <v>k</v>)`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`{(p:num-&gt;A) 0,p 1} <a s=6>IN</a> E`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=47>UNDISCH_TAC</a> <t>`<a s=53>simple_graph_path</a> E (p:num-&gt;A) k`</t> <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=60>simple_graph_path</a>; <a s=49>graph_walk</a>] <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`0`</t> <a s=38>o</a> <a s=102>CONJUNCT1</a>) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=17>REWRITE_TAC</a>[<a s=72>ADD_CLAUSES</a>]];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`v:A`</t>;
+                 <t>`(p:num-&gt;A) 0`</t>; <t>`(p:num-&gt;A) 1`</t>] <a s=84>GRAPH_TREE_DISTANCE_EDGE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=85>DISJ_CASES_THEN</a> <a s=68>ASSUME_TAC</a>) <a s=20>THENL</a> [<a s=69>ALL_TAC</a>; <a s=78>ASM_ARITH_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`p:num-&gt;A`</t>; <t>`k:num`</t>;
+                 <t>`v:A`</t>] <a s=51>GRAPH_TREE_PATH_AWAY</a>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=78>ASM_ARITH_TAC</a>; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`k:num`</t>) <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=103>LE_REFL</a>] <a s=13>THEN</a>
+  <a s=78>ASM_ARITH_TAC</a>);;
+
+<c>(* A finite nonempty set of vertices of a tree has a least radius r, and any *)</c>
+<c>(* two centres of radius r are within 1 of each other.                       *)</c>
+<k>let</k> <d s=104>GRAPH_TREE_CENTRE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>V</v> <v>E</v> (<v>S</v>:A-&gt;bool).
+        <a s=52>graph_tree</a> <v>V</v> <v>E</v> <a s=5>/\</a> <a s=105>FINITE</a> <v>S</v> <a s=5>/\</a> <a s=99>~</a>(<v>S</v> = {}) <a s=5>/\</a> <v>S</v> <a s=106>SUBSET</a> <v>V</v>
+        <a s=8>==&gt;</a> <a s=107>?</a><v>r</v>. (<a s=107>?</a><v>c</v>. <v>c</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a> <a s=3>!</a><v>s</v>. <v>s</v> <a s=6>IN</a> <v>S</v> <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> <v>c</v> <v>s</v> <m c=0>&lt;=</m> <v>r</v>) <a s=5>/\</a>
+                <a s=3>!</a><v>c</v> <v>c'</v>. <v>c</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a> <v>c'</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a>
+                       (<a s=3>!</a><v>s</v>. <v>s</v> <a s=6>IN</a> <v>S</v> <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> <v>c</v> <v>s</v> <m c=0>&lt;=</m> <v>r</v>) <a s=5>/\</a>
+                       (<a s=3>!</a><v>s</v>. <v>s</v> <a s=6>IN</a> <v>S</v> <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> <v>c'</v> <v>s</v> <m c=0>&lt;=</m> <v>r</v>)
+                       <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> <v>c</v> <v>c'</v> <m c=0>&lt;=</m> 1`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a> <a s=57>GEN_REWRITE_RULE</a> <a s=58>I</a> [<a s=59>graph_tree</a>]) <a s=13>THEN</a>
+  <a s=47>UNDISCH_TAC</a> <t>`<a s=99>~</a>(S:A-&gt;bool = {})`</t> <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=109>MEMBER_NOT_EMPTY</a>] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=110>X_CHOOSE_TAC</a> <t>`s0:A`</t>) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`(s0:A) <a s=6>IN</a> V`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a> [<a s=111>ASM</a> <a s=112>SET_TAC</a>[]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=113>ISPEC</a>
+   <t>`\<v>r</v>. <a s=107>?</a><v>c</v>:A. <v>c</v> <a s=6>IN</a> V <a s=5>/\</a> <a s=3>!</a><v>s</v>. <v>s</v> <a s=6>IN</a> S <a s=8>==&gt;</a> <a s=31>graph_distance</a> E <v>c</v> <v>s</v> <m c=0>&lt;=</m> <v>r</v>`</t> <a s=114>num_WOP</a>) <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=24>MATCH_MP_TAC</a>(<m c=3>TAUT</m> <t>`p <a s=5>/\</a> (q <a s=8>==&gt;</a> r) <a s=8>==&gt;</a> (p &lt;=&gt; q) <a s=8>==&gt;</a> r`</t>) <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+   [<a s=41>MP_TAC</a>(<a s=113>ISPEC</a> <t>`<a s=115>IMAGE</a> (<a s=31>graph_distance</a> E (s0:A)) S`</t> <a s=116>num_FINITE</a>) <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=117>FINITE_IMAGE</a>; <a s=118>FORALL_IN_IMAGE</a>] <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=110>X_CHOOSE_TAC</a> <t>`a:num`</t>) <a s=13>THEN</a>
+    <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`a:num`</t>; <t>`s0:A`</t>] <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=36>X_CHOOSE_THEN</a> <t>`r:num`</t> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a>
+    (<a s=65>LABEL_TAC</a> <g>"min"</g>))) <a s=13>THEN</a>
+  <a s=26>EXISTS_TAC</a> <t>`r:num`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=90>MAP_EVERY</a> <a s=66>X_GEN_TAC</a> [<t>`c:A`</t>; <t>`c':A`</t>] <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=120>NOT_LT</a>] <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`c:A`</t>; <t>`c':A`</t>] <a s=121>GRAPH_DISTANCE_PATH</a>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=50>ASM_MESON_TAC</a>[<a s=122>connected_graph</a>]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=36>X_CHOOSE_THEN</a> <t>`q:num-&gt;A`</t> <a s=37>STRIP_ASSUME_TAC</a>) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`(q:num-&gt;A) 1 <a s=6>IN</a> V`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=47>UNDISCH_TAC</a>
+     <t>`<a s=53>simple_graph_path</a> E (q:num-&gt;A) (<a s=31>graph_distance</a> E (c:A) c')`</t> <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=60>simple_graph_path</a>; <a s=49>graph_walk</a>] <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`0`</t> <a s=38>o</a> <a s=102>CONJUNCT1</a>) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=17>REWRITE_TAC</a>[<a s=72>ADD_CLAUSES</a>]] <a s=13>THEN</a>
+    <a s=50>ASM_MESON_TAC</a>[<a s=123>SIMPLE_GRAPH_EDGE</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>s</v>:A. <v>s</v> <a s=6>IN</a> S <a s=8>==&gt;</a> <a s=31>graph_distance</a> E ((q:num-&gt;A) 1) <v>s</v> <m c=2>&lt;</m> r`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=66>X_GEN_TAC</a> <t>`s:A`</t> <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`q:num-&gt;A`</t>;
+                   <t>`<a s=31>graph_distance</a> E (c:A) c'`</t>; <t>`s:A`</t>]
+      <a s=100>GRAPH_TREE_PATH_SECOND_CLOSER</a>) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a>
+     [<a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a> [<a s=111>ASM</a> <a s=112>SET_TAC</a>[]; <a s=78>ASM_ARITH_TAC</a>];
+      <a s=23>ASM_REWRITE_TAC</a>[]] <a s=13>THEN</a>
+    <a s=90>MAP_EVERY</a> (<k>fun</k> t -&gt; <a s=73>FIRST_X_ASSUM</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`s:A`</t> <a s=38>o</a> <a s=74>check</a> (<k>fun</k> th -&gt;
+        <a s=76>concl</a> <a href="#L207">th</a> = <a href="#L207">t</a>)))
+     [<t>`<a s=3>!</a><v>s</v>:A. <v>s</v> <a s=6>IN</a> S <a s=8>==&gt;</a> <a s=31>graph_distance</a> E c <v>s</v> <m c=0>&lt;=</m> r`</t>;
+      <t>`<a s=3>!</a><v>s</v>:A. <v>s</v> <a s=6>IN</a> S <a s=8>==&gt;</a> <a s=31>graph_distance</a> E c' <v>s</v> <m c=0>&lt;=</m> r`</t>] <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=124>GRAPH_DISTANCE_SYM</a>] <a s=13>THEN</a> <a s=91>ARITH_TAC</a>;
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`1 <m c=0>&lt;=</m> r`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=73>FIRST_X_ASSUM</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`s0:A`</t>) <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=91>ARITH_TAC</a>;
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=82>USE_THEN</a> <g>"min"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`r <m c=4>-</m> 1`</t>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=17>REWRITE_TAC</a>[]] <a s=13>THEN</a>
+  <a s=26>EXISTS_TAC</a> <t>`(q:num-&gt;A) 1`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=66>X_GEN_TAC</a> <t>`s:A`</t> <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+  <a s=73>FIRST_X_ASSUM</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`s:A`</t>) <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=91>ARITH_TAC</a>);;
+
+<c>(* An isometry of a tree with a periodic vertex fixes a vertex or swaps the  *)</c>
+<c>(* two ends of an edge.                                                      *)</c>
+<k>let</k> <d s=125>GRAPH_TREE_ISOMETRY_FIXED_OR_SWAP</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>V</v> <v>E</v> (<v>f</v>:A-&gt;A) <v>x</v> <v>n</v>.
+        <a s=52>graph_tree</a> <v>V</v> <v>E</v> <a s=5>/\</a> (<a s=3>!</a><v>u</v>. <v>u</v> <a s=6>IN</a> <v>V</v> <a s=8>==&gt;</a> <v>f</v> <v>u</v> <a s=6>IN</a> <v>V</v>) <a s=5>/\</a>
+        (<a s=3>!</a><v>u</v> <v>v</v>. <v>u</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a> <v>v</v> <a s=6>IN</a> <v>V</v>
+               <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> (<v>f</v> <v>u</v>) (<v>f</v> <v>v</v>) = <a s=31>graph_distance</a> <v>E</v> <v>u</v> <v>v</v>) <a s=5>/\</a>
+        <v>x</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>n</v> <a s=5>/\</a> <a s=9>ITER</a> <v>n</v> <v>f</v> <v>x</v> = <v>x</v>
+        <a s=8>==&gt;</a> (<a s=107>?</a><v>v</v>. <v>v</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a> <v>f</v> <v>v</v> = <v>v</v>) <a s=101>\/</a>
+            (<a s=107>?</a><v>v</v> <v>w</v>. {<v>v</v>,<v>w</v>} <a s=6>IN</a> <v>E</v> <a s=5>/\</a> <v>f</v> <v>v</v> = <v>w</v> <a s=5>/\</a> <v>f</v> <v>w</v> = <v>v</v>)`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a> <a s=57>GEN_REWRITE_RULE</a> <a s=58>I</a> [<a s=59>graph_tree</a>]) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=3>!</a><v>i</v>. <a s=9>ITER</a> <v>i</v> (f:A-&gt;A) x <a s=6>IN</a> V`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=16>INDUCT_TAC</a> <a s=13>THEN</a> <a s=27>ASM_SIMP_TAC</a>[<a s=18>ITER</a>]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=105>FINITE</a>(<a s=115>IMAGE</a> (\<v>i</v>. <a s=9>ITER</a> <v>i</v> (f:A-&gt;A) x) {i | i <m c=2>&lt;</m> n}) <a s=5>/\</a>
+    <a s=99>~</a>(<a s=115>IMAGE</a> (\<v>i</v>. <a s=9>ITER</a> <v>i</v> (f:A-&gt;A) x) {i | i <m c=2>&lt;</m> n} = {}) <a s=5>/\</a>
+    <a s=115>IMAGE</a> (\<v>i</v>. <a s=9>ITER</a> <v>i</v> (f:A-&gt;A) x) {i | i <m c=2>&lt;</m> n} <a s=106>SUBSET</a> V <a s=5>/\</a>
+    <a s=3>!</a><v>s</v>. <v>s</v> <a s=6>IN</a> <a s=115>IMAGE</a> (\<v>i</v>. <a s=9>ITER</a> <v>i</v> (f:A-&gt;A) x) {i | i <m c=2>&lt;</m> n}
+        <a s=8>==&gt;</a> <a s=107>?</a><v>s'</v>. <v>s'</v> <a s=6>IN</a> <a s=115>IMAGE</a> (\<v>i</v>. <a s=9>ITER</a> <v>i</v> (f:A-&gt;A) x) {i | i <m c=2>&lt;</m> n} <a s=5>/\</a>
+                 f <v>s'</v> = <v>s</v>`</t>
+  <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=27>ASM_SIMP_TAC</a>[<a s=117>FINITE_IMAGE</a>; <a s=126>FINITE_NUMSEG_LT</a>; <a s=127>IMAGE_EQ_EMPTY</a>] <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=128>SUBSET</a>; <a s=118>FORALL_IN_IMAGE</a>; <a s=129>EXISTS_IN_IMAGE</a>; <a s=130>IN_ELIM_THM</a>] <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+     [<a s=17>REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=109>MEMBER_NOT_EMPTY</a>; <a s=130>IN_ELIM_THM</a>] <a s=13>THEN</a>
+      <a s=26>EXISTS_TAC</a> <t>`0`</t> <a s=13>THEN</a> <a s=78>ASM_ARITH_TAC</a>;
+      <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=66>X_GEN_TAC</a> <t>`i:num`</t> <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+    <a s=92>ASM_CASES_TAC</a> <t>`i = 0`</t> <a s=20>THENL</a>
+     [<a s=26>EXISTS_TAC</a> <t>`n <m c=4>-</m> 1`</t> <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+      <a s=23>ASM_REWRITE_TAC</a>[<a s=18>ITER</a>] <a s=13>THEN</a>
+      <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`f:A-&gt;A`</t>; <t>`n <m c=4>-</m> 1`</t>] (<a s=131>CONJUNCT2</a> <a s=18>ITER</a>)) <a s=13>THEN</a>
+      <a s=61>SUBGOAL_THEN</a> <t>`<a s=132>SUC</a>(n <m c=4>-</m> 1) = n`</t> <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+       [<a s=78>ASM_ARITH_TAC</a>; <a s=23>ASM_REWRITE_TAC</a>[]] <a s=13>THEN</a>
+      <a s=134>MESON_TAC</a>[];
+      <a s=26>EXISTS_TAC</a> <t>`i <m c=4>-</m> 1`</t> <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+      <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`f:A-&gt;A`</t>; <t>`i <m c=4>-</m> 1`</t>] (<a s=131>CONJUNCT2</a> <a s=18>ITER</a>)) <a s=13>THEN</a>
+      <a s=61>SUBGOAL_THEN</a> <t>`<a s=132>SUC</a>(i <m c=4>-</m> 1) = i`</t> <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+       [<a s=78>ASM_ARITH_TAC</a>; <a s=134>MESON_TAC</a>[]]];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=135>ABBREV_TAC</a> <t>`S = <a s=115>IMAGE</a> (\<v>i</v>. <a s=9>ITER</a> <v>i</v> (f:A-&gt;A) x) {i | i <m c=2>&lt;</m> n}`</t> <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`S:A-&gt;bool`</t>]
+    <a s=104>GRAPH_TREE_CENTRE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=36>X_CHOOSE_THEN</a> <t>`r:num`</t> (<a s=119>CONJUNCTS_THEN2</a>
+    (<a s=36>X_CHOOSE_THEN</a> <t>`c:A`</t> <a s=37>STRIP_ASSUME_TAC</a>) (<a s=65>LABEL_TAC</a> <g>"near"</g>))) <a s=13>THEN</a>
+  <c>(* f maps centres to centres *)</c>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>v</v>:A. <v>v</v> <a s=6>IN</a> V <a s=5>/\</a> (<a s=3>!</a><v>s</v>. <v>s</v> <a s=6>IN</a> S <a s=8>==&gt;</a> <a s=31>graph_distance</a> E <v>v</v> <v>s</v> <m c=0>&lt;=</m> r)
+          <a s=8>==&gt;</a> f <v>v</v> <a s=6>IN</a> V <a s=5>/\</a> (<a s=3>!</a><v>s</v>. <v>s</v> <a s=6>IN</a> S <a s=8>==&gt;</a> <a s=31>graph_distance</a> E (f <v>v</v>) <v>s</v> <m c=0>&lt;=</m> r)`</t>
+  (<a s=65>LABEL_TAC</a> <g>"cen"</g>) <a s=20>THENL</a>
+   [<a s=66>X_GEN_TAC</a> <t>`v:A`</t> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a> <a s=27>ASM_SIMP_TAC</a>[] <a s=13>THEN</a>
+    <a s=66>X_GEN_TAC</a> <t>`s:A`</t> <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+    <a s=73>FIRST_X_ASSUM</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`s:A`</t> <a s=38>o</a> <a s=74>check</a> (<k>fun</k> th -&gt;
+      <a s=136>can</a> (<a s=137>term_match</a> [] <t>`<a s=3>!</a><v>s</v>:A. <v>s</v> <a s=6>IN</a> S <a s=8>==&gt;</a> <a s=107>?</a><v>s'</v>. <v>s'</v> <a s=6>IN</a> S <a s=5>/\</a> f <v>s'</v> = <v>s</v>`</t>)
+          (<a s=76>concl</a> <a href="#L278">th</a>))) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=36>X_CHOOSE_THEN</a> <t>`s':A`</t> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a>
+      (<a s=133>SUBST1_TAC</a> <a s=38>o</a> <a s=138>SYM</a>))) <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`(s':A) <a s=6>IN</a> V`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a> [<a s=111>ASM</a> <a s=112>SET_TAC</a>[]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <c>(* centres at distance &lt;= 1 and distinct are adjacent *)</c>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>u</v> <v>v</v>:A. <v>u</v> <a s=6>IN</a> V <a s=5>/\</a> (<a s=3>!</a><v>s</v>. <v>s</v> <a s=6>IN</a> S <a s=8>==&gt;</a> <a s=31>graph_distance</a> E <v>u</v> <v>s</v> <m c=0>&lt;=</m> r) <a s=5>/\</a>
+            <v>v</v> <a s=6>IN</a> V <a s=5>/\</a> (<a s=3>!</a><v>s</v>. <v>s</v> <a s=6>IN</a> S <a s=8>==&gt;</a> <a s=31>graph_distance</a> E <v>v</v> <v>s</v> <m c=0>&lt;=</m> r) <a s=5>/\</a>
+            <a s=99>~</a>(<v>u</v> = <v>v</v>)
+            <a s=8>==&gt;</a> {<v>u</v>,<v>v</v>} <a s=6>IN</a> E <a s=5>/\</a> <a s=31>graph_distance</a> E <v>u</v> <v>v</v> = 1`</t>
+  (<a s=65>LABEL_TAC</a> <g>"adj"</g>) <a s=20>THENL</a>
+   [<a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`<a s=31>graph_distance</a> E (u:A) v = 1`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+     [<a s=139>REMOVE_THEN</a> <g>"near"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=140>SPECL</a> [<t>`u:A`</t>; <t>`v:A`</t>]) <a s=13>THEN</a>
+      <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+      <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`u:A`</t>; <t>`v:A`</t>]
+        <a s=141>GRAPH_DISTANCE_EQ_0</a>) <a s=13>THEN</a>
+      <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=21>ASM_SMT_TAC</a>[<a s=122>connected_graph</a>]; <a s=23>ASM_REWRITE_TAC</a>[]] <a s=13>THEN</a>
+      <a s=91>ARITH_TAC</a>;
+      <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=24>MATCH_MP_TAC</a> <a s=142>GRAPH_DISTANCE_EQ_1</a> <a s=13>THEN</a>
+      <a s=21>ASM_SMT_TAC</a>[<a s=122>connected_graph</a>]];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=82>USE_THEN</a> <g>"cen"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`c:A`</t>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=23>ASM_REWRITE_TAC</a>[]; <a s=14>STRIP_TAC</a>] <a s=13>THEN</a>
+  <a s=82>USE_THEN</a> <g>"cen"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`(f:A-&gt;A) c`</t>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=23>ASM_REWRITE_TAC</a>[]; <a s=14>STRIP_TAC</a>] <a s=13>THEN</a>
+  <a s=92>ASM_CASES_TAC</a> <t>`(f:A-&gt;A) c = c`</t> <a s=20>THENL</a>
+   [<a s=143>DISJ1_TAC</a> <a s=13>THEN</a> <a s=26>EXISTS_TAC</a> <t>`c:A`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=92>ASM_CASES_TAC</a> <t>`(f:A-&gt;A)(f c) = f c`</t> <a s=20>THENL</a>
+   [<a s=143>DISJ1_TAC</a> <a s=13>THEN</a> <a s=26>EXISTS_TAC</a> <t>`(f:A-&gt;A) c`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=92>ASM_CASES_TAC</a> <t>`(f:A-&gt;A)(f c) = c`</t> <a s=20>THENL</a>
+   [<a s=144>DISJ2_TAC</a> <a s=13>THEN</a> <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`c:A`</t>; <t>`(f:A-&gt;A) c`</t>] <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=82>USE_THEN</a> <g>"adj"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=140>SPECL</a>
+     [<t>`c:A`</t>; <t>`(f:A-&gt;A) c`</t>]) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=50>ASM_MESON_TAC</a>[]; <a s=145>SIMP_TAC</a>[]];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <c>(* otherwise c, f c, f(f c) would form a triangle *)</c>
+  <a s=24>MATCH_MP_TAC</a>(<m c=3>TAUT</m> <t>`<a s=88>F</a> <a s=8>==&gt;</a> p`</t>) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=99>~</a>(c:A = f c) <a s=5>/\</a> <a s=99>~</a>(c = f(f c)) <a s=5>/\</a> <a s=99>~</a>((f:A-&gt;A) c = f(f c))`</t>
+  <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a> [<a s=21>ASM_SMT_TAC</a>[]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=82>USE_THEN</a> <g>"adj"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=140>SPECL</a> [<t>`c:A`</t>; <t>`(f:A-&gt;A) c`</t>]) <a s=13>THEN</a>
+  <a s=82>USE_THEN</a> <g>"adj"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=140>SPECL</a> [<t>`c:A`</t>; <t>`(f:A-&gt;A)(f c)`</t>]) <a s=13>THEN</a>
+  <a s=82>USE_THEN</a> <g>"adj"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=140>SPECL</a> [<t>`(f:A-&gt;A) c`</t>; <t>`(f:A-&gt;A)(f c)`</t>]) <a s=13>THEN</a>
+  <a s=11>REPEAT</a>(<a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=23>ASM_REWRITE_TAC</a>[]; <a s=14>STRIP_TAC</a>]) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`c:A`</t>; <t>`(f:A-&gt;A) c`</t>;
+                 <t>`(f:A-&gt;A)(f c)`</t>] <a s=84>GRAPH_TREE_DISTANCE_EDGE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=91>ARITH_TAC</a>);;
+
+<c>(* For x on the x0 side of the edge {x0,x1} and y on the x1 side, the path   *)</c>
+<c>(* through the edge is a geodesic.                                           *)</c>
+<k>let</k> <d s=146>GRAPH_TREE_CROSS_DISTANCE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>V</v> <v>E</v> <v>x0</v> <v>x1</v> <v>x</v> <v>y</v>:A.
+        <a s=52>graph_tree</a> <v>V</v> <v>E</v> <a s=5>/\</a> {<v>x0</v>,<v>x1</v>} <a s=6>IN</a> <v>E</v> <a s=5>/\</a> <v>x</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a> <v>y</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a>
+        <a s=31>graph_distance</a> <v>E</v> <v>x</v> <v>x1</v> = <a s=31>graph_distance</a> <v>E</v> <v>x</v> <v>x0</v> <m c=1>+</m> 1 <a s=5>/\</a>
+        <a s=31>graph_distance</a> <v>E</v> <v>x0</v> <v>y</v> = <a s=31>graph_distance</a> <v>E</v> <v>x1</v> <v>y</v> <m c=1>+</m> 1
+        <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> <v>x</v> <v>y</v> =
+            <a s=31>graph_distance</a> <v>E</v> <v>x</v> <v>x0</v> <m c=1>+</m> 1 <m c=1>+</m> <a s=31>graph_distance</a> <v>E</v> <v>x1</v> <v>y</v>`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a> <a s=57>GEN_REWRITE_RULE</a> <a s=58>I</a> [<a s=59>graph_tree</a>]) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`x0:A`</t>; <t>`x1:A`</t>]
+    <a s=123>SIMPLE_GRAPH_EDGE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`{x1:A,x0} <a s=6>IN</a> E`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=70>ONCE_REWRITE_TAC</a>[<a s=71>SET_RULE</a> <t>`{a:A,b} = {b,a}`</t>] <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=92>ASM_CASES_TAC</a> <t>`<a s=31>graph_distance</a> E (x1:A) y = 0`</t> <a s=20>THENL</a>
+   [<a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`x1:A`</t>; <t>`y:A`</t>] <a s=141>GRAPH_DISTANCE_EQ_0</a>) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=50>ASM_MESON_TAC</a>[<a s=122>connected_graph</a>]; <a s=23>ASM_REWRITE_TAC</a>[]] <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=147>SUBST_ALL_TAC</a> <a s=38>o</a> <a s=138>SYM</a>) <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[<a s=72>ADD_CLAUSES</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`x1:A`</t>; <t>`y:A`</t>] <a s=121>GRAPH_DISTANCE_PATH</a>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=50>ASM_MESON_TAC</a>[<a s=122>connected_graph</a>]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=135>ABBREV_TAC</a> <t>`b = <a s=31>graph_distance</a> E (x1:A) y`</t> <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=36>X_CHOOSE_THEN</a> <t>`q:num-&gt;A`</t> <a s=37>STRIP_ASSUME_TAC</a>) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`{x1:A,q 1} <a s=6>IN</a> E`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=47>UNDISCH_TAC</a> <t>`<a s=53>simple_graph_path</a> E (q:num-&gt;A) b`</t> <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=60>simple_graph_path</a>; <a s=49>graph_walk</a>] <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`0`</t> <a s=38>o</a> <a s=102>CONJUNCT1</a>) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=78>ASM_ARITH_TAC</a>; <a s=23>ASM_REWRITE_TAC</a>[<a s=72>ADD_CLAUSES</a>]];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <c>(* the first step of the geodesic from x1 to y is not x0 *)</c>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=99>~</a>((q:num-&gt;A) 1 = x0)`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`\<v>i</v>. (q:num-&gt;A)(1 <m c=1>+</m> <v>i</v>)`</t>; <t>`b <m c=4>-</m> 1`</t>]
+      <a s=44>GRAPH_DISTANCE_LE</a>) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a>
+     [<a s=24>MATCH_MP_TAC</a> <a s=148>GRAPH_WALK_SHIFT</a> <a s=13>THEN</a>
+      <a s=61>SUBGOAL_THEN</a> <t>`1 <m c=1>+</m> (b <m c=4>-</m> 1) = b`</t> <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+       [<a s=78>ASM_ARITH_TAC</a>; <a s=50>ASM_MESON_TAC</a>[<a s=149>SIMPLE_GRAPH_PATH_IMP_WALK</a>]];
+      <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=72>ADD_CLAUSES</a>] <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`1 <m c=1>+</m> (b <m c=4>-</m> 1) = b`</t> <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+     [<a s=78>ASM_ARITH_TAC</a>; <a s=23>ASM_REWRITE_TAC</a>[]] <a s=13>THEN</a>
+    <a s=78>ASM_ARITH_TAC</a>;
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <c>(* so it moves away from x *)</c>
+  <a s=61>SUBGOAL_THEN</a> <t>`<a s=31>graph_distance</a> E x ((q:num-&gt;A) 1) = <a s=31>graph_distance</a> E x x1 <m c=1>+</m> 1`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`x:A`</t>; <t>`x1:A`</t>;
+                   <t>`(q:num-&gt;A) 1`</t>] <a s=84>GRAPH_TREE_DISTANCE_EDGE</a>) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a>(<m c=3>TAUT</m> <t>`<a s=88>F</a> <a s=8>==&gt;</a> p`</t>) <a s=13>THEN</a>
+    <a s=47>UNDISCH_TAC</a> <t>`<a s=99>~</a>((q:num-&gt;A) 1 = x0)`</t> <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=150>CONV_TAC</a> <a s=151>SYM_CONV</a> <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a> <a s=89>GRAPH_TREE_CLOSER_NEIGHBOUR_UNIQUE</a> <a s=13>THEN</a>
+    <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`x:A`</t>; <t>`x1:A`</t>] <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=78>ASM_ARITH_TAC</a>;
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`q:num-&gt;A`</t>; <t>`b:num`</t>;
+                 <t>`x:A`</t>] <a s=51>GRAPH_TREE_PATH_AWAY</a>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=78>ASM_ARITH_TAC</a>; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`b:num`</t>) <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[<a s=103>LE_REFL</a>] <a s=13>THEN</a>
+  <a s=91>ARITH_TAC</a>);;
+
+<c>(* An isometry of a tree swapping the ends of an edge moves each vertex x by *)</c>
+<c>(* 2 m + 1, m the distance from x to the nearer end.                         *)</c>
+<k>let</k> <d s=152>GRAPH_TREE_SWAP_DISPLACEMENT</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>V</v> <v>E</v> (<v>f</v>:A-&gt;A) <v>x0</v> <v>x1</v> <v>x</v>.
+        <a s=52>graph_tree</a> <v>V</v> <v>E</v> <a s=5>/\</a> (<a s=3>!</a><v>u</v>. <v>u</v> <a s=6>IN</a> <v>V</v> <a s=8>==&gt;</a> <v>f</v> <v>u</v> <a s=6>IN</a> <v>V</v>) <a s=5>/\</a>
+        (<a s=3>!</a><v>u</v> <v>v</v>. <v>u</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a> <v>v</v> <a s=6>IN</a> <v>V</v>
+               <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> (<v>f</v> <v>u</v>) (<v>f</v> <v>v</v>) = <a s=31>graph_distance</a> <v>E</v> <v>u</v> <v>v</v>) <a s=5>/\</a>
+        {<v>x0</v>,<v>x1</v>} <a s=6>IN</a> <v>E</v> <a s=5>/\</a> <v>f</v> <v>x0</v> = <v>x1</v> <a s=5>/\</a> <v>f</v> <v>x1</v> = <v>x0</v> <a s=5>/\</a> <v>x</v> <a s=6>IN</a> <v>V</v>
+        <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> <v>x</v> (<v>f</v> <v>x</v>) =
+            2 <m c=5>*</m> <a s=156>MIN</a> (<a s=31>graph_distance</a> <v>E</v> <v>x0</v> <v>x</v>) (<a s=31>graph_distance</a> <v>E</v> <v>x1</v> <v>x</v>) <m c=1>+</m> 1`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a> <a s=57>GEN_REWRITE_RULE</a> <a s=58>I</a> [<a s=59>graph_tree</a>]) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`x0:A`</t>; <t>`x1:A`</t>]
+    <a s=123>SIMPLE_GRAPH_EDGE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`{x1:A,x0} <a s=6>IN</a> E`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=70>ONCE_REWRITE_TAC</a>[<a s=71>SET_RULE</a> <t>`{a:A,b} = {b,a}`</t>] <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=31>graph_distance</a> E ((f:A-&gt;A) x) x1 = <a s=31>graph_distance</a> E x0 x <a s=5>/\</a>
+    <a s=31>graph_distance</a> E (f x) x0 = <a s=31>graph_distance</a> E x1 x`</t>
+  <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+     [<a s=35>FIRST_ASSUM</a>(<k>fun</k> th -&gt; <a s=157>GEN_REWRITE_TAC</a> (<a s=158>LAND_CONV</a> <a s=38>o</a> <a s=159>RAND_CONV</a>)
+        [<a s=138>SYM</a>(<a s=74>check</a> (<k>fun</k> th -&gt; <a s=76>concl</a> <a href="#L423">th</a> = <t>`(f:A-&gt;A) x0 = x1`</t>) <a href="#L422">th</a>)]);
+      <a s=35>FIRST_ASSUM</a>(<k>fun</k> th -&gt; <a s=157>GEN_REWRITE_TAC</a> (<a s=158>LAND_CONV</a> <a s=38>o</a> <a s=159>RAND_CONV</a>)
+        [<a s=138>SYM</a>(<a s=74>check</a> (<k>fun</k> th -&gt; <a s=76>concl</a> <a href="#L425">th</a> = <t>`(f:A-&gt;A) x1 = x0`</t>) <a href="#L424">th</a>)])] <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[] <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=124>GRAPH_DISTANCE_SYM</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`x:A`</t>; <t>`x0:A`</t>; <t>`x1:A`</t>]
+    <a s=84>GRAPH_TREE_DISTANCE_EDGE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=20>THENL</a>
+   [<a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`x0:A`</t>; <t>`x1:A`</t>;
+                   <t>`x:A`</t>; <t>`(f:A-&gt;A) x`</t>] <a s=146>GRAPH_TREE_CROSS_DISTANCE</a>);
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`x1:A`</t>; <t>`x0:A`</t>;
+                   <t>`x:A`</t>; <t>`(f:A-&gt;A) x`</t>] <a s=146>GRAPH_TREE_CROSS_DISTANCE</a>)] <a s=13>THEN</a>
+  <a s=27>ASM_SIMP_TAC</a>[] <a s=13>THEN</a>
+  <a s=160>RULE_ASSUM_TAC</a>(<a s=161>REWRITE_RULE</a>[<a s=124>GRAPH_DISTANCE_SYM</a>]) <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=124>GRAPH_DISTANCE_SYM</a>] <a s=13>THEN</a> <a s=78>ASM_ARITH_TAC</a>);;
+
+<c>(* In a tree whose vertices have k + 1 neighbours, such an isometry moves    *)</c>
+<c>(* exactly 2 k^r vertices by 2 r + 1.                                        *)</c>
+<k>let</k> <d s=162>GRAPH_TREE_SWAP_SPHERE_HAS_SIZE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>V</v> <v>E</v> (<v>f</v>:A-&gt;A) <v>x0</v> <v>x1</v> <v>k</v> <v>r</v>.
+        <a s=52>graph_tree</a> <v>V</v> <v>E</v> <a s=5>/\</a> (<a s=3>!</a><v>u</v>. <v>u</v> <a s=6>IN</a> <v>V</v> <a s=8>==&gt;</a> <v>f</v> <v>u</v> <a s=6>IN</a> <v>V</v>) <a s=5>/\</a>
+        (<a s=3>!</a><v>u</v> <v>v</v>. <v>u</v> <a s=6>IN</a> <v>V</v> <a s=5>/\</a> <v>v</v> <a s=6>IN</a> <v>V</v>
+               <a s=8>==&gt;</a> <a s=31>graph_distance</a> <v>E</v> (<v>f</v> <v>u</v>) (<v>f</v> <v>v</v>) = <a s=31>graph_distance</a> <v>E</v> <v>u</v> <v>v</v>) <a s=5>/\</a>
+        {<v>x0</v>,<v>x1</v>} <a s=6>IN</a> <v>E</v> <a s=5>/\</a> <v>f</v> <v>x0</v> = <v>x1</v> <a s=5>/\</a> <v>f</v> <v>x1</v> = <v>x0</v> <a s=5>/\</a>
+        (<a s=3>!</a><v>x</v>. <v>x</v> <a s=6>IN</a> <v>V</v> <a s=8>==&gt;</a> <a s=163>graph_neighbors</a> <v>E</v> <v>x</v> <a s=164>HAS_SIZE</a> (<v>k</v> <m c=1>+</m> 1))
+        <a s=8>==&gt;</a> {x | x <a s=6>IN</a> <v>V</v> <a s=5>/\</a> <a s=31>graph_distance</a> <v>E</v> x (<v>f</v> x) = 2 <m c=5>*</m> <v>r</v> <m c=1>+</m> 1} <a s=164>HAS_SIZE</a>
+            (2 <m c=5>*</m> <v>k</v> <a s=165>EXP</a> <v>r</v>)`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a> <t>`{x1:A,x0} <a s=6>IN</a> E`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=70>ONCE_REWRITE_TAC</a>[<a s=71>SET_RULE</a> <t>`{a:A,b} = {b,a}`</t>] <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`{x | x <a s=6>IN</a> V <a s=5>/\</a> <a s=31>graph_distance</a> E x ((f:A-&gt;A) x) = 2 <m c=5>*</m> r <m c=1>+</m> 1} =
+    {x | x <a s=6>IN</a> V <a s=5>/\</a> <a s=31>graph_distance</a> E x0 x = r <a s=5>/\</a>
+         <a s=31>graph_distance</a> E x1 x = r <m c=1>+</m> 1} <a s=166>UNION</a>
+    {x | x <a s=6>IN</a> V <a s=5>/\</a> <a s=31>graph_distance</a> E x1 x = r <a s=5>/\</a>
+         <a s=31>graph_distance</a> E x0 x = r <m c=1>+</m> 1}`</t>
+  <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+   [<a s=17>REWRITE_TAC</a>[<a s=167>EXTENSION</a>; <a s=130>IN_ELIM_THM</a>; <a s=168>IN_UNION</a>] <a s=13>THEN</a>
+    <a s=66>X_GEN_TAC</a> <t>`x:A`</t> <a s=13>THEN</a> <a s=92>ASM_CASES_TAC</a> <t>`(x:A) <a s=6>IN</a> V`</t> <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`f:A-&gt;A`</t>; <t>`x0:A`</t>;
+                   <t>`x1:A`</t>; <t>`x:A`</t>] <a s=152>GRAPH_TREE_SWAP_DISPLACEMENT</a>) <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`V:A-&gt;bool`</t>; <t>`E:(A-&gt;bool)-&gt;bool`</t>; <t>`x:A`</t>; <t>`x0:A`</t>; <t>`x1:A`</t>]
+      <a s=84>GRAPH_TREE_DISTANCE_EDGE</a>) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=124>GRAPH_DISTANCE_SYM</a>] <a s=13>THEN</a> <a s=91>ARITH_TAC</a>;
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=81>ARITH_RULE</a> <t>`2 <m c=5>*</m> n = n <m c=1>+</m> n`</t>] <a s=13>THEN</a>
+  <a s=24>MATCH_MP_TAC</a> <a s=169>HAS_SIZE_UNION</a> <a s=13>THEN</a> <a s=11>REPEAT</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+   [<a s=24>MATCH_MP_TAC</a> <a s=170>GRAPH_TREE_BRANCH_HAS_SIZE</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=24>MATCH_MP_TAC</a> <a s=170>GRAPH_TREE_BRANCH_HAS_SIZE</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=17>REWRITE_TAC</a>[<a s=171>DISJOINT</a>; <a s=167>EXTENSION</a>; <a s=172>IN_INTER</a>; <a s=130>IN_ELIM_THM</a>;
+                <a s=173>NOT_IN_EMPTY</a>] <a s=13>THEN</a>
+    <a s=12>GEN_TAC</a> <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a>(<m c=3>TAUT</m> <t>`<a s=99>~</a>(q <a s=5>/\</a> t) <a s=8>==&gt;</a> <a s=99>~</a>((p <a s=5>/\</a> q <a s=5>/\</a> r) <a s=5>/\</a> (p <a s=5>/\</a> s <a s=5>/\</a> t))`</t>) <a s=13>THEN</a>
+    <a s=91>ARITH_TAC</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The Galois and twisted actions are isometries of the tree.                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The Galois action of an integral automorphism preserves edges.            *)</c>
+<k>let</k> <d s=174>LATTICE_VERTEX_GAL_ACTION_EDGE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>f</v> <v>g</v> <v>x</v> <v>y</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f</v>,<v>g</v>) <a s=5>/\</a>
+        {<v>x</v>,<v>y</v>} <a s=6>IN</a> <a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>
+        <a s=8>==&gt;</a> {<a s=179>lattice_vertex_gal_action</a> <v>f</v> <v>x</v>, <a s=179>lattice_vertex_gal_action</a> <v>f</v> <v>y</v>} <a s=6>IN</a>
+            <a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a> <a s=57>GEN_REWRITE_RULE</a> <a s=58>I</a> [<a s=181>lattice_integral_aut</a>]) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=182>ring_homomorphism</a>(K,K) (f:A-&gt;A) <a s=5>/\</a>
+    <a s=3>!</a><v>a</v> <v>b</v>. <v>a</v> <a s=6>IN</a> <a s=183>ring_carrier</a> K <a s=5>/\</a> <v>b</v> <a s=6>IN</a> <a s=183>ring_carrier</a> K <a s=5>/\</a> f <v>a</v> = f <v>b</v> <a s=8>==&gt;</a> <v>a</v> = <v>b</v>`</t>
+  (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=65>LABEL_TAC</a> <g>"inj"</g>)) <a s=20>THENL</a>
+   [<a s=47>UNDISCH_TAC</a> <t>`<a s=184>ring_automorphism</a> K (f:A-&gt;A)`</t> <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=185>ring_automorphism</a>; <a s=186>RING_ISOMORPHISM</a>] <a s=13>THEN</a> <a s=134>MESON_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>v</v> <v>w</v>:A^2. <v>v</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=187>ring_vector_group</a> K) <a s=5>/\</a>
+              <v>w</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=187>ring_vector_group</a> K) <a s=5>/\</a>
+              (<a s=188>lambda</a> <v>i</v>. (f:A-&gt;A)(<v>v</v><a s=189>$</a><v>i</v>)):A^2 = (<a s=188>lambda</a> <v>i</v>. f(<v>w</v><a s=189>$</a><v>i</v>))
+              <a s=8>==&gt;</a> <v>v</v> = <v>w</v>`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=17>REWRITE_TAC</a>[<a s=190>RING_VECTOR_GROUP</a>; <a s=130>IN_ELIM_THM</a>; <a s=191>ring_vector</a>] <a s=13>THEN</a>
+    <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+    <a s=73>FIRST_X_ASSUM</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=74>check</a> (<a s=192>is_eq</a> <a s=38>o</a> <a s=76>concl</a>)) <a s=13>THEN</a>
+    <a s=145>SIMP_TAC</a>[<a s=193>CART_EQ</a>; <a s=194>LAMBDA_BETA</a>] <a s=13>THEN</a>
+    <a s=67>DISCH_TAC</a> <a s=13>THEN</a> <a s=66>X_GEN_TAC</a> <t>`i:num`</t> <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"inj"</g> <a s=24>MATCH_MP_TAC</a> <a s=13>THEN</a> <a s=27>ASM_SIMP_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>L</v> <v>L'</v>. <a s=195>full_lattice</a> (R,K) h <v>L</v> <a s=5>/\</a> <a s=195>full_lattice</a> (R,K) h <v>L'</v> <a s=5>/\</a>
+           <a s=196>adjacent_lattice</a> (R,K) h <v>L</v> <v>L'</v>
+           <a s=8>==&gt;</a> {<a s=179>lattice_vertex_gal_action</a> (f:A-&gt;A) (<a s=197>lattice_vertex</a> (R,K) h <v>L</v>),
+                <a s=179>lattice_vertex_gal_action</a> f (<a s=197>lattice_vertex</a> (R,K) h <v>L'</v>)} <a s=6>IN</a>
+               <a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>
+  (<a s=65>LABEL_TAC</a> <g>"main"</g>) <a s=20>THENL</a>
+   [<a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+    <a s=90>MAP_EVERY</a> (<k>fun</k> t -&gt;
+      <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`f:A-&gt;A`</t>; <t>`g:B-&gt;B`</t>; <a href="#L525">t</a>]
+        <a s=198>LATTICE_VERTEX_GAL_ACTION_VERTEX</a>))
+     [<t>`L:A^2-&gt;bool`</t>; <t>`L':A^2-&gt;bool`</t>] <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=11>REPEAT</a>(<a s=46>DISCH_THEN</a> <a s=133>SUBST1_TAC</a>) <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a> <a s=199>BRUHAT_TITS_ADJACENT_LATTICE_EDGE</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=11>REPEAT</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+     [<a s=24>MATCH_MP_TAC</a> <a s=200>FULL_LATTICE_GAL</a> <a s=13>THEN</a> <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a>
+      <a s=23>ASM_REWRITE_TAC</a>[];
+      <a s=24>MATCH_MP_TAC</a> <a s=200>FULL_LATTICE_GAL</a> <a s=13>THEN</a> <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a>
+      <a s=23>ASM_REWRITE_TAC</a>[];
+      <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=47>UNDISCH_TAC</a> <t>`<a s=196>adjacent_lattice</a> (R,K) (h:B-&gt;A) L L'`</t> <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=201>adjacent_lattice</a>] <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=36>X_CHOOSE_THEN</a> <t>`w:B`</t> <a s=37>STRIP_ASSUME_TAC</a>) <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`(g:B-&gt;B) w`</t> <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a> <t>`(w:B) <a s=6>IN</a> <a s=183>ring_carrier</a> R`</t> <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+     [<a s=21>ASM_SMT_TAC</a>[<a s=202>RING_IRREDUCIBLE_IN_CARRIER</a>]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+     [<a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`R:B ring`</t>; <t>`g:B-&gt;B`</t>; <t>`w:B`</t>]
+        <a s=203>RING_IRREDUCIBLE_ISOMORPHIC_IMAGE_EQ</a>) <a s=13>THEN</a>
+      <a s=23>ASM_REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=185>ring_automorphism</a>];
+      <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a>
+     <t>`L <a s=106>SUBSET</a> <a s=7>group_carrier</a>(<a s=187>ring_vector_group</a> K:(A^2)group) <a s=5>/\</a>
+      L' <a s=106>SUBSET</a> <a s=7>group_carrier</a>(<a s=187>ring_vector_group</a> K:(A^2)group)`</t>
+    <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a>
+     [<a s=21>ASM_SMT_TAC</a>[<a s=204>FULL_LATTICE_IMP_SUBSET</a>]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`K:A ring`</t>; <t>`f:A-&gt;A`</t>; <t>`(h:B-&gt;A) w`</t>; <t>`L:A^2-&gt;bool`</t>]
+      <a s=205>IMAGE_RING_VECTOR_MAP_SCALAR</a>) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a>
+     [<a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=21>ASM_SMT_TAC</a>[<a s=206>RING_HOMOMORPHISM_IN_CARRIER</a>];
+      <a s=27>ASM_SIMP_TAC</a>[] <a s=13>THEN</a> <a s=46>DISCH_THEN</a>(<a s=133>SUBST1_TAC</a> <a s=38>o</a> <a s=138>SYM</a>)] <a s=13>THEN</a>
+    <a s=80>CONJ_TAC</a> <a s=13>THEN</a> <a s=24>MATCH_MP_TAC</a>(<a s=71>SET_RULE</a>
+     <t>`<a s=3>!</a><v>u</v> <v>s</v> <v>t</v> (<v>f</v>:A^2-&gt;A^2).
+        (<a s=3>!</a><v>x</v> <v>y</v>. <v>x</v> <a s=6>IN</a> <v>u</v> <a s=5>/\</a> <v>y</v> <a s=6>IN</a> <v>u</v> <a s=5>/\</a> <v>f</v> <v>x</v> = <v>f</v> <v>y</v> <a s=8>==&gt;</a> <v>x</v> = <v>y</v>) <a s=5>/\</a>
+        <v>s</v> <a s=207>PSUBSET</a> <v>t</v> <a s=5>/\</a> <v>t</v> <a s=106>SUBSET</a> <v>u</v>
+        <a s=8>==&gt;</a> <a s=115>IMAGE</a> <v>f</v> <v>s</v> <a s=207>PSUBSET</a> <a s=115>IMAGE</a> <v>f</v> <v>t</v>`</t>) <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`<a s=7>group_carrier</a>(<a s=187>ring_vector_group</a> K:(A^2)group)`</t> <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=111>ASM</a> <a s=112>SET_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=73>FIRST_X_ASSUM</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=161>REWRITE_RULE</a>[<a s=208>bruhat_tits_edges</a>; <a s=209>IN_RELATION_GRAPH</a>] <a s=38>o</a>
+    <a s=74>check</a> (<k>fun</k> th -&gt; <a s=76>concl</a> <a href="#L567">th</a> =
+      <t>`{x:(A^2-&gt;bool)-&gt;bool,y} <a s=6>IN</a> <a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>)) <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a>
+   (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> <a s=210>DISJ_CASES_TAC</a>))) <a s=13>THEN</a>
+  <a s=73>FIRST_X_ASSUM</a>(<a s=36>X_CHOOSE_THEN</a> <t>`L:A^2-&gt;bool`</t> (<a s=36>X_CHOOSE_THEN</a> <t>`L':A^2-&gt;bool`</t>
+    <a s=37>STRIP_ASSUME_TAC</a>)) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=20>THENL</a>
+   [<a s=82>USE_THEN</a> <g>"main"</g> <a s=24>MATCH_MP_TAC</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=70>ONCE_REWRITE_TAC</a>[<a s=71>SET_RULE</a> <t>`{a:A,b} = {b,a}`</t>] <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"main"</g> <a s=24>MATCH_MP_TAC</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* The Galois action of an inverse automorphism undoes it on vertices.       *)</c>
+<k>let</k> <d s=211>LATTICE_VERTEX_GAL_ACTION_INVERSE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) (<v>h</v>:B-&gt;A) <v>f</v> <v>g</v> <v>f'</v> <v>g'</v> <v>x</v>.
+        <a s=182>ring_homomorphism</a>(<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f</v>,<v>g</v>) <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f'</v>,<v>g'</v>) <a s=5>/\</a>
+        (<a s=3>!</a><v>a</v>. <v>a</v> <a s=6>IN</a> <a s=183>ring_carrier</a> <v>K</v> <a s=8>==&gt;</a> <v>f'</v>(<v>f</v> <v>a</v>) = <v>a</v>) <a s=5>/\</a>
+        <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+        <a s=8>==&gt;</a> <a s=179>lattice_vertex_gal_action</a> <v>f'</v> (<a s=179>lattice_vertex_gal_action</a> <v>f</v> <v>x</v>) = <v>x</v>`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a>
+   (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> <a s=41>MP_TAC</a>)))) <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=213>IN_LATTICE_VERTICES</a>] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=36>X_CHOOSE_THEN</a> <t>`L:A^2-&gt;bool`</t>
+    (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> <a s=133>SUBST1_TAC</a>)) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=195>full_lattice</a> (R,K) (h:B-&gt;A)
+      (<a s=115>IMAGE</a> (\<v>v</v>:A^2. (<a s=188>lambda</a> <v>i</v>. (f:A-&gt;A)(<v>v</v><a s=189>$</a><v>i</v>)):A^2) L)`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=24>MATCH_MP_TAC</a> <a s=200>FULL_LATTICE_GAL</a> <a s=13>THEN</a> <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`f:A-&gt;A`</t>; <t>`g:B-&gt;B`</t>;
+                 <t>`L:A^2-&gt;bool`</t>] <a s=198>LATTICE_VERTEX_GAL_ACTION_VERTEX</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=46>DISCH_THEN</a> <a s=133>SUBST1_TAC</a> <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`f':A-&gt;A`</t>; <t>`g':B-&gt;B`</t>;
+                 <t>`<a s=115>IMAGE</a> (\<v>v</v>:A^2. (<a s=188>lambda</a> <v>i</v>. (f:A-&gt;A)(<v>v</v><a s=189>$</a><v>i</v>)):A^2) L`</t>]
+    <a s=198>LATTICE_VERTEX_GAL_ACTION_VERTEX</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=46>DISCH_THEN</a> <a s=133>SUBST1_TAC</a> <a s=13>THEN</a>
+  <a s=214>AP_TERM_TAC</a> <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=215>IMAGE_o</a>; <a s=216>o_DEF</a>] <a s=13>THEN</a>
+  <a s=24>MATCH_MP_TAC</a>(<a s=71>SET_RULE</a>
+   <t>`(<a s=3>!</a><v>x</v>:A^2. <v>x</v> <a s=6>IN</a> s <a s=8>==&gt;</a> f <v>x</v> = <v>x</v>) <a s=8>==&gt;</a> <a s=115>IMAGE</a> f s = s`</t>) <a s=13>THEN</a>
+  <a s=66>X_GEN_TAC</a> <t>`v:A^2`</t> <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>i</v>. 1 <m c=0>&lt;=</m> <v>i</v> <a s=5>/\</a> <v>i</v> <m c=0>&lt;=</m> <a s=217>dimindex</a>(:2) <a s=8>==&gt;</a> (v:A^2)<a s=189>$</a><v>i</v> <a s=6>IN</a> <a s=183>ring_carrier</a> K`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=35>FIRST_ASSUM</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=39>MATCH_MP</a> <a s=204>FULL_LATTICE_IMP_SUBSET</a> <a s=38>o</a> <a s=74>check</a> (<k>fun</k> th -&gt;
+      <a s=76>concl</a> <a href="#L614">th</a> = <t>`<a s=195>full_lattice</a> (R,K) (h:B-&gt;A) L`</t>)) <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=128>SUBSET</a>; <a s=190>RING_VECTOR_GROUP</a>; <a s=130>IN_ELIM_THM</a>; <a s=191>ring_vector</a>] <a s=13>THEN</a>
+    <a s=50>ASM_MESON_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=145>SIMP_TAC</a>[<a s=193>CART_EQ</a>; <a s=194>LAMBDA_BETA</a>] <a s=13>THEN</a> <a s=27>ASM_SIMP_TAC</a>[]);;
+
+<c>(* The Galois action is an isometry of the tree.                             *)</c>
+<k>let</k> <d s=218>LATTICE_VERTEX_GAL_ACTION_DISTANCE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>f</v> <v>g</v> <v>x</v> <v>y</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f</v>,<v>g</v>) <a s=5>/\</a>
+        <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <v>y</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+        <a s=8>==&gt;</a> <a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>)
+              (<a s=179>lattice_vertex_gal_action</a> <v>f</v> <v>x</v>)
+              (<a s=179>lattice_vertex_gal_action</a> <v>f</v> <v>y</v>) =
+            <a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>x</v> <v>y</v>`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`f:A-&gt;A`</t>; <t>`g:B-&gt;B`</t>]
+    <a s=219>LATTICE_INTEGRAL_AUT_INVERSE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=36>X_CHOOSE_THEN</a> <t>`f':A-&gt;A`</t> (<a s=36>X_CHOOSE_THEN</a> <t>`g':B-&gt;B`</t>
+    <a s=37>STRIP_ASSUME_TAC</a>)) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=179>lattice_vertex_gal_action</a> f x <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A) <a s=5>/\</a>
+    <a s=179>lattice_vertex_gal_action</a> f y <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) h`</t>
+  <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=80>CONJ_TAC</a> <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a> <a s=220>LATTICE_VERTEX_GAL_ACTION_IN_LATTICE_VERTICES</a> <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=221>LE_ANTISYM</a>] <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+   [<a s=24>MATCH_MP_TAC</a> <a s=29>GRAPH_EDGE_MAP_DISTANCE_LE</a> <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+     [<a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a> <a s=24>MATCH_MP_TAC</a> <a s=174>LATTICE_VERTEX_GAL_ACTION_EDGE</a> <a s=13>THEN</a>
+      <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+      <a s=24>MATCH_MP_TAC</a> <a s=222>BRUHAT_TITS_REACHABLE</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[]];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`<a s=179>lattice_vertex_gal_action</a> (f':A-&gt;A)`</t>;
+                 <t>`<a s=179>lattice_vertex_gal_action</a> (f:A-&gt;A) x`</t>;
+                 <t>`<a s=179>lattice_vertex_gal_action</a> (f:A-&gt;A) y`</t>]
+    <a s=29>GRAPH_EDGE_MAP_DISTANCE_LE</a>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a>
+   [<a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+     [<a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a> <a s=24>MATCH_MP_TAC</a> <a s=174>LATTICE_VERTEX_GAL_ACTION_EDGE</a> <a s=13>THEN</a>
+      <a s=26>EXISTS_TAC</a> <t>`g':B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+      <a s=24>MATCH_MP_TAC</a> <a s=222>BRUHAT_TITS_REACHABLE</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[]];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`f:A-&gt;A`</t>; <t>`g:B-&gt;B`</t>;
+                 <t>`f':A-&gt;A`</t>; <t>`g':B-&gt;B`</t>] <a s=211>LATTICE_VERTEX_GAL_ACTION_INVERSE</a>) <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=41>MP_TAC</a>(<a s=83>SPEC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a href="#L666">th</a>) <a s=13>THEN</a>
+                       <a s=41>MP_TAC</a>(<a s=83>SPEC</a> <t>`y:(A^2-&gt;bool)-&gt;bool`</t> <a href="#L666">th</a>)) <a s=13>THEN</a>
+  <a s=27>ASM_SIMP_TAC</a>[] <a s=13>THEN</a> <a s=11>REPEAT</a>(<a s=46>DISCH_THEN</a> <a s=133>SUBST1_TAC</a>) <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[]);;
+
+<c>(* The twisted action is an isometry of the tree.                            *)</c>
+<k>let</k> <d s=223>LATTICE_VERTEX_TWISTED_ACTION_DISTANCE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>f</v> <v>g</v> <v>d</v> <v>x</v> <v>y</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f</v>,<v>g</v>) <a s=5>/\</a>
+        <v>d</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> <v>K</v>) <a s=5>/\</a>
+        <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <v>y</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+        <a s=8>==&gt;</a> <a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>)
+              (<a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v> <v>x</v>)
+              (<a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v> <v>y</v>) =
+            <a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>x</v> <v>y</v>`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=226>lattice_vertex_twisted_action</a>] <a s=13>THEN</a>
+  <a s=227>TRANS_TAC</a> <a s=228>EQ_TRANS</a>
+   <t>`<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A))
+      (<a s=179>lattice_vertex_gal_action</a> f x) (<a s=179>lattice_vertex_gal_action</a> f y)`</t> <a s=13>THEN</a>
+  <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+   [<a s=24>MATCH_MP_TAC</a> <a s=229>GRAPH_ACTION_DISTANCE</a> <a s=13>THEN</a>
+    <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`<a s=224>general_linear_group</a> K:(A^2^2)group`</t>;
+                          <t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>] <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=230>GRAPH_ACTION_BRUHAT_TITS_EDGES</a>] <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a> <a s=220>LATTICE_VERTEX_GAL_ACTION_IN_LATTICE_VERTICES</a> <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=24>MATCH_MP_TAC</a> <a s=218>LATTICE_VERTEX_GAL_ACTION_DISTANCE</a> <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Fixed vertices or swapped edges.                                          *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=231>LATTICE_VERTEX_ACTION_FIXED_OR_SWAP</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>g</v> <v>m</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=232>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <v>g</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> <v>K</v>) <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>m</v> <a s=5>/\</a>
+        ((<a s=107>?</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+              <a s=9>ITER</a> <v>m</v> (<a s=233>lattice_vertex_action</a> <v>K</v> <v>g</v>) <v>x</v> = <v>x</v>) <a s=101>\/</a>
+         (<a s=107>?</a><v>x0</v> <v>x1</v>. <v>x0</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+                  <v>x1</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+                  <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) 1 <v>x0</v> <v>x1</v> <a s=5>/\</a>
+                  <a s=99>~</a>(<v>x0</v> = <v>x1</v>) <a s=5>/\</a>
+                  <a s=9>ITER</a> <v>m</v> (<a s=233>lattice_vertex_action</a> <v>K</v> <v>g</v>) <v>x0</v> = <v>x1</v> <a s=5>/\</a>
+                  <a s=9>ITER</a> <v>m</v> (<a s=233>lattice_vertex_action</a> <v>K</v> <v>g</v>) <v>x1</v> = <v>x0</v>))
+        <a s=8>==&gt;</a> <a s=99>~</a>(<a s=235>fixed_vertex_set</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>g</v> = {}) <a s=101>\/</a>
+            (<a s=107>?</a><v>x0</v> <v>x1</v>. <v>x0</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+                     <v>x1</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+                     <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) 1 <v>x0</v> <v>x1</v> <a s=5>/\</a>
+                     <a s=99>~</a>(<v>x0</v> = <v>x1</v>) <a s=5>/\</a>
+                     <a s=233>lattice_vertex_action</a> <v>K</v> <v>g</v> <v>x0</v> = <v>x1</v> <a s=5>/\</a>
+                     <a s=233>lattice_vertex_action</a> <v>K</v> <v>g</v> <v>x1</v> = <v>x0</v>)`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a>
+   (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a>
+    (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=65>LABEL_TAC</a> <g>"per"</g>)))))) <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>] <a s=236>BRUHAT_TITS_TREE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>]
+    <a s=230>GRAPH_ACTION_BRUHAT_TITS_EDGES</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+  <c>(* a vertex with a period *)</c>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=107>?</a><v>x</v> <v>n</v>. <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A) <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>n</v> <a s=5>/\</a>
+          <a s=9>ITER</a> <v>n</v> (<a s=233>lattice_vertex_action</a> K (g:A^2^2)) <v>x</v> = <v>x</v>`</t>
+  <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=139>REMOVE_THEN</a> <g>"per"</g> (<a s=85>DISJ_CASES_THEN</a> <a s=37>STRIP_ASSUME_TAC</a>) <a s=20>THENL</a>
+     [<a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`x:(A^2-&gt;bool)-&gt;bool`</t>; <t>`m:num`</t>] <a s=13>THEN</a>
+      <a s=23>ASM_REWRITE_TAC</a>[];
+      <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`x0:(A^2-&gt;bool)-&gt;bool`</t>; <t>`m <m c=1>+</m> m:num`</t>] <a s=13>THEN</a>
+      <a s=23>ASM_REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=237>ITER_ADD</a>] <a s=13>THEN</a> <a s=78>ASM_ARITH_TAC</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`<a s=233>lattice_vertex_action</a> K (g:A^2^2)`</t>;
+                 <t>`x:(A^2-&gt;bool)-&gt;bool`</t>; <t>`n:num`</t>]
+    <a s=125>GRAPH_TREE_ISOMETRY_FIXED_OR_SWAP</a>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a>
+   [<a s=27>ASM_SIMP_TAC</a>[<a s=238>LATTICE_VERTEX_ACTION_IN_LATTICE_VERTICES</a>] <a s=13>THEN</a>
+    <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a> <a s=24>MATCH_MP_TAC</a> <a s=229>GRAPH_ACTION_DISTANCE</a> <a s=13>THEN</a>
+    <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`<a s=224>general_linear_group</a> K:(A^2^2)group`</t>;
+                          <t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>] <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=20>THENL</a>
+   [<a s=143>DISJ1_TAC</a> <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=109>MEMBER_NOT_EMPTY</a>] <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`v:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[<a s=239>fixed_vertex_set</a>; <a s=130>IN_ELIM_THM</a>];
+    <a s=144>DISJ2_TAC</a> <a s=13>THEN</a>
+    <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`v:(A^2-&gt;bool)-&gt;bool`</t>; <t>`w:(A^2-&gt;bool)-&gt;bool`</t>] <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`v:(A^2-&gt;bool)-&gt;bool`</t>; <t>`w:(A^2-&gt;bool)-&gt;bool`</t>]
+      <a s=123>SIMPLE_GRAPH_EDGE</a>) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[<a s=240>SIMPLE_GRAPH_BRUHAT_TITS_EDGES</a>] <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=241>LATTICE_VERTEX_WITHIN_EQ_DISTANCE</a>] <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`v:(A^2-&gt;bool)-&gt;bool`</t>; <t>`w:(A^2-&gt;bool)-&gt;bool`</t>]
+      <a s=242>SIMPLE_GRAPH_EDGE_DISTANCE</a>) <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=240>SIMPLE_GRAPH_BRUHAT_TITS_EDGES</a>; <a s=103>LE_REFL</a>]]);;
+
+<k>let</k> <d s=243>LATTICE_VERTEX_TWISTED_ACTION_FIXED_OR_SWAP</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>f</v> <v>g</v> <v>d</v> <v>m</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=232>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f</v>,<v>g</v>) <a s=5>/\</a>
+        <v>d</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> <v>K</v>) <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>m</v> <a s=5>/\</a>
+        ((<a s=107>?</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+              <a s=9>ITER</a> <v>m</v> (<a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v>) <v>x</v> = <v>x</v>) <a s=101>\/</a>
+         (<a s=107>?</a><v>x0</v> <v>x1</v>. <v>x0</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+                  <v>x1</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+                  <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) 1 <v>x0</v> <v>x1</v> <a s=5>/\</a>
+                  <a s=99>~</a>(<v>x0</v> = <v>x1</v>) <a s=5>/\</a>
+                  <a s=9>ITER</a> <v>m</v> (<a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v>) <v>x0</v> = <v>x1</v> <a s=5>/\</a>
+                  <a s=9>ITER</a> <v>m</v> (<a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v>) <v>x1</v> = <v>x0</v>))
+        <a s=8>==&gt;</a> <a s=99>~</a>(<a s=244>twisted_fixed_vertex_set</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>d</v> <v>f</v> = {}) <a s=101>\/</a>
+            (<a s=107>?</a><v>x0</v> <v>x1</v>. <v>x0</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+                     <v>x1</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+                     <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) 1 <v>x0</v> <v>x1</v> <a s=5>/\</a>
+                     <a s=99>~</a>(<v>x0</v> = <v>x1</v>) <a s=5>/\</a>
+                     <a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v> <v>x0</v> = <v>x1</v> <a s=5>/\</a>
+                     <a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v> <v>x1</v> = <v>x0</v>)`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a>
+   (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a>
+    (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a>
+      (<a s=65>LABEL_TAC</a> <g>"per"</g>))))))) <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>] <a s=236>BRUHAT_TITS_TREE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>]
+    <a s=230>GRAPH_ACTION_BRUHAT_TITS_EDGES</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=107>?</a><v>x</v> <v>n</v>. <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A) <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>n</v> <a s=5>/\</a>
+          <a s=9>ITER</a> <v>n</v> (<a s=225>lattice_vertex_twisted_action</a> K (d:A^2^2) f) <v>x</v> = <v>x</v>`</t>
+  <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=139>REMOVE_THEN</a> <g>"per"</g> (<a s=85>DISJ_CASES_THEN</a> <a s=37>STRIP_ASSUME_TAC</a>) <a s=20>THENL</a>
+     [<a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`x:(A^2-&gt;bool)-&gt;bool`</t>; <t>`m:num`</t>] <a s=13>THEN</a>
+      <a s=23>ASM_REWRITE_TAC</a>[];
+      <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`x0:(A^2-&gt;bool)-&gt;bool`</t>; <t>`m <m c=1>+</m> m:num`</t>] <a s=13>THEN</a>
+      <a s=23>ASM_REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=237>ITER_ADD</a>] <a s=13>THEN</a> <a s=78>ASM_ARITH_TAC</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`<a s=225>lattice_vertex_twisted_action</a> K (d:A^2^2) f`</t>;
+                 <t>`x:(A^2-&gt;bool)-&gt;bool`</t>; <t>`n:num`</t>]
+    <a s=125>GRAPH_TREE_ISOMETRY_FIXED_OR_SWAP</a>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a>
+   [<a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+     [<a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+      <a s=24>MATCH_MP_TAC</a> <a s=245>LATTICE_VERTEX_TWISTED_ACTION_IN_LATTICE_VERTICES</a> <a s=13>THEN</a>
+      <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+      <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a> <a s=223>LATTICE_VERTEX_TWISTED_ACTION_DISTANCE</a> <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=20>THENL</a>
+   [<a s=143>DISJ1_TAC</a> <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=109>MEMBER_NOT_EMPTY</a>] <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`v:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[<a s=246>IN_TWISTED_FIXED_VERTEX_SET</a>];
+    <a s=144>DISJ2_TAC</a> <a s=13>THEN</a>
+    <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`v:(A^2-&gt;bool)-&gt;bool`</t>; <t>`w:(A^2-&gt;bool)-&gt;bool`</t>] <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`v:(A^2-&gt;bool)-&gt;bool`</t>; <t>`w:(A^2-&gt;bool)-&gt;bool`</t>]
+      <a s=123>SIMPLE_GRAPH_EDGE</a>) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[<a s=240>SIMPLE_GRAPH_BRUHAT_TITS_EDGES</a>] <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=241>LATTICE_VERTEX_WITHIN_EQ_DISTANCE</a>] <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`v:(A^2-&gt;bool)-&gt;bool`</t>; <t>`w:(A^2-&gt;bool)-&gt;bool`</t>]
+      <a s=242>SIMPLE_GRAPH_EDGE_DISTANCE</a>) <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=240>SIMPLE_GRAPH_BRUHAT_TITS_EDGES</a>; <a s=103>LE_REFL</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Parities of displacements.                                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The distance from any vertex x to g x has the parity of the valuation of  *)</c>
+<c>(* det g.                                                                    *)</c>
+<k>let</k> <d s=247>BRUHAT_TITS_DISTANCE_ACTION_EVEN</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>g</v> <v>u</v> <v>k</v> <v>x</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=232>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <v>g</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> <v>K</v>) <a s=5>/\</a> <a s=248>ring_unit</a> <v>R</v> <v>u</v> <a s=5>/\</a>
+        <a s=249>ring_matrix_det</a> <v>K</v> <v>g</v> =
+        <a s=250>ring_mul</a> <v>K</v> (<v>h</v> <v>u</v>) (<a s=251>group_zpow</a> (<a s=252>unit_group</a> <v>K</v>) (<v>h</v> <v>p</v>) <v>k</v>) <a s=5>/\</a>
+        <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+        <a s=8>==&gt;</a> (<a s=253>EVEN</a>(<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>x</v>
+                    (<a s=233>lattice_vertex_action</a> <v>K</v> <v>g</v> <v>x</v>)) &lt;=&gt;
+             (<m c=6>&amp;</m>2:int) <m c=7>divides</m> <v>k</v>)`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>]
+    <a s=258>EXISTS_LATTICE_VERTEX_ACTION_STANDARD_EQ</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=36>X_CHOOSE_THEN</a> <t>`a:A^2^2`</t> (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a>
+    (<a s=147>SUBST_ALL_TAC</a> <a s=38>o</a> <a s=138>SYM</a>))) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>]
+    <a s=230>GRAPH_ACTION_BRUHAT_TITS_EDGES</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=68>ASSUME_TAC</a> <a s=38>o</a> <a s=102>CONJUNCT1</a> <a s=38>o</a> <a s=57>GEN_REWRITE_RULE</a> <a s=58>I</a> [<a s=259>graph_action</a>]) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=260>standard_lattice_vertex</a> (R,K) (h:B-&gt;A) <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) h`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=27>ASM_SIMP_TAC</a>[<a s=261>STANDARD_LATTICE_VERTEX_IN_LATTICE_VERTICES</a>]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=250>ring_mul</a> K ((h:B-&gt;A) u) (<a s=251>group_zpow</a> (<a s=252>unit_group</a> K) (h p) k) <a s=6>IN</a>
+    <a s=183>ring_carrier</a> K`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=35>FIRST_ASSUM</a>(<k>fun</k> th -&gt; <a s=17>REWRITE_TAC</a>[<a s=108>GSYM</a>(<a s=74>check</a> (<k>fun</k> th -&gt;
+      <a s=76>concl</a> <a href="#L886">th</a> = <t>`<a s=249>ring_matrix_det</a> K (g:A^2^2) =
+                  <a s=250>ring_mul</a> K ((h:B-&gt;A) u) (<a s=251>group_zpow</a> (<a s=252>unit_group</a> K) (h p) k)`</t>)
+      <a href="#L886">th</a>)]) <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=262>RING_MATRIX_DET</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <c>(* the conjugate of g by the inverse b of a *)</c>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=263>group_inv</a> (<a s=224>general_linear_group</a> K) (a:A^2^2) <a s=6>IN</a>
+    <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> K) <a s=5>/\</a>
+    <a s=264>ring_matrix_mul</a> K (<a s=263>group_inv</a> (<a s=224>general_linear_group</a> K) a) a =
+    <a s=265>ring_matrix_1</a> K`</t>
+  <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=27>ASM_SIMP_TAC</a>[<a s=266>GROUP_INV</a>] <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=267>MP</a> (<a s=42>ISPECL</a> [<t>`<a s=224>general_linear_group</a> K:(A^2^2)group`</t>; <t>`a:A^2^2`</t>]
+      <a s=268>GROUP_MUL_LINV</a>) (<a s=269>ASSUME</a>
+       <t>`(a:A^2^2) <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> K)`</t>)) <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=270>GENERAL_LINEAR_GROUP</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=135>ABBREV_TAC</a> <t>`b = <a s=263>group_inv</a> (<a s=224>general_linear_group</a> K) (a:A^2^2)`</t> <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=264>ring_matrix_mul</a> K (<a s=264>ring_matrix_mul</a> K (b:A^2^2) g) a <a s=6>IN</a>
+    <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> K) <a s=5>/\</a>
+    <a s=249>ring_matrix_det</a> K (<a s=264>ring_matrix_mul</a> K (<a s=264>ring_matrix_mul</a> K b g) a) =
+    <a s=249>ring_matrix_det</a> K (g:A^2^2)`</t>
+  <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=27>ASM_SIMP_TAC</a>[<a s=271>RING_MATRIX_MUL_GENERAL_LINEAR_GROUP</a>] <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a>
+     <t>`<a s=272>ring_matrix</a> K (a:A^2^2) <a s=5>/\</a> <a s=272>ring_matrix</a> K (b:A^2^2) <a s=5>/\</a>
+      <a s=272>ring_matrix</a> K (g:A^2^2)`</t>
+    <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a>
+     [<a s=27>ASM_SIMP_TAC</a>[<a s=273>RING_MATRIX_GENERAL_LINEAR_GROUP</a>]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=274>RING_MATRIX_DET_MUL</a>; <a s=275>RING_MATRIX_MUL</a>] <a s=13>THEN</a>
+    <a s=35>FIRST_ASSUM</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=276>AP_TERM</a> <t>`<a s=249>ring_matrix_det</a> (K:A ring):A^2^2-&gt;A`</t> <a s=38>o</a>
+      <a s=74>check</a> (<k>fun</k> th -&gt; <a s=76>concl</a> <a href="#L920">th</a> =
+        <t>`<a s=264>ring_matrix_mul</a> K (b:A^2^2) a = <a s=265>ring_matrix_1</a> K`</t>)) <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=274>RING_MATRIX_DET_MUL</a>; <a s=277>RING_MATRIX_DET_1</a>] <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a>(<a s=278>RING_RULE</a>
+     <t>`<a s=250>ring_mul</a> r (db:A) da = <a s=279>ring_1</a> r
+      <a s=8>==&gt;</a> <a s=250>ring_mul</a> r (<a s=250>ring_mul</a> r db dg) da = dg`</t>) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[<a s=262>RING_MATRIX_DET</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <c>(* moving x = a L0 back to the standard vertex *)</c>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) h)
+      (<a s=233>lattice_vertex_action</a> K (a:A^2^2) (<a s=260>standard_lattice_vertex</a> (R,K) h))
+      (<a s=233>lattice_vertex_action</a> K (g:A^2^2)
+        (<a s=233>lattice_vertex_action</a> K a (<a s=260>standard_lattice_vertex</a> (R,K) h))) =
+    <a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A))
+      (<a s=260>standard_lattice_vertex</a> (R,K) h)
+      (<a s=233>lattice_vertex_action</a> K
+        (<a s=264>ring_matrix_mul</a> K (<a s=264>ring_matrix_mul</a> K (b:A^2^2) g) a)
+        (<a s=260>standard_lattice_vertex</a> (R,K) h))`</t>
+  <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+   [<a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=224>general_linear_group</a> K:(A^2^2)group`</t>;
+                   <t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`<a s=233>lattice_vertex_action</a> (K:A ring)`</t>; <t>`b:A^2^2`</t>;
+                   <t>`<a s=233>lattice_vertex_action</a> K (a:A^2^2)
+                      (<a s=260>standard_lattice_vertex</a> (R,K) (h:B-&gt;A))`</t>;
+                   <t>`<a s=233>lattice_vertex_action</a> K (g:A^2^2)
+                      (<a s=233>lattice_vertex_action</a> K (a:A^2^2)
+                        (<a s=260>standard_lattice_vertex</a> (R,K) (h:B-&gt;A)))`</t>]
+      <a s=229>GRAPH_ACTION_DISTANCE</a>) <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=238>LATTICE_VERTEX_ACTION_IN_LATTICE_VERTICES</a>] <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=133>SUBST1_TAC</a> <a s=38>o</a> <a s=138>SYM</a>) <a s=13>THEN</a> <a s=280>BINOP_TAC</a> <a s=20>THENL</a>
+     [<a s=281>EXPAND_TAC</a> <g>"b"</g> <a s=13>THEN</a> <a s=24>MATCH_MP_TAC</a> <a s=282>GROUP_ACTION_LINV</a> <a s=13>THEN</a>
+      <a s=26>EXISTS_TAC</a> <t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+      <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>;
+                     <t>`<a s=264>ring_matrix_mul</a> K (b:A^2^2) (g:A^2^2)`</t>; <t>`a:A^2^2`</t>;
+                     <t>`<a s=260>standard_lattice_vertex</a> (R,K) (h:B-&gt;A)`</t>]
+        <a s=283>LATTICE_VERTEX_ACTION_MUL</a>) <a s=13>THEN</a>
+      <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`b:A^2^2`</t>;
+                     <t>`g:A^2^2`</t>;
+                     <t>`<a s=233>lattice_vertex_action</a> K (a:A^2^2)
+                        (<a s=260>standard_lattice_vertex</a> (R,K) (h:B-&gt;A))`</t>]
+        <a s=283>LATTICE_VERTEX_ACTION_MUL</a>) <a s=13>THEN</a>
+      <a s=27>ASM_SIMP_TAC</a>[<a s=271>RING_MATRIX_MUL_GENERAL_LINEAR_GROUP</a>;
+                   <a s=238>LATTICE_VERTEX_ACTION_IN_LATTICE_VERTICES</a>]];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=24>MATCH_MP_TAC</a> <a s=284>BRUHAT_TITS_DISTANCE_STANDARD_ACTION_EVEN</a> <a s=13>THEN</a>
+  <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`p:B`</t>; <t>`u:B`</t>] <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[]);;
+
+<k>let</k> <d s=285>LATTICE_VERTEX_ORBITAL_PARITY</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>g</v> <v>k</v> <v>u</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=232>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <v>g</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> <v>K</v>) <a s=5>/\</a> <a s=248>ring_unit</a> <v>R</v> <v>u</v> <a s=5>/\</a>
+        <a s=249>ring_matrix_det</a> <v>K</v> <v>g</v> =
+        <a s=250>ring_mul</a> <v>K</v> (<v>h</v> <v>u</v>) (<a s=251>group_zpow</a> (<a s=252>unit_group</a> <v>K</v>) (<v>h</v> <v>p</v>) <v>k</v>)
+        <a s=8>==&gt;</a> (<a s=3>!</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=235>fixed_vertex_set</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>g</v> <a s=8>==&gt;</a> (<m c=6>&amp;</m>2:int) <m c=7>divides</m> <v>k</v>) <a s=5>/\</a>
+            (<a s=3>!</a><v>n</v> <v>x</v>. <v>x</v> <a s=6>IN</a> <a s=286>orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (<v>n</v> <m c=1>+</m> 1) <v>g</v> <a s=287>DIFF</a>
+                        <a s=286>orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>n</v> <v>g</v>
+                   <a s=8>==&gt;</a> (<m c=6>&amp;</m>2:int) <m c=7>divides</m> ((<m c=6>&amp;</m><v>n</v> <m c=1>+</m> <m c=6>&amp;</m>1) <m c=4>-</m> <v>k</v>))`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+   [<a s=66>X_GEN_TAC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=288>IN_FIXED_VERTEX_SET</a>] <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>; <t>`g:A^2^2`</t>;
+                   <t>`u:B`</t>; <t>`k:int`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>]
+      <a s=247>BRUHAT_TITS_DISTANCE_ACTION_EVEN</a>) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[<a s=289>GRAPH_DISTANCE_REFL</a>; <a s=290>EVEN</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=90>MAP_EVERY</a> <a s=66>X_GEN_TAC</a> [<t>`n:num`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>] <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=291>IN_DIFF</a>; <a s=292>IN_ORBITAL_BALL</a>] <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<m c=3>TAUT</m> <t>`(p <a s=5>/\</a> q) <a s=5>/\</a> <a s=99>~</a>(p <a s=5>/\</a> r) &lt;=&gt; p <a s=5>/\</a> q <a s=5>/\</a> <a s=99>~</a>r`</t>] <a s=13>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>; <t>`g:A^2^2`</t>;
+                 <t>`u:B`</t>; <t>`k:int`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>]
+    <a s=247>BRUHAT_TITS_DISTANCE_ACTION_EVEN</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)) x
+      (<a s=233>lattice_vertex_action</a> K (g:A^2^2) x) = n <m c=1>+</m> 1`</t>
+  <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+   [<a s=90>MAP_EVERY</a> <a s=47>UNDISCH_TAC</a>
+     [<t>`<a s=234>lattice_vertex_within</a> (R,K) (h:B-&gt;A) (h p) (n <m c=1>+</m> 1) x
+        (<a s=233>lattice_vertex_action</a> K (g:A^2^2) x)`</t>;
+      <t>`<a s=99>~</a><a s=234>lattice_vertex_within</a> (R,K) (h:B-&gt;A) (h p) n x
+         (<a s=233>lattice_vertex_action</a> K (g:A^2^2) x)`</t>] <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=241>LATTICE_VERTEX_WITHIN_EQ_DISTANCE</a>;
+                 <a s=238>LATTICE_VERTEX_ACTION_IN_LATTICE_VERTICES</a>] <a s=13>THEN</a>
+    <a s=91>ARITH_TAC</a>;
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=293>EVEN_INT_DIVIDES_2</a>; <a s=294>INT_2_DIVIDES_SUB</a>; <a s=108>GSYM</a> <a s=295>INT_OF_NUM_ADD</a>] <a s=13>THEN</a>
+  <a s=134>MESON_TAC</a>[]);;
+
+<c>(* The Galois action moves every vertex an even distance.                    *)</c>
+<k>let</k> <d s=296>BRUHAT_TITS_GAL_DISTANCE_EVEN</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>f</v> <v>g</v> <v>x</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f</v>,<v>g</v>) <a s=5>/\</a>
+        <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+        <a s=8>==&gt;</a> <a s=253>EVEN</a>(<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>x</v>
+                   (<a s=179>lattice_vertex_gal_action</a> <v>f</v> <v>x</v>))`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=260>standard_lattice_vertex</a> (R,K) (h:B-&gt;A) <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) h <a s=5>/\</a>
+    <a s=179>lattice_vertex_gal_action</a> f x <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) h`</t>
+  <a s=37>STRIP_ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=27>ASM_SIMP_TAC</a>[<a s=261>STANDARD_LATTICE_VERTEX_IN_LATTICE_VERTICES</a>] <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a> <a s=220>LATTICE_VERTEX_GAL_ACTION_IN_LATTICE_VERTICES</a> <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`x:(A^2-&gt;bool)-&gt;bool`</t>;
+                 <t>`<a s=260>standard_lattice_vertex</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`<a s=179>lattice_vertex_gal_action</a> (f:A-&gt;A) x`</t>]
+    <a s=297>GRAPH_TREE_DISTANCE_EVEN</a>) <a s=13>THEN</a>
+  <a s=27>ASM_SIMP_TAC</a>[<a s=236>BRUHAT_TITS_TREE</a>] <a s=13>THEN</a> <a s=46>DISCH_THEN</a> <a s=133>SUBST1_TAC</a> <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A))
+      (<a s=260>standard_lattice_vertex</a> (R,K) h) (<a s=179>lattice_vertex_gal_action</a> f x) =
+    <a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) h)
+      (<a s=260>standard_lattice_vertex</a> (R,K) h) x`</t>
+  <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+   [<a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`f:A-&gt;A`</t>; <t>`g:B-&gt;B`</t>]
+      <a s=298>LATTICE_VERTEX_GAL_ACTION_STANDARD</a>) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a> [<a s=23>ASM_REWRITE_TAC</a>[]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=157>GEN_REWRITE_TAC</a> (<a s=158>LAND_CONV</a> <a s=38>o</a> <a s=158>LAND_CONV</a>) [<a s=138>SYM</a> <a href="#L1049">th</a>]) <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a> <a s=218>LATTICE_VERTEX_GAL_ACTION_DISTANCE</a> <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=134>MESON_TAC</a>[<a s=124>GRAPH_DISTANCE_SYM</a>]]);;
+
+<c>(* The twisted action of d moves every vertex a distance of the parity of    *)</c>
+<c>(* the valuation of det d.                                                   *)</c>
+<k>let</k> <d s=299>BRUHAT_TITS_TWISTED_DISTANCE_EVEN</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>f</v> <v>g</v> <v>d</v> <v>u</v> <v>k</v> <v>x</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=232>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f</v>,<v>g</v>) <a s=5>/\</a>
+        <v>d</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> <v>K</v>) <a s=5>/\</a> <a s=248>ring_unit</a> <v>R</v> <v>u</v> <a s=5>/\</a>
+        <a s=249>ring_matrix_det</a> <v>K</v> <v>d</v> =
+        <a s=250>ring_mul</a> <v>K</v> (<v>h</v> <v>u</v>) (<a s=251>group_zpow</a> (<a s=252>unit_group</a> <v>K</v>) (<v>h</v> <v>p</v>) <v>k</v>) <a s=5>/\</a>
+        <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+        <a s=8>==&gt;</a> (<a s=253>EVEN</a>(<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>x</v>
+                    (<a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v> <v>x</v>)) &lt;=&gt;
+             (<m c=6>&amp;</m>2:int) <m c=7>divides</m> <v>k</v>)`</t>,
+  <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=179>lattice_vertex_gal_action</a> f x <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=24>MATCH_MP_TAC</a> <a s=220>LATTICE_VERTEX_GAL_ACTION_IN_LATTICE_VERTICES</a> <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=226>lattice_vertex_twisted_action</a>] <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`x:(A^2-&gt;bool)-&gt;bool`</t>;
+                 <t>`<a s=179>lattice_vertex_gal_action</a> (f:A-&gt;A) x`</t>;
+                 <t>`<a s=233>lattice_vertex_action</a> K (d:A^2^2)
+                    (<a s=179>lattice_vertex_gal_action</a> (f:A-&gt;A) x)`</t>]
+    <a s=297>GRAPH_TREE_DISTANCE_EVEN</a>) <a s=13>THEN</a>
+  <a s=27>ASM_SIMP_TAC</a>[<a s=236>BRUHAT_TITS_TREE</a>; <a s=238>LATTICE_VERTEX_ACTION_IN_LATTICE_VERTICES</a>] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a> <a s=133>SUBST1_TAC</a> <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`f:A-&gt;A`</t>; <t>`g:B-&gt;B`</t>;
+                 <t>`x:(A^2-&gt;bool)-&gt;bool`</t>] <a s=296>BRUHAT_TITS_GAL_DISTANCE_EVEN</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=24>MATCH_MP_TAC</a> <a s=247>BRUHAT_TITS_DISTANCE_ACTION_EVEN</a> <a s=13>THEN</a>
+  <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`p:B`</t>; <t>`u:B`</t>] <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[]);;
+
+<k>let</k> <d s=300>LATTICE_VERTEX_TWISTED_ORBITAL_PARITY</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>f</v> <v>g</v> <v>d</v> <v>k</v> <v>u</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=232>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f</v>,<v>g</v>) <a s=5>/\</a>
+        <v>d</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> <v>K</v>) <a s=5>/\</a> <a s=248>ring_unit</a> <v>R</v> <v>u</v> <a s=5>/\</a>
+        <a s=249>ring_matrix_det</a> <v>K</v> <v>d</v> =
+        <a s=250>ring_mul</a> <v>K</v> (<v>h</v> <v>u</v>) (<a s=251>group_zpow</a> (<a s=252>unit_group</a> <v>K</v>) (<v>h</v> <v>p</v>) <v>k</v>)
+        <a s=8>==&gt;</a> (<a s=3>!</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=244>twisted_fixed_vertex_set</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>d</v> <v>f</v>
+                 <a s=8>==&gt;</a> (<m c=6>&amp;</m>2:int) <m c=7>divides</m> <v>k</v>) <a s=5>/\</a>
+            (<a s=3>!</a><v>n</v> <v>x</v>. <v>x</v> <a s=6>IN</a> <a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (<v>n</v> <m c=1>+</m> 1) <v>d</v> <v>f</v> <a s=287>DIFF</a>
+                        <a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>n</v> <v>d</v> <v>f</v>
+                   <a s=8>==&gt;</a> (<m c=6>&amp;</m>2:int) <m c=7>divides</m> ((<m c=6>&amp;</m><v>n</v> <m c=1>+</m> <m c=6>&amp;</m>1) <m c=4>-</m> <v>k</v>))`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+   [<a s=66>X_GEN_TAC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=246>IN_TWISTED_FIXED_VERTEX_SET</a>] <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>; <t>`f:A-&gt;A`</t>;
+                   <t>`g:B-&gt;B`</t>; <t>`d:A^2^2`</t>; <t>`u:B`</t>; <t>`k:int`</t>;
+                   <t>`x:(A^2-&gt;bool)-&gt;bool`</t>]
+      <a s=299>BRUHAT_TITS_TWISTED_DISTANCE_EVEN</a>) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[<a s=289>GRAPH_DISTANCE_REFL</a>; <a s=290>EVEN</a>];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=90>MAP_EVERY</a> <a s=66>X_GEN_TAC</a> [<t>`n:num`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>] <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=291>IN_DIFF</a>; <a s=302>IN_TWISTED_ORBITAL_BALL</a>] <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<m c=3>TAUT</m> <t>`(p <a s=5>/\</a> q) <a s=5>/\</a> <a s=99>~</a>(p <a s=5>/\</a> r) &lt;=&gt; p <a s=5>/\</a> q <a s=5>/\</a> <a s=99>~</a>r`</t>] <a s=13>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>; <t>`f:A-&gt;A`</t>;
+                 <t>`g:B-&gt;B`</t>; <t>`d:A^2^2`</t>; <t>`u:B`</t>; <t>`k:int`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>]
+    <a s=299>BRUHAT_TITS_TWISTED_DISTANCE_EVEN</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=225>lattice_vertex_twisted_action</a> K (d:A^2^2) f x <a s=6>IN</a>
+    <a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=24>MATCH_MP_TAC</a> <a s=245>LATTICE_VERTEX_TWISTED_ACTION_IN_LATTICE_VERTICES</a> <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)) x
+      (<a s=225>lattice_vertex_twisted_action</a> K (d:A^2^2) f x) = n <m c=1>+</m> 1`</t>
+  <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+   [<a s=90>MAP_EVERY</a> <a s=47>UNDISCH_TAC</a>
+     [<t>`<a s=234>lattice_vertex_within</a> (R,K) (h:B-&gt;A) (h p) (n <m c=1>+</m> 1) x
+        (<a s=225>lattice_vertex_twisted_action</a> K (d:A^2^2) f x)`</t>;
+      <t>`<a s=99>~</a><a s=234>lattice_vertex_within</a> (R,K) (h:B-&gt;A) (h p) n x
+         (<a s=225>lattice_vertex_twisted_action</a> K (d:A^2^2) f x)`</t>] <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=241>LATTICE_VERTEX_WITHIN_EQ_DISTANCE</a>] <a s=13>THEN</a> <a s=91>ARITH_TAC</a>;
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=293>EVEN_INT_DIVIDES_2</a>; <a s=294>INT_2_DIVIDES_SUB</a>; <a s=108>GSYM</a> <a s=295>INT_OF_NUM_ADD</a>] <a s=13>THEN</a>
+  <a s=134>MESON_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Orbital balls of an element swapping the ends of an edge.                 *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The orbital facts for any isometry f of the tree swapping the ends of an  *)</c>
+<c>(* edge: no fixed vertex, odd displacements, and 2 q^r vertices moved by 2 r *)</c>
+<c>(* + 1.                                                                      *)</c>
+<k>let</k> <d s=303>BRUHAT_TITS_SWAP_ORBITAL</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v>
+    (<v>f</v>:((A^2-&gt;bool)-&gt;bool)-&gt;(A^2-&gt;bool)-&gt;bool) <v>x0</v> <v>x1</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=232>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        (<a s=3>!</a><v>u</v>. <v>u</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+             <a s=8>==&gt;</a> <v>f</v> <v>u</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>) <a s=5>/\</a>
+        (<a s=3>!</a><v>u</v> <v>v</v>. <v>u</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+               <v>v</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+               <a s=8>==&gt;</a> <a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>) (<v>f</v> <v>u</v>) (<v>f</v> <v>v</v>) =
+                   <a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>u</v> <v>v</v>) <a s=5>/\</a>
+        <v>x0</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <v>x1</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) 1 <v>x0</v> <v>x1</v> <a s=5>/\</a> <a s=99>~</a>(<v>x0</v> = <v>x1</v>) <a s=5>/\</a>
+        <v>f</v> <v>x0</v> = <v>x1</v> <a s=5>/\</a> <v>f</v> <v>x1</v> = <v>x0</v>
+        <a s=8>==&gt;</a> (<a s=3>!</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=8>==&gt;</a> <a s=99>~</a>(<v>f</v> <v>x</v> = <v>x</v>)) <a s=5>/\</a>
+            (<a s=3>!</a><v>n</v> <v>x</v>. <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+                   <a s=8>==&gt;</a> (<a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>n</v> <m c=1>+</m> 2) <v>x</v>
+                          (<v>f</v> <v>x</v>) &lt;=&gt;
+                        <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>n</v> <m c=1>+</m> 1) <v>x</v>
+                          (<v>f</v> <v>x</v>))) <a s=5>/\</a>
+            (<a s=3>!</a><v>n</v> <v>x</v>. <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+                   <a s=8>==&gt;</a> (<a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>n</v> <m c=1>+</m> 1) <v>x</v>
+                          (<v>f</v> <v>x</v>) &lt;=&gt;
+                        <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>n</v> <v>x0</v> <v>x</v> <a s=101>\/</a>
+                        <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>n</v> <v>x1</v> <v>x</v>)) <a s=5>/\</a>
+            (<a s=105>FINITE</a>(<a s=183>ring_carrier</a>(<a s=304>quotient_ring</a> <v>R</v> (<a s=305>ideal_generated</a> <v>R</v> {<v>p</v>})))
+             <a s=8>==&gt;</a> <a s=3>!</a><v>r</v>. {x | x <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+                          <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>r</v> <m c=1>+</m> 1) x
+                            (<v>f</v> x) <a s=5>/\</a>
+                          <a s=99>~</a><a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>r</v>) x
+                             (<v>f</v> x)} <a s=164>HAS_SIZE</a>
+                     (2 <m c=5>*</m> <a s=306>CARD</a>(<a s=183>ring_carrier</a>
+                            (<a s=304>quotient_ring</a> <v>R</v> (<a s=305>ideal_generated</a> <v>R</v> {<v>p</v>}))) <a s=165>EXP</a> <v>r</v>))`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>]
+    <a s=241>LATTICE_VERTEX_WITHIN_EQ_DISTANCE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=46>DISCH_THEN</a>(<a s=65>LABEL_TAC</a> <g>"wd"</g>) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>] <a s=236>BRUHAT_TITS_TREE</a>) <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a> <a s=57>GEN_REWRITE_RULE</a> <a s=58>I</a> [<a s=59>graph_tree</a>]) <a s=13>THEN</a>
+  <c>(* the edge *)</c>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`{x0:(A^2-&gt;bool)-&gt;bool,x1} <a s=6>IN</a> <a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>
+  <a s=68>ASSUME_TAC</a> <a s=20>THENL</a>
+   [<a s=24>MATCH_MP_TAC</a> <a s=307>BRUHAT_TITS_DISTANCE_1_EDGE</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=47>UNDISCH_TAC</a> <t>`<a s=234>lattice_vertex_within</a> (R,K) (h:B-&gt;A) (h p) 1 x0 x1`</t> <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[] <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                   <t>`x0:(A^2-&gt;bool)-&gt;bool`</t>; <t>`x1:(A^2-&gt;bool)-&gt;bool`</t>]
+      <a s=141>GRAPH_DISTANCE_EQ_0</a>) <a s=13>THEN</a>
+    <a s=77>ANTS_TAC</a> <a s=20>THENL</a>
+     [<a s=24>MATCH_MP_TAC</a> <a s=222>BRUHAT_TITS_REACHABLE</a> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[]; <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=91>ARITH_TAC</a>;
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=61>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) h
+        <a s=8>==&gt;</a> <a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)) <v>x</v> (f <v>x</v>) =
+            2 <m c=5>*</m> <a s=156>MIN</a> (<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) h) x0 <v>x</v>)
+                    (<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) h) x1 <v>x</v>) <m c=1>+</m> 1`</t>
+  (<a s=65>LABEL_TAC</a> <g>"disp"</g>) <a s=20>THENL</a>
+   [<a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a> <a s=24>MATCH_MP_TAC</a> <a s=152>GRAPH_TREE_SWAP_DISPLACEMENT</a> <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`<a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=11>REPEAT</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+   [<a s=66>X_GEN_TAC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"disp"</g> (<k>fun</k> th -&gt; <a s=41>MP_TAC</a>(<a s=267>MP</a> (<a s=83>SPEC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a href="#L1216">th</a>)
+      (<a s=269>ASSUME</a> <t>`(x:(A^2-&gt;bool)-&gt;bool) <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>))) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[<a s=289>GRAPH_DISTANCE_REFL</a>] <a s=13>THEN</a> <a s=91>ARITH_TAC</a>;
+    <a s=90>MAP_EVERY</a> <a s=66>X_GEN_TAC</a> [<t>`n:num`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>] <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[] <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"disp"</g> (<k>fun</k> th -&gt; <a s=41>MP_TAC</a>(<a s=267>MP</a> (<a s=83>SPEC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a href="#L1221">th</a>)
+      (<a s=269>ASSUME</a> <t>`(x:(A^2-&gt;bool)-&gt;bool) <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>))) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+    <a s=41>MP_TAC</a>(<a s=81>ARITH_RULE</a> <t>`<a s=3>!</a><v>c</v> <v>n</v>:num. <v>c</v> <m c=0>&lt;=</m> <v>n</v> <a s=101>\/</a> <v>n</v> <m c=1>+</m> 1 <m c=0>&lt;=</m> <v>c</v>`</t>) <a s=13>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=41>MP_TAC</a> <a s=38>o</a> <a s=140>SPECL</a>
+     [<t>`<a s=156>MIN</a> (<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)) x0 x)
+           (<a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) h) x1 x)`</t>; <t>`n:num`</t>]) <a s=13>THEN</a>
+    <a s=91>ARITH_TAC</a>;
+    <a s=90>MAP_EVERY</a> <a s=66>X_GEN_TAC</a> [<t>`n:num`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>] <a s=13>THEN</a> <a s=67>DISCH_TAC</a> <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[] <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"disp"</g> (<k>fun</k> th -&gt; <a s=41>MP_TAC</a>(<a s=267>MP</a> (<a s=83>SPEC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a href="#L1231">th</a>)
+      (<a s=269>ASSUME</a> <t>`(x:(A^2-&gt;bool)-&gt;bool) <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t>))) <a s=13>THEN</a>
+    <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=91>ARITH_TAC</a>;
+    <a s=67>DISCH_TAC</a> <a s=13>THEN</a> <a s=66>X_GEN_TAC</a> <t>`r:num`</t> <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a>
+     <t>`{x | x <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) h <a s=5>/\</a>
+           <a s=234>lattice_vertex_within</a> (R,K) (h:B-&gt;A) (h p) (2 <m c=5>*</m> r <m c=1>+</m> 1) x (f x) <a s=5>/\</a>
+           <a s=99>~</a><a s=234>lattice_vertex_within</a> (R,K) h (h p) (2 <m c=5>*</m> r) x (f x)} =
+      {x | x <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) h <a s=5>/\</a>
+           <a s=31>graph_distance</a> (<a s=178>bruhat_tits_edges</a> (R,K) h) x (f x) = 2 <m c=5>*</m> r <m c=1>+</m> 1}`</t>
+    <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+     [<a s=17>REWRITE_TAC</a>[<a s=167>EXTENSION</a>; <a s=130>IN_ELIM_THM</a>] <a s=13>THEN</a>
+      <a s=66>X_GEN_TAC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a>
+      <a s=92>ASM_CASES_TAC</a>
+       <t>`(x:(A^2-&gt;bool)-&gt;bool) <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A)`</t> <a s=13>THEN</a>
+      <a s=27>ASM_SIMP_TAC</a>[] <a s=13>THEN</a> <a s=91>ARITH_TAC</a>;
+      <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+    <a s=24>MATCH_MP_TAC</a> <a s=162>GRAPH_TREE_SWAP_SPHERE_HAS_SIZE</a> <a s=13>THEN</a>
+    <a s=90>MAP_EVERY</a> <a s=26>EXISTS_TAC</a> [<t>`x0:(A^2-&gt;bool)-&gt;bool`</t>; <t>`x1:(A^2-&gt;bool)-&gt;bool`</t>] <a s=13>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=308>BRUHAT_TITS_NEIGHBOURS_HAS_SIZE</a>]]);;
+
+<k>let</k> <d s=309>LATTICE_VERTEX_TWISTED_ORBITAL_SWAP</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>f</v> <v>g</v> <v>d</v> <v>x0</v> <v>x1</v> <v>m</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=232>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f</v>,<v>g</v>) <a s=5>/\</a>
+        <v>d</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> <v>K</v>) <a s=5>/\</a>
+        <v>x0</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <v>x1</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) 1 <v>x0</v> <v>x1</v> <a s=5>/\</a> <a s=99>~</a>(<v>x0</v> = <v>x1</v>) <a s=5>/\</a>
+        <a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v> <v>x0</v> = <v>x1</v> <a s=5>/\</a>
+        <a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v> <v>x1</v> = <v>x0</v>
+        <a s=8>==&gt;</a> <a s=244>twisted_fixed_vertex_set</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>d</v> <v>f</v> = {} <a s=5>/\</a>
+            <a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>m</v> <m c=1>+</m> 2) <v>d</v> <v>f</v> =
+            <a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>m</v> <m c=1>+</m> 1) <v>d</v> <v>f</v> <a s=5>/\</a>
+            <a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>m</v> <m c=1>+</m> 1) <v>d</v> <v>f</v> =
+            {x | x <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+                 (<a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>m</v> <v>x0</v> x <a s=101>\/</a>
+                  <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>m</v> <v>x1</v> x)}`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>;
+                 <t>`<a s=225>lattice_vertex_twisted_action</a> K (d:A^2^2) f`</t>;
+                 <t>`x0:(A^2-&gt;bool)-&gt;bool`</t>; <t>`x1:(A^2-&gt;bool)-&gt;bool`</t>]
+    <a s=303>BRUHAT_TITS_SWAP_ORBITAL</a>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a>
+   [<a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=13>THEN</a> <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=20>THENL</a>
+     [<a s=24>MATCH_MP_TAC</a> <a s=245>LATTICE_VERTEX_TWISTED_ACTION_IN_LATTICE_VERTICES</a>;
+      <a s=24>MATCH_MP_TAC</a> <a s=223>LATTICE_VERTEX_TWISTED_ACTION_DISTANCE</a>] <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=119>CONJUNCTS_THEN2</a> (<a s=65>LABEL_TAC</a> <g>"nofix"</g>) (<a s=119>CONJUNCTS_THEN2</a>
+    (<a s=65>LABEL_TAC</a> <g>"odd"</g>) (<a s=119>CONJUNCTS_THEN2</a> (<a s=65>LABEL_TAC</a> <g>"eq"</g>) (<a s=310>K</a> <a s=69>ALL_TAC</a>)))) <a s=13>THEN</a>
+  <a s=11>REPEAT</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+   [<a s=157>GEN_REWRITE_TAC</a> <a s=58>I</a> [<a s=167>EXTENSION</a>] <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=246>IN_TWISTED_FIXED_VERTEX_SET</a>; <a s=173>NOT_IN_EMPTY</a>] <a s=13>THEN</a>
+    <a s=66>X_GEN_TAC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"nofix"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t>) <a s=13>THEN</a>
+    <a s=150>CONV_TAC</a> <m c=3>TAUT</m>;
+    <a s=157>GEN_REWRITE_TAC</a> <a s=58>I</a> [<a s=167>EXTENSION</a>] <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=302>IN_TWISTED_ORBITAL_BALL</a>] <a s=13>THEN</a>
+    <a s=66>X_GEN_TAC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"odd"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=140>SPECL</a> [<t>`m:num`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>]) <a s=13>THEN</a>
+    <a s=150>CONV_TAC</a> <m c=3>TAUT</m>;
+    <a s=157>GEN_REWRITE_TAC</a> <a s=58>I</a> [<a s=167>EXTENSION</a>] <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=302>IN_TWISTED_ORBITAL_BALL</a>; <a s=130>IN_ELIM_THM</a>] <a s=13>THEN</a>
+    <a s=66>X_GEN_TAC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"eq"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=140>SPECL</a> [<t>`m:num`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>]) <a s=13>THEN</a>
+    <a s=150>CONV_TAC</a> <m c=3>TAUT</m>]);;
+
+<k>let</k> <d s=311>LATTICE_VERTEX_TWISTED_ORBITAL_SWAP_CARD</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>f</v> <v>g</v> <v>d</v> <v>x0</v> <v>x1</v>.
+        <a s=175>DVR</a> <v>R</v> <a s=5>/\</a> <a s=176>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=232>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <a s=105>FINITE</a>(<a s=183>ring_carrier</a>(<a s=304>quotient_ring</a> <v>R</v> (<a s=305>ideal_generated</a> <v>R</v> {<v>p</v>}))) <a s=5>/\</a>
+        <a s=177>lattice_integral_aut</a> ((<v>R</v>,<v>K</v>),<v>h</v>) (<v>f</v>,<v>g</v>) <a s=5>/\</a>
+        <v>d</v> <a s=6>IN</a> <a s=7>group_carrier</a>(<a s=224>general_linear_group</a> <v>K</v>) <a s=5>/\</a>
+        <v>x0</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <v>x1</v> <a s=6>IN</a> <a s=212>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=234>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) 1 <v>x0</v> <v>x1</v> <a s=5>/\</a> <a s=99>~</a>(<v>x0</v> = <v>x1</v>) <a s=5>/\</a>
+        <a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v> <v>x0</v> = <v>x1</v> <a s=5>/\</a>
+        <a s=225>lattice_vertex_twisted_action</a> <v>K</v> <v>d</v> <v>f</v> <v>x1</v> = <v>x0</v>
+        <a s=8>==&gt;</a> <a s=244>twisted_fixed_vertex_set</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>d</v> <v>f</v> = {} <a s=5>/\</a>
+            (<a s=3>!</a><v>r</v>. <a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>r</v> <m c=1>+</m> 2) <v>d</v> <v>f</v> <a s=287>DIFF</a>
+                 <a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>r</v> <m c=1>+</m> 1) <v>d</v> <v>f</v> = {}) <a s=5>/\</a>
+            (<a s=3>!</a><v>r</v>. <a s=105>FINITE</a>(<a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>r</v> <m c=1>+</m> 1) <v>d</v> <v>f</v> <a s=287>DIFF</a>
+                        <a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>r</v>) <v>d</v> <v>f</v>) <a s=5>/\</a>
+                 <a s=306>CARD</a>(<a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>r</v> <m c=1>+</m> 1) <v>d</v> <v>f</v> <a s=287>DIFF</a>
+                      <a s=301>twisted_orbital_ball</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (2 <m c=5>*</m> <v>r</v>) <v>d</v> <v>f</v>) =
+                 2 <m c=5>*</m> <a s=306>CARD</a>(<a s=183>ring_carrier</a>
+                       (<a s=304>quotient_ring</a> <v>R</v> (<a s=305>ideal_generated</a> <v>R</v> {<v>p</v>}))) <a s=165>EXP</a> <v>r</v>)`</t>,
+  <a s=11>REPEAT</a> <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=14>STRIP_TAC</a> <a s=13>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=37>STRIP_ASSUME_TAC</a> <a s=38>o</a>
+    <a s=39>MATCH_MP</a> <a s=180>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=13>THEN</a>
+  <a s=41>MP_TAC</a>(<a s=42>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>;
+                 <t>`<a s=225>lattice_vertex_twisted_action</a> K (d:A^2^2) f`</t>;
+                 <t>`x0:(A^2-&gt;bool)-&gt;bool`</t>; <t>`x1:(A^2-&gt;bool)-&gt;bool`</t>]
+    <a s=303>BRUHAT_TITS_SWAP_ORBITAL</a>) <a s=13>THEN</a>
+  <a s=77>ANTS_TAC</a> <a s=20>THENL</a>
+   [<a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a> <a s=80>CONJ_TAC</a> <a s=13>THEN</a> <a s=11>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=20>THENL</a>
+     [<a s=24>MATCH_MP_TAC</a> <a s=245>LATTICE_VERTEX_TWISTED_ACTION_IN_LATTICE_VERTICES</a>;
+      <a s=24>MATCH_MP_TAC</a> <a s=223>LATTICE_VERTEX_TWISTED_ACTION_DISTANCE</a>] <a s=13>THEN</a>
+    <a s=26>EXISTS_TAC</a> <t>`g:B-&gt;B`</t> <a s=13>THEN</a> <a s=23>ASM_REWRITE_TAC</a>[];
+    <a s=69>ALL_TAC</a>] <a s=13>THEN</a>
+  <a s=23>ASM_REWRITE_TAC</a>[] <a s=13>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=119>CONJUNCTS_THEN2</a> (<a s=65>LABEL_TAC</a> <g>"nofix"</g>) (<a s=119>CONJUNCTS_THEN2</a>
+    (<a s=65>LABEL_TAC</a> <g>"odd"</g>) (<a s=119>CONJUNCTS_THEN2</a> <a s=68>ASSUME_TAC</a> (<a s=65>LABEL_TAC</a> <g>"card"</g>)))) <a s=13>THEN</a>
+  <a s=11>REPEAT</a> <a s=80>CONJ_TAC</a> <a s=20>THENL</a>
+   [<a s=157>GEN_REWRITE_TAC</a> <a s=58>I</a> [<a s=167>EXTENSION</a>] <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=246>IN_TWISTED_FIXED_VERTEX_SET</a>; <a s=173>NOT_IN_EMPTY</a>] <a s=13>THEN</a>
+    <a s=66>X_GEN_TAC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"nofix"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=83>SPEC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t>) <a s=13>THEN</a>
+    <a s=150>CONV_TAC</a> <m c=3>TAUT</m>;
+    <a s=66>X_GEN_TAC</a> <t>`r:num`</t> <a s=13>THEN</a>
+    <a s=157>GEN_REWRITE_TAC</a> <a s=58>I</a> [<a s=167>EXTENSION</a>] <a s=13>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=291>IN_DIFF</a>; <a s=302>IN_TWISTED_ORBITAL_BALL</a>; <a s=173>NOT_IN_EMPTY</a>] <a s=13>THEN</a>
+    <a s=66>X_GEN_TAC</a> <t>`x:(A^2-&gt;bool)-&gt;bool`</t> <a s=13>THEN</a>
+    <a s=82>USE_THEN</a> <g>"odd"</g> (<a s=41>MP_TAC</a> <a s=38>o</a> <a s=140>SPECL</a> [<t>`r:num`</t>; <t>`x:(A^2-&gt;bool)-&gt;bool`</t>]) <a s=13>THEN</a>
+    <a s=150>CONV_TAC</a> <m c=3>TAUT</m>;
+    <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=108>GSYM</a> <a s=312>HAS_SIZE</a>] <a s=13>THEN</a>
+    <a s=61>SUBGOAL_THEN</a>
+     <t>`<a s=301>twisted_orbital_ball</a> (R,K) h (h p) (2 <m c=5>*</m> r <m c=1>+</m> 1) (d:A^2^2) f <a s=287>DIFF</a>
+      <a s=301>twisted_orbital_ball</a> (R,K) h (h p) (2 <m c=5>*</m> r) d f =
+      {x | x <a s=6>IN</a> <a s=212>lattice_vertices</a> (R,K) (h:B-&gt;A) <a s=5>/\</a>
+           <a s=234>lattice_vertex_within</a> (R,K) h (h p) (2 <m c=5>*</m> r <m c=1>+</m> 1) x
+             (<a s=225>lattice_vertex_twisted_action</a> K d f x) <a s=5>/\</a>
+           <a s=99>~</a><a s=234>lattice_vertex_within</a> (R,K) h (h p) (2 <m c=5>*</m> r) x
+              (<a s=225>lattice_vertex_twisted_action</a> K d f x)}`</t>
+    <a s=133>SUBST1_TAC</a> <a s=20>THENL</a>
+     [<a s=157>GEN_REWRITE_TAC</a> <a s=58>I</a> [<a s=167>EXTENSION</a>] <a s=13>THEN</a>
+      <a s=17>REWRITE_TAC</a>[<a s=291>IN_DIFF</a>; <a s=302>IN_TWISTED_ORBITAL_BALL</a>;
+                  <a s=130>IN_ELIM_THM</a>] <a s=13>THEN</a>
+      <a s=12>GEN_TAC</a> <a s=13>THEN</a> <a s=150>CONV_TAC</a> <m c=3>TAUT</m>;
+      <a s=82>USE_THEN</a> <g>"card"</g> (<k>fun</k> th -&gt; <a s=17>REWRITE_TAC</a>[<a href="#L1360">th</a>])]]);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[254,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2959,"../../hol-light/Library/iter.ml.html"],[3057,"../../hol-light/nums.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3070,"../../hol-light/smt.ml.html"],[829,"graphs.ml.html"],[3045,"../../hol-light/int.ml.html"],[3017,"../../hol-light/arith.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[3053,"../../hol-light/meson.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3026,"../../hol-light/class.ml.html"],[257,"bruhat_tits_local.ml.html"],[3030,"../../hol-light/equal.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[2871,"../../hol-light/ANT/dedekind_struct.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[967,"lattice_orbital.ml.html"],[968,"lattice_tree.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[3025,"../../hol-light/cart.ml.html"],[258,"bruhat_tits_neighbours.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[253,"bruhat_tits.ml.html"],[255,"bruhat_tits_distance.ml.html"],[2971,"../../hol-light/Library/ring_groups.ml.html"],[2846,"../../hol-light/ANT/algmisc.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,45,0],[2,907,115],[3,244,70],[4,5775,1498],[3,98,68],[5,39,680],[4,30,1464],[3,159,69],[6,8,16],[4,372,1472],[2,183,16],[2,518,65],[2,134,8],[2,688,89],[2,466,61],[7,165,21],[8,666,55],[6,7,0],[4,371,62],[2,134,9],[9,1875,62],[4,5774,566],[8,675,59],[2,582,73],[4,5790,568],[2,474,64],[8,738,76],[4,375,63],[1,60,1],[10,103,66],[10,194,72],[11,75,564],[12,274,273],[13,44795,2797],[2,273,38],[2,642,80],[2,671,85],[14,28,7],[15,501,17],[10,514,40],[2,446,58],[3,294,36],[16,19,17],[10,521,41],[16,24,2],[2,639,79],[2,458,60],[10,183,70],[10,182,17],[17,979,70],[1,75,2],[10,201,73],[10,188,71],[11,105,570],[12,49,270],[18,2659,1253],[8,640,44],[14,20,3],[10,200,20],[10,187,18],[2,705,92],[11,78,565],[19,1767,256],[12,278,274],[2,244,31],[2,472,62],[2,432,57],[2,249,32],[2,177,14],[8,670,57],[5,350,55],[12,60,4],[2,698,91],[14,95,20],[20,327,40],[21,492,52],[2,762,100],[11,2192,494],[12,137,19],[2,538,67],[11,2159,492],[2,285,40],[3,249,31],[10,873,53],[2,636,78],[22,171,19],[22,371,52],[3,426,73],[23,622,9],[2,192,19],[11,2190,493],[22,165,18],[11,122,571],[19,1764,255],[12,842,281],[18,2662,1254],[20,330,42],[12,882,140],[3,429,74],[1,134,3],[3,373,72],[3,124,13],[12,334,57],[1,158,4],[5,134,696],[5,117,692],[3,326,71],[24,373,43],[5,374,59],[2,473,63],[2,319,43],[5,334,54],[3,286,35],[12,662,108],[5,145,698],[5,3617,486],[5,1507,260],[5,253,45],[2,620,75],[12,440,75],[10,586,47],[10,107,7],[10,216,22],[10,536,44],[1,226,5],[5,3596,481],[5,1025,191],[5,116,15],[5,257,46],[5,63,4],[3,136,14],[7,69,36],[2,404,53],[17,981,71],[8,748,79],[14,93,19],[15,165,10],[24,66,7],[2,291,41],[3,263,32],[10,578,46],[23,726,11],[2,544,68],[2,550,69],[8,732,73],[1,335,6],[2,407,54],[10,270,29],[10,366,34],[2,350,46],[24,333,39],[1,401,7],[11,130,572],[12,146,271],[25,54,373],[12,295,278],[8,662,53],[24,145,23],[24,139,22],[2,276,39],[8,644,46],[1,441,8],[10,83,62],[5,2119,707],[12,219,272],[5,91,686],[5,45,1],[5,182,31],[5,2162,323],[23,896,15],[5,122,17],[5,190,33],[5,174,29],[1,486,9],[26,52,33],[27,14188,2729],[28,91,37],[29,194,63],[28,98,38],[27,14199,1177],[28,90,3],[27,6139,2705],[27,45,2673],[27,6175,2711],[27,6174,639],[27,6844,719],[30,2792,384],[31,127,108],[31,116,107],[30,2798,164],[30,2787,162],[21,652,71],[31,118,20],[31,130,22],[29,132,54],[29,185,62],[29,141,55],[28,255,18],[23,506,7],[28,199,17],[29,184,14],[27,11228,1029],[27,11510,1057],[29,360,24],[28,60,1],[27,6282,652],[5,120,693],[29,193,15],[10,226,23],[2,556,70],[1,579,10],[29,149,56],[29,503,32],[2,392,50],[5,987,184],[16,18,0],[31,15,106],[1,622,11],[28,170,16],[28,299,19],[12,350,60],[32,664,10],[1,671,12],[30,349,366],[28,103,39],[28,102,5],[2,603,74],[33,33,4],[10,984,59],[29,684,44],[1,702,13],[27,11217,2721],[29,159,58],[28,135,45],[28,107,40],[34,2935,54],[6,31,5],[29,619,40],[28,106,6],[29,678,43],[35,857,12],[23,736,12],[1,774,14],[28,117,42],[28,394,24],[28,472,29],[1,856,15],[27,2208,2691],[30,90,364],[27,65,2678],[4,481,1473],[36,111,45],[12,717,279],[11,87,568],[19,397,242],[11,1184,580],[11,2121,585],[34,3167,56],[10,207,21],[29,153,57],[29,549,37],[30,115,8],[4,36,1466],[30,81,362],[30,86,363],[4,41,6],[3,163,19],[4,42,11],[21,541,57],[30,353,22],[30,7845,320],[30,76,361],[30,7908,325],[30,216,13],[30,106,6],[24,57,5],[30,119,9],[27,9689,939],[27,53,2675],[2,400,52],[8,766,80],[4,5799,569],[32,649,9],[32,1474,19],[1,969,16],[28,142,46],[5,103,690],[28,447,26],[10,525,42],[12,716,112],[5,198,35],[28,559,35],[37,367,24],[11,1855,456],[11,511,232],[1,1015,17],[32,1274,17],[28,339,22],[1,1056,18],[1,1092,19],[28,148,47],[28,566,36],[1,1152,20],[27,10583,2719],[27,4567,2702],[5,2017,706],[32,677,11],[23,1139,17],[1,1252,21],[14,22,4],[1,1299,22],[5,2118,319]];window.HOLDOC_SETS=[[32,33,34],[54,55,56],[62,63,64],[86,87],[93,94,95,96],[153,154,155],[254,255],[256,257]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

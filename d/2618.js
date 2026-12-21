@@ -1,0 +1,1 @@
+HOLDOC.defs(2618,[["value","IS_AUTOMORPHIC_FN_AT_OF_FUNDAMENTAL_DOMAIN_COVERS_MOD_CENTRE","","FLT/spectralcuspfd.ml:34"]]);

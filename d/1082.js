@@ -1,0 +1,1 @@
+HOLDOC.defs(1082,[["value","TSUM_INTCAST_POW_INV_EQ_SUM_BERNOULLIFUN","","FLT/mf_eisbernoulli.ml:59"],["value","TSUM_INV_CUBE_CONGR_ONE_NE_ZERO_AND_EXISTS_ISINTEGRAL","","FLT/mf_eisbernoulli.ml:703"]]);

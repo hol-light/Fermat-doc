@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/mg_s_ltjoin.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/mg_s_ltjoin.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/mg_s_ltjoin.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (13)</summary><ul class="outline"><li class="k-value"><a href="#L35" title="mg_s_ltjoin_saved_tie">mg_s_ltjoin_saved_tie</a></li>
+<li class="k-value"><a href="#L68" title="mg_s_ltjoin_eta_hidden">mg_s_ltjoin_eta_hidden</a></li>
+<li class="k-value"><a href="#L125" title="mg_s_ltjoin_saved_interface">mg_s_ltjoin_saved_interface</a></li>
+<li class="k-theorem"><a href="#L137" title="MGSL_NEWFORM_FULL">MGSL_NEWFORM_FULL</a></li>
+<li class="k-term"><a href="#L245" title="mgsl_ds_tame_new_tm">mgsl_ds_tame_new_tm</a></li>
+<li class="k-theorem"><a href="#L373" title="MG_S_DS_TAME_NEW">MG_S_DS_TAME_NEW</a></li>
+<li class="k-theorem"><a href="#L492" title="LTWF_G3_RESIDUAL">LTWF_G3_RESIDUAL</a></li>
+<li class="k-theorem"><a href="#L609" title="LT_PINNING_OF_WEIGHT_ONE_FORM">LT_PINNING_OF_WEIGHT_ONE_FORM</a></li>
+<li class="k-value"><a href="#L774" title="LTWF_FORM_PAIR_PINNED">LTWF_FORM_PAIR_PINNED</a></li>
+<li class="k-value"><a href="#L875" title="MG_S_LT_WT1">MG_S_LT_WT1</a></li>
+<li class="k-term"><a href="#L1047" title="mgsl_newform_data_tm">mgsl_newform_data_tm</a></li>
+<li class="k-theorem"><a href="#L1124" title="MGSL_NEWFORM_DATA">MGSL_NEWFORM_DATA</a></li>
+<li class="k-theorem"><a href="#L1237" title="MG_S_LT_DATA">MG_S_LT_DATA</a></li></ul></details>
+<details open><summary>Loads (13)</summary><ul><li><a href="ltgaloisrepjoin.ml.html">FLT/ltgaloisrepjoin.ml</a></li><li><a href="cohlevel.ml.html">FLT/cohlevel.ml</a></li><li><a href="ml_aut_shapiro.ml.html">FLT/ml_aut_shapiro.ml</a></li><li><a href="ml_aut_modular_defs.ml.html">FLT/ml_aut_modular_defs.ml</a></li><li><a href="gl2_projective_line.ml.html">FLT/gl2_projective_line.ml</a></li><li><a href="mg_s_ltdata.ml.html">FLT/mg_s_ltdata.ml</a></li><li><a href="curvetaterank.ml.html">FLT/curvetaterank.ml</a></li><li><a href="padics_state.ml.html">FLT/padics_state.ml</a></li><li><a href="modcurve_tateorigin.ml.html">FLT/modcurve_tateorigin.ml</a></li><li><a href="../../hol-light/Library/dedekind_sums.ml.html">Library/dedekind_sums.ml</a></li><li><a href="ecdivcomp.ml.html">FLT/ecdivcomp.ml</a></li><li><a href="mg_top_g1.ml.html">FLT/mg_top_g1.ml</a></li><li><a href="mg_s_defs.ml.html">FLT/mg_s_defs.ml</a></li></ul></details>
+<details><summary>Loaded by (2)</summary><ul><li><a href="mg_s_excl3.ml.html">FLT/mg_s_excl3.ml</a></li><li><a href="mg_s_rm.ml.html">FLT/mg_s_rm.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="1478"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* The data of Langlands and Tunnell, from the lemmas of                     *)</c>
+<c>(* FLT/mg_s_ltdata.ml.                                                       *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   MGSL_NEWFORM_FULL the newform of an eigenform of weight one             *)</c>
+<c>(*   MG_S_DS_TAME_NEW  the newform of the tame conductor (Deligne and        *)</c>
+<c>(*                     Serre), as a normalized newform of its level          *)</c>
+<c>(*   LTWF_G3_RESIDUAL, LT_PINNING_OF_WEIGHT_ONE_FORM, LTWF_FORM_PAIR_PINNED  *)</c>
+<c>(*                     the residual representation of a classical form of    *)</c>
+<c>(*                     weight one and the pinning theorem from it            *)</c>
+<c>(*   MG_S_LT_WT1       the weight one form of Langlands and Tunnell, from    *)</c>
+<c>(*                     the Galois representations of the eigenforms of       *)</c>
+<c>(*                     weight two                                            *)</c>
+<c>(*   MGSL_NEWFORM_DATA the newform of Langlands and Tunnell, with the        *)</c>
+<c>(*                     character chi_-3 and the tame levels                  *)</c>
+<c>(*   MG_S_LT_DATA      the data mgs_lt_data for a semistable curve whose     *)</c>
+<c>(*                     representation on the 3-torsion is irreducible        *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The proofs rest on the representation on the 3-torsion points             *)</c>
+<c>(* (LT_E3_REP), the weight one form (MG_S_LT_WT1, with the two lines, the    *)</c>
+<c>(* descent and the residual statement), two recursions of                    *)</c>
+<c>(* Hecke eigenvalues, the clauses of a normalized newform of weight one and  *)</c>
+<c>(* the Euler factors with the tame level                                     *)</c>
+<c>(* (DS_EULER_FACTOR_TAME_LEVEL_LIFT48).                                      *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Loading. The files of the curves below FLT/mg_top_g1.ml use the name      *)</c>
+<c>(* eta as a variable, and eta is a constant once the first needs line has    *)</c>
+<c>(* loaded Autoformalization/fourier_transform.ml: so the needs lines of the  *)</c>
+<c>(* files of the curves, down to that of FLT/mg_top_g1.ml, are under a        *)</c>
+<c>(* bracket that hides the constant. Seven of these lines are there for the   *)</c>
+<c>(* numeral priorities alone: with them every file of the curves is read      *)</c>
+<c>(* under an order of the priorities under which it has been read before.     *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=0>mg_s_ltjoin_saved_tie</d> = !<a s=1>type_invention_error</a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="ltgaloisrepjoin.ml.html"><g>"FLT/ltgaloisrepjoin.ml"</g></a>;;
+<a s=3>prioritize_complex</a>();;
+<a s=4>prioritize_int</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cohlevel.ml.html"><g>"FLT/cohlevel.ml"</g></a>;;
+<a s=3>prioritize_complex</a>();;
+<a s=4>prioritize_int</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="ml_aut_shapiro.ml.html"><g>"FLT/ml_aut_shapiro.ml"</g></a>;;
+<a s=4>prioritize_int</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=3>prioritize_complex</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="ml_aut_modular_defs.ml.html"><g>"FLT/ml_aut_modular_defs.ml"</g></a>;;
+<a s=3>prioritize_complex</a>();;
+<a s=4>prioritize_int</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="gl2_projective_line.ml.html"><g>"FLT/gl2_projective_line.ml"</g></a>;;
+<a s=3>prioritize_complex</a>();;
+<a s=4>prioritize_int</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="mg_s_ltdata.ml.html"><g>"FLT/mg_s_ltdata.ml"</g></a>;;
+<k>let</k> <d s=7>mg_s_ltjoin_eta_hidden</d> = <a s=8>is_hidden</a> <g>"eta"</g>;;
+<a s=9>hide_constant</a> <g>"eta"</g>;;
+<a s=4>prioritize_int</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=3>prioritize_complex</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="curvetaterank.ml.html"><g>"FLT/curvetaterank.ml"</g></a>;;
+<a s=3>prioritize_complex</a>();;
+<a s=4>prioritize_int</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=4>prioritize_int</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=3>prioritize_complex</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=4>prioritize_int</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=3>prioritize_complex</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="padics_state.ml.html"><g>"FLT/padics_state.ml"</g></a>;;
+<a s=4>prioritize_int</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=3>prioritize_complex</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="modcurve_tateorigin.ml.html"><g>"FLT/modcurve_tateorigin.ml"</g></a>;;
+<a s=4>prioritize_int</a>();;
+<a s=3>prioritize_complex</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="../../hol-light/Library/dedekind_sums.ml.html"><g>"Library/dedekind_sums.ml"</g></a>;;
+<a s=4>prioritize_int</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=3>prioritize_complex</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="ecdivcomp.ml.html"><g>"FLT/ecdivcomp.ml"</g></a>;;
+<a s=4>prioritize_int</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=3>prioritize_complex</a>();;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="mg_top_g1.ml.html"><g>"FLT/mg_top_g1.ml"</g></a>;;
+<k>if</k> not <a s=7>mg_s_ltjoin_eta_hidden</a> <k>then</k> <a s=10>unhide_constant</a> <g>"eta"</g>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="mg_s_defs.ml.html"><g>"FLT/mg_s_defs.ml"</g></a>;;
+<a s=4>prioritize_int</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=3>prioritize_complex</a>();;
+<a s=1>type_invention_error</a> := <a s=0>mg_s_ltjoin_saved_tie</a>;;
+
+<k>let</k> <d s=11>mg_s_ltjoin_saved_interface</d> = !<a s=12>the_interface</a>;;
+<a s=4>prioritize_int</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=3>prioritize_complex</a>();;
+<a s=5>prioritize_num</a>();;
+<a s=1>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The newform of an eigenform of weight one, with the clause that it is a   *)</c>
+<c>(* normalized newform of its level M for its character.                      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=13>MGSL_NEWFORM_FULL</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a>(<v>N</v>:num) (<v>f</v>:<a s=16>complex</a>-&gt;<a s=16>complex</a>) (<v>chi</v>:num-&gt;<a s=16>complex</a>).
+     <a s=17>~</a>(<v>N</v> = 0) <a s=18>/\</a> <a s=19>cusp_form</a> 1 (<a s=20>congruence_subgroup_1</a> <v>N</v>) <v>f</v> <a s=18>/\</a>
+         <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> 1 = <a s=24>Cx</a>(<m c=0>&amp;</m>1) <a s=18>/\</a>
+     (<a s=15>!</a><v>p</v> <v>n</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> <v>N</v>)
+            <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>p</v> <m c=2>*</m> <v>n</v>) <m c=3>+</m>
+                <v>chi</v> <v>p</v> <m c=2>*</m> (if <v>p</v> <m c=1>divides</m> <v>n</v> then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>n</v> DIV <v>p</v>)
+                         else <a s=24>Cx</a>(<m c=0>&amp;</m>0)) =
+                <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> <v>p</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> <v>n</v>) <a s=18>/\</a>
+     (<a s=15>!</a><v>l</v> <v>n</v>. <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <v>l</v> <m c=1>divides</m> <v>N</v>
+            <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>l</v> <m c=2>*</m> <v>n</v>) =
+                <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> <v>l</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> <v>n</v>)
+     <a s=28>==&gt;</a> <a s=35>?</a><v>M</v> (<v>eps</v>:num-&gt;<a s=16>complex</a>) (<v>g</v>:<a s=16>complex</a>-&gt;<a s=16>complex</a>) (<v>g'</v>:<a s=16>complex</a>-&gt;<a s=16>complex</a>) <v>c</v>.
+           <a s=17>~</a>(<v>M</v> = 0) <a s=18>/\</a> <v>M</v> <m c=1>divides</m> <v>N</v> <a s=18>/\</a> <a s=36>dirichlet_character</a> <v>M</v> <v>eps</v> <a s=18>/\</a>
+           <a s=37>normnew_char</a> <v>M</v> 1 <v>eps</v> <v>g</v> <a s=18>/\</a>
+           <a s=19>cusp_form</a> 1 (<a s=20>congruence_subgroup_1</a> <v>M</v>) <v>g</v> <a s=18>/\</a>
+               <a s=19>cusp_form</a> 1 (<a s=20>congruence_subgroup_1</a> <v>M</v>) <v>g'</v> <a s=18>/\</a>
+           <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> 1 = <a s=24>Cx</a>(<m c=0>&amp;</m>1) <a s=18>/\</a>
+           (<a s=15>!</a><v>p</v> <v>n</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> <v>M</v>)
+                  <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> (<v>p</v> <m c=2>*</m> <v>n</v>) <m c=3>+</m>
+                      <v>eps</v> <v>p</v> <m c=2>*</m>
+                          (if <v>p</v> <m c=1>divides</m> <v>n</v> then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> (<v>n</v> DIV <v>p</v>)
+                               else <a s=24>Cx</a>(<m c=0>&amp;</m>0)) =
+                      <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> <v>p</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> <v>n</v>) <a s=18>/\</a>
+           (<a s=15>!</a><v>l</v> <v>n</v>. <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <v>l</v> <m c=1>divides</m> <v>M</v>
+                  <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> (<v>l</v> <m c=2>*</m> <v>n</v>) =
+                      <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> <v>l</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> <v>n</v>) <a s=18>/\</a>
+           (<a s=15>!</a><v>A</v> <v>z</v>. <v>A</v> <a s=38>IN</a> <a s=39>congruence_subgroup_0</a> <v>M</v> <a s=18>/\</a> <v>z</v> <a s=38>IN</a> <a s=40>upper_halfplane</a>
+                  <a s=28>==&gt;</a> <v>g</v>(<a s=41>fractional_linear</a> <v>A</v> <v>z</v>) =
+                      <v>eps</v> (<a s=42>num_of_int</a> ((<v>A</v><a s=43>$</a>2<a s=43>$</a>2) rem <m c=0>&amp;</m><v>M</v>)) <m c=2>*</m>
+                          (<a s=44>automorphy_factor</a> <v>A</v> <v>z</v> <m c=2>*</m> <v>g</v> <v>z</v>)) <a s=18>/\</a>
+           (<a s=15>!</a><v>n</v>. <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g'</v> <v>n</v> = <a s=45>cnj</a>(<a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> <v>n</v>)) <a s=18>/\</a>
+           <a s=17>~</a>(<v>c</v> = <a s=24>Cx</a>(<m c=0>&amp;</m>0)) <a s=18>/\</a>
+           (<a s=15>!</a><v>z</v> <v>z'</v>. <v>z</v> <a s=38>IN</a> <a s=40>upper_halfplane</a> <a s=18>/\</a> <v>z'</v> <a s=38>IN</a> <a s=40>upper_halfplane</a> <a s=18>/\</a>
+            <v>z'</v> <m c=2>*</m> (<a s=24>Cx</a>(<m c=0>&amp;</m><v>M</v>) <m c=2>*</m> <v>z</v>) = <m c=4>--</m><a s=24>Cx</a>(<m c=0>&amp;</m>1)
+                   <a s=28>==&gt;</a> <v>g</v> <v>z'</v> = <v>c</v> <m c=2>*</m> <v>z</v> <m c=2>*</m> <v>g'</v> <v>z</v>) <a s=18>/\</a>
+           (<a s=15>!</a><v>l</v>. <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <v>l</v> <m c=1>divides</m> <v>M</v> <a s=28>==&gt;</a> <a s=48>norm</a>(<a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> <v>l</v>) <m c=5>&lt;=</m> <m c=0>&amp;</m>1)
+               <a s=18>/\</a>
+           (<a s=15>!</a><v>p</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> <v>N</v>)
+                <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>g</v> <v>p</v> = <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> <v>p</v> <a s=18>/\</a>
+                    <v>eps</v> <v>p</v> = <v>chi</v> <v>p</v>)`</t>,
+  <a s=52>MP_TAC</a>(<a s=53>end_itlist</a> <a s=54>CONJ</a>
+   [<a s=55>HECKEREL_OF_PRIME_RECURSION</a>; <a s=56>HECKE_EIGEN_PRIME_RECURSION</a>;
+    <a s=57>NORMNEW_CHAR_WEIGHT_ONE_CLAUSES</a>]) <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<k>fun</k> th -&gt;
+    <k>let</k> hpr,th1 = <a s=60>CONJ_PAIR</a> <a href="#L181">th</a> <k>in</k>
+    <k>let</k> hepr,ncl = <a s=60>CONJ_PAIR</a> th1 <k>in</k>
+    <a s=61>REPEAT</a> <a s=62>GEN_TAC</a> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+    <t>`<a s=17>~</a>(<a s=15>!</a><v>z</v>. <v>z</v> <a s=38>IN</a> <a s=40>upper_halfplane</a> <a s=28>==&gt;</a> (f:<a s=16>complex</a>-&gt;<a s=16>complex</a>) <v>z</v> = <a s=24>Cx</a>(<m c=0>&amp;</m>0))`</t>
+    <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+     [<a s=59>DISCH_THEN</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=68>SPEC</a> <t>`1`</t> <a s=67>o</a> <a s=69>MATCH_MP</a> <a s=70>MGSL_QCOEFF_ZERO</a>) <a s=58>THEN</a>
+      <a s=71>ASM_REWRITE_TAC</a>[<a s=72>CX_INJ</a>; <a s=73>REAL_OF_NUM_EQ</a>; <a s=74>ARITH_EQ</a>];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`N:num`</t>; <t>`1`</t>; <t>`f:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`chi:num-&gt;<a s=16>complex</a>`</t>]
+      <a s=77>CUSP_FORM_EXISTS_HAS_NEBENTYPUS_OF_QCOEFF_HECKE_EIGEN</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=71>ASM_REWRITE_TAC</a>[<a s=79>LE_REFL</a>] <a s=58>THEN</a> <a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=80>EXISTS_TAC</a> <t>`<a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) (f:<a s=16>complex</a>-&gt;<a s=16>complex</a>) p`</t> <a s=58>THEN</a>
+      <a s=81>ASM_SIMP_TAC</a>[];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=82>REWRITE_TAC</a>[<a s=83>SUB_REFL</a>; <a s=84>complex_pow</a>; <a s=85>COMPLEX_MUL_RID</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`eps0:num-&gt;<a s=16>complex</a>`</t> <a s=87>STRIP_ASSUME_TAC</a>) <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a> <t>`<a s=88>cusp_form_char</a> 1 N (eps0:num-&gt;<a s=16>complex</a>) f`</t> <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+     [<a s=89>ASM_MESON_TAC</a>[<a s=90>GAMMA1_HAS_NEBENTYPUS_IFF_CHAR</a>]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a> <t>`<a s=91>heckerel</a> (eps0:num-&gt;<a s=16>complex</a>) 1 (<a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f)`</t>
+    <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+     [<a s=92>MATCH_MP_TAC</a> <a href="#L182">hpr</a> <a s=58>THEN</a> <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+      <a s=92>MATCH_MP_TAC</a> <a href="#L183">hepr</a> <a s=58>THEN</a> <a s=80>EXISTS_TAC</a> <t>`N:num`</t> <a s=58>THEN</a>
+      <a s=81>ASM_SIMP_TAC</a>[];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`N:num`</t>; <t>`1`</t>; <t>`eps0:num-&gt;<a s=16>complex</a>`</t>; <t>`f:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>]
+      <a s=93>HECKEREL_EIGEN</a>) <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[<a s=79>LE_REFL</a>] <a s=58>THEN</a> <a s=94>DISCH_TAC</a> <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`N:num`</t>; <t>`eps0:num-&gt;<a s=16>complex</a>`</t>; <t>`f:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>]
+      <a s=95>WEIGHT_ONE_NEWFORM_OF_EIGEN</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=80>EXISTS_TAC</a> <t>`<a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) (f:<a s=16>complex</a>-&gt;<a s=16>complex</a>) n`</t> <a s=58>THEN</a>
+      <a s=81>ASM_SIMP_TAC</a>[];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`M:num`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`h:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+      <a s=87>STRIP_ASSUME_TAC</a>)) <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a> <t>`<a s=17>~</a>(M = 0)`</t> <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+     [<a s=89>ASM_MESON_TAC</a>[<a s=96>DIVIDES_ZERO</a>]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`M:num`</t>; <t>`N:num`</t>; <t>`eps0:num-&gt;<a s=16>complex</a>`</t>] <a s=97>LIFTCHAR</a>) <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`M:num`</t>; <t>`<a s=99>liftchar</a> M N (eps0:num-&gt;<a s=16>complex</a>)`</t>;
+      <t>`h:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>] ncl) <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=100>MAP_EVERY</a> <a s=80>EXISTS_TAC</a> [<t>`M:num`</t>; <t>`<a s=99>liftchar</a> M N (eps0:num-&gt;<a s=16>complex</a>)`</t>;
+      <t>`h:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`<a s=101>conjform</a>(h:<a s=16>complex</a>-&gt;<a s=16>complex</a>)`</t>; <t>`c:<a s=16>complex</a>`</t>] <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+    <a s=102>X_GEN_TAC</a> <t>`p:num`</t> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a> <t>`<m c=6>coprime</m>(p:num,N)`</t> <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+     [<a s=81>ASM_SIMP_TAC</a>[<a s=105>PRIME_COPRIME_EQ</a>]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=81>ASM_SIMP_TAC</a>[] <a s=58>THEN</a> <a s=106>ASM_SMT_TAC</a>[<a s=107>PRIME_IMP_NZ</a>]));;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The newform of the tame conductor: a cusp form of weight one whose        *)</c>
+<c>(* coefficients at almost all primes are the traces of Frobenius elements    *)</c>
+<c>(* in the lift of a representation onto GL2(F_3) has a normalized newform    *)</c>
+<c>(* f' of a level N' with a character eps, with the same traces at the primes *)</c>
+<c>(* not dividing N', eps the determinant there, and the exponent of N' at a   *)</c>
+<c>(* tame prime is 2 minus the dimension of the inertia invariants.            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=108>mgsl_ds_tame_new_tm</d> =
+ <t>`<a s=15>!</a>(k:A ring) (rho:(A-&gt;A)-&gt;int^2^2) (psi:int^2^2-&gt;(int#int)^2^2)
+    (iota:int#int-&gt;<a s=16>complex</a>) (N:num) (f:<a s=16>complex</a>-&gt;<a s=16>complex</a>).
+        <a s=109>qbar_setting</a> k <a s=18>/\</a>
+        <a s=110>residual_galois_rep</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+          (<a s=113>integer_mod_ring</a> 3) rho <a s=18>/\</a>
+        <a s=114>IMAGE</a> rho (<a s=115>group_carrier</a>
+                    (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>)) =
+        <a s=115>group_carrier</a>(<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3)) <a s=18>/\</a>
+        (<a s=15>!</a><v>g</v>. <v>g</v> <a s=38>IN</a> <a s=115>group_carrier</a>
+                    (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>)
+             <a s=28>==&gt;</a> <a s=118>ring_matrix_det</a> (<a s=113>integer_mod_ring</a> 3) (rho <v>g</v>) =
+                 <a s=119>cyclotomic_character</a> k 3 <v>g</v>) <a s=18>/\</a>
+        <a s=120>group_homomorphism</a> (<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3),
+                            <a s=117>general_linear_group</a>(<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2)))) psi <a s=18>/\</a>
+        (<a s=15>!</a><v>g</v>. <v>g</v> <a s=38>IN</a> <a s=115>group_carrier</a>(<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3))
+             <a s=28>==&gt;</a> <a s=122>ring_matrix_map</a> <a s=123>lt_red</a> (psi <v>g</v>) = <v>g</v>) <a s=18>/\</a>
+        <a s=124>ring_homomorphism</a>(<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2)),<a s=125>complex_ring</a>) iota <a s=18>/\</a>
+        <a s=17>~</a>(N = 0) <a s=18>/\</a> <a s=19>cusp_form</a> 1 (<a s=20>congruence_subgroup_1</a> N) f <a s=18>/\</a>
+            <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f 1 = <a s=24>Cx</a>(<m c=0>&amp;</m>1) <a s=18>/\</a>
+        (<a s=15>!</a><v>p</v> <v>v</v> <v>m</v> <v>s</v> <v>n</v>.
+           <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> N) <a s=18>/\</a> <a s=126>valuation_lies_over</a> k (<v>v</v>,<v>m</v>) <v>p</v> <a s=18>/\</a>
+           <a s=127>is_frobenius_at</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a> (<v>v</v>,<v>m</v>) <v>p</v> <v>s</v>
+           <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f <v>p</v> =
+               <a s=128>ring_matrix_trace</a> <a s=125>complex_ring</a>
+                 (<a s=122>ring_matrix_map</a> iota (psi(rho <v>s</v>))) <a s=18>/\</a>
+               <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f (<v>p</v> <m c=2>*</m> <v>n</v>) <m c=3>+</m>
+               <a s=118>ring_matrix_det</a> <a s=125>complex_ring</a>
+                 (<a s=122>ring_matrix_map</a> iota (psi(rho <v>s</v>))) <m c=2>*</m>
+               (if <v>p</v> <m c=1>divides</m> <v>n</v> then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f (<v>n</v> DIV <v>p</v>) else <a s=24>Cx</a>(<m c=0>&amp;</m>0))
+                   =
+               <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f <v>p</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f <v>n</v>) <a s=18>/\</a>
+        (<a s=15>!</a><v>l</v> <v>n</v>. <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <v>l</v> <m c=1>divides</m> N
+               <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f (<v>l</v> <m c=2>*</m> <v>n</v>) =
+                   <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f <v>l</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f <v>n</v>)
+        <a s=28>==&gt;</a> <a s=35>?</a><v>N'</v> (<v>eps</v>:num-&gt;<a s=16>complex</a>) <v>f'</v>.
+              <a s=17>~</a>(<v>N'</v> = 0) <a s=18>/\</a> <a s=36>dirichlet_character</a> <v>N'</v> <v>eps</v> <a s=18>/\</a>
+              <a s=37>normnew_char</a> <v>N'</v> 1 <v>eps</v> <v>f'</v> <a s=18>/\</a>
+              <a s=19>cusp_form</a> 1 (<a s=20>congruence_subgroup_1</a> <v>N'</v>) <v>f'</v> <a s=18>/\</a>
+              <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f'</v> 1 = <a s=24>Cx</a>(<m c=0>&amp;</m>1) <a s=18>/\</a>
+              (<a s=15>!</a><v>p</v> <v>v</v> <v>m</v> <v>s</v> <v>n</v>.
+                 <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> <v>N'</v>) <a s=18>/\</a>
+                 <a s=126>valuation_lies_over</a> k (<v>v</v>,<v>m</v>) <v>p</v> <a s=18>/\</a>
+                 <a s=127>is_frobenius_at</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                   (<v>v</v>,<v>m</v>) <v>p</v> <v>s</v>
+                 <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f'</v> <v>p</v> =
+                     <a s=128>ring_matrix_trace</a> <a s=125>complex_ring</a>
+                       (<a s=122>ring_matrix_map</a> iota (psi(rho <v>s</v>))) <a s=18>/\</a>
+                     <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f'</v> (<v>p</v> <m c=2>*</m> <v>n</v>) <m c=3>+</m>
+                     <a s=118>ring_matrix_det</a> <a s=125>complex_ring</a>
+                       (<a s=122>ring_matrix_map</a> iota (psi(rho <v>s</v>))) <m c=2>*</m>
+                     (if <v>p</v> <m c=1>divides</m> <v>n</v> then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f'</v> (<v>n</v> DIV <v>p</v>)
+                      else <a s=24>Cx</a>(<m c=0>&amp;</m>0)) =
+                     <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f'</v> <v>p</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f'</v> <v>n</v>) <a s=18>/\</a>
+              (<a s=15>!</a><v>l</v> <v>n</v>. <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <v>l</v> <m c=1>divides</m> <v>N'</v>
+                     <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f'</v> (<v>l</v> <m c=2>*</m> <v>n</v>) =
+                         <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f'</v> <v>l</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f'</v> <v>n</v>) <a s=18>/\</a>
+              (<a s=15>!</a><v>l</v> <v>v</v> <v>m</v>.
+                 <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <a s=126>valuation_lies_over</a> k (<v>v</v>,<v>m</v>) <v>l</v> <a s=18>/\</a>
+                 <m c=6>coprime</m>(<a s=129>CARD</a>(<a s=114>IMAGE</a> (\<v>t</v>. <a s=122>ring_matrix_map</a> iota (psi(rho <v>t</v>)))
+                          (<a s=115>group_carrier</a>
+                            (<a s=130>inertia_group</a>
+                               (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                               (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>))),<v>l</v>)
+                 <a s=28>==&gt;</a> (<a s=15>!</a><v>e</v>. <v>l</v> <a s=132>EXP</a> <v>e</v> <m c=1>divides</m> <v>N'</v> &lt;=&gt;
+                          <v>e</v> <m c=3>+</m> <a s=133>ds_invariants_dim</a> <a s=125>complex_ring</a>
+                                (<a s=130>inertia_group</a>
+                                   (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                                   (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>)
+                                (\<v>t</v>. <a s=122>ring_matrix_map</a> iota (psi(rho <v>t</v>)))
+                          <m c=5>&lt;=</m> 2) <a s=18>/\</a>
+                     (<a s=15>!</a><v>s</v>. <a s=127>is_frobenius_at</a>
+                            (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a> (<v>v</v>,<v>m</v>) <v>l</v> <v>s</v>
+                          <a s=28>==&gt;</a> (<a s=15>!</a><v>x</v>. <v>x</v> <a s=38>IN</a> <a s=134>ds_invariants</a> <a s=125>complex_ring</a>
+                                         (<a s=130>inertia_group</a>
+                                            (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                                            (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>)
+                                         (\<v>t</v>. <a s=122>ring_matrix_map</a> iota
+                                                (psi(rho <v>t</v>)))
+                                   <a s=28>==&gt;</a> <m c=7>matrix_action</m> <a s=125>complex_ring</a>
+                                         (\<v>t</v>. <a s=122>ring_matrix_map</a> iota
+                                                (psi(rho <v>t</v>))) <v>s</v> <v>x</v> <a s=38>IN</a>
+                                       <a s=134>ds_invariants</a> <a s=125>complex_ring</a>
+                                         (<a s=130>inertia_group</a>
+                                            (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                                            (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>)
+                                         (\<v>t</v>. <a s=122>ring_matrix_map</a> iota
+                                                (psi(rho <v>t</v>)))) <a s=18>/\</a>
+                              <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f'</v> <v>l</v> =
+                              <a s=137>ds_invariants_trace</a> <a s=125>complex_ring</a>
+                                (<a s=130>inertia_group</a>
+                                   (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                                   (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>)
+                                (\<v>t</v>. <a s=122>ring_matrix_map</a> iota (psi(rho <v>t</v>))) <v>s</v>)) <a s=18>/\</a>
+              (<a s=15>!</a><v>p</v> <v>v</v> <v>m</v> <v>s</v>.
+                 <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> <v>N'</v>) <a s=18>/\</a>
+                 <a s=126>valuation_lies_over</a> k (<v>v</v>,<v>m</v>) <v>p</v> <a s=18>/\</a>
+                 <a s=127>is_frobenius_at</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                   (<v>v</v>,<v>m</v>) <v>p</v> <v>s</v>
+                 <a s=28>==&gt;</a> <v>eps</v> <v>p</v> =
+                     <a s=118>ring_matrix_det</a> <a s=125>complex_ring</a>
+                       (<a s=122>ring_matrix_map</a> iota (psi(rho <v>s</v>))))`</t>;;
+
+<c>(* The statement in words. Given: a field k with qbar_setting k; a           *)</c>
+<c>(* representation rho modulo 3 of its Galois group onto GL_2(Z/3) whose      *)</c>
+<c>(* determinant is the cyclotomic character; a homomorphism psi from          *)</c>
+<c>(* GL_2(Z/3) to GL_2 of zsqrtd_ring(-2) that is a section of the reduction;  *)</c>
+<c>(* a ring homomorphism iota from that ring to the complex numbers; and a     *)</c>
+<c>(* cusp form f of weight one on Gamma_1(N) with first coefficient 1 such     *)</c>
+<c>(* that at every prime p not dividing N its p-th coefficient is the trace    *)</c>
+<c>(* of iota(psi(rho s)) for the Frobenius elements s at p, with the           *)</c>
+<c>(* recursion of the coefficients at p by the determinant of that matrix,     *)</c>
+<c>(* and such that its coefficients are multiplicative at the primes dividing  *)</c>
+<c>(* N. Then there are N' &gt; 0, a Dirichlet character eps modulo N' and a       *)</c>
+<c>(* normalized newform f' of level N', weight one and character eps with      *)</c>
+<c>(* the same properties for N', such that eps p is that determinant for the   *)</c>
+<c>(* primes p not dividing N', and such that for a prime l at which the        *)</c>
+<c>(* image of the inertia group has order prime to l: l^e divides N' exactly   *)</c>
+<c>(* if e plus the dimension of the invariants of the inertia group is at      *)</c>
+<c>(* most 2, the Frobenius elements at l map the invariants to themselves,     *)</c>
+<c>(* and the l-th coefficient of f' is the trace of a Frobenius element on     *)</c>
+<c>(* the invariants.                                                           *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The newform of the tame conductor (Deligne and Serre) for one kind of     *)</c>
+<c>(* representation: the one that a section psi into the matrices over         *)</c>
+<c>(* zsqrtd_ring(-2) gives from a representation modulo 3 onto GL_2(Z/3) with  *)</c>
+<c>(* cyclotomic determinant; the form found is a normalized newform with a     *)</c>
+<c>(* character whose values are the determinants.                              *)</c>
+<k>let</k> <d s=138>MG_S_DS_TAME_NEW</d> = <a s=14>prove</a>
+ (<a s=108>mgsl_ds_tame_new_tm</a>,
+  <a s=52>MP_TAC</a> <a s=139>DS_EULER_FACTOR_TAME_LEVEL_LIFT48</a> <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<k>fun</k> l48 -&gt;
+    <k>let</k> full = <a s=13>MGSL_NEWFORM_FULL</a> <k>in</k>
+    <a s=61>REPEAT</a> <a s=62>GEN_TAC</a> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`<a s=15>!</a><v>p</v> (<v>v</v>:A-&gt;bool) (<v>m</v>:A-&gt;bool) <v>s</v>.
+        <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> N) <a s=18>/\</a> <a s=126>valuation_lies_over</a> (k:A ring) (<v>v</v>,<v>m</v>) <v>p</v> <a s=18>/\</a>
+        <a s=127>is_frobenius_at</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a> (<v>v</v>,<v>m</v>) <v>p</v> <v>s</v>
+        <a s=28>==&gt;</a> <a s=118>ring_matrix_det</a> <a s=125>complex_ring</a>
+              (<a s=122>ring_matrix_map</a> (iota:int#int-&gt;<a s=16>complex</a>)
+                ((psi:int^2^2-&gt;(int#int)^2^2)((rho:(A-&gt;A)-&gt;int^2^2) <v>s</v>))) =
+            <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) (f:<a s=16>complex</a>-&gt;<a s=16>complex</a>) <v>p</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f <v>p</v> <m c=8>-</m>
+            <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f (<v>p</v> <m c=2>*</m> <v>p</v>)`</t>
+     (<a s=144>LABEL_TAC</a> <g>"det"</g>) <a s=66>THENL</a>
+     [<a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=145>FIRST_X_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>;
+        <t>`s:A-&gt;A`</t>; <t>`p:num`</t>]) <a s=58>THEN</a>
+      <a s=71>ASM_REWRITE_TAC</a>[<a s=146>DIVIDES_REFL</a>] <a s=58>THEN</a>
+      <a s=81>ASM_SIMP_TAC</a>[<a s=147>DIV_REFL</a>; <a s=107>PRIME_IMP_NZ</a>] <a s=58>THEN</a>
+      <a s=148>CONV_TAC</a> <a s=149>COMPLEX_RING</a>;
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`N:num`</t>; <t>`f:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>;
+      <t>`\<v>p</v>. <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) (f:<a s=16>complex</a>-&gt;<a s=16>complex</a>) <v>p</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f <v>p</v> <m c=8>-</m>
+           <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f (<v>p</v> <m c=2>*</m> <v>p</v>)`</t>] <a href="#L377">full</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=100>MAP_EVERY</a> <a s=102>X_GEN_TAC</a> [<t>`p:num`</t>; <t>`n:num`</t>] <a s=58>THEN</a>
+      <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`k:A ring`</t>; <t>`p:num`</t>] <a s=150>LT_FROBENIUS_EXISTS</a>) <a s=58>THEN</a>
+      <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`v:A-&gt;bool`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`m:A-&gt;bool`</t>
+        (<a s=86>X_CHOOSE_THEN</a> <t>`s:A-&gt;A`</t> <a s=87>STRIP_ASSUME_TAC</a>))) <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"det"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>;
+        <t>`s:A-&gt;A`</t>]) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=59>DISCH_THEN</a>(<a s=152>SUBST1_TAC</a> <a s=67>o</a> <a s=153>SYM</a>)] <a s=58>THEN</a>
+      <a s=145>FIRST_X_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>;
+        <t>`s:A-&gt;A`</t>; <t>`n:num`</t>]) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=154>SMT_TAC</a>[]];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=82>REWRITE_TAC</a>[] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`M:num`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`eps:num-&gt;<a s=16>complex</a>`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`g:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`g':<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`c:<a s=16>complex</a>`</t> <a s=87>STRIP_ASSUME_TAC</a>))))) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`k:A ring`</t>; <t>`rho:(A-&gt;A)-&gt;int^2^2`</t>;
+      <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>; <t>`iota:int#int-&gt;<a s=16>complex</a>`</t>; <t>`M:num`</t>;
+      <t>`eps:num-&gt;<a s=16>complex</a>`</t>; <t>`g:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`g':<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>;
+      <t>`c:<a s=16>complex</a>`</t>; <t>`N:num`</t>] <a href="#L376">l48</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=66>THENL</a>
+       [<a s=145>FIRST_X_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>;
+          <t>`s:A-&gt;A`</t>; <t>`0`</t>]) <a s=58>THEN</a>
+        <a s=81>ASM_SIMP_TAC</a>[];
+        <a s=151>USE_THEN</a> <g>"det"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>;
+          <t>`s:A-&gt;A`</t>]) <a s=58>THEN</a>
+        <a s=81>ASM_SIMP_TAC</a>[]];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"good"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"tame"</g>) (<a s=144>LABEL_TAC</a> <g>"bad"</g>))) <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`<a s=15>!</a><v>p</v> (<v>v</v>:A-&gt;bool) (<v>m</v>:A-&gt;bool) <v>s</v> <v>n</v>.
+        <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> M) <a s=18>/\</a> <a s=126>valuation_lies_over</a> (k:A ring) (<v>v</v>,<v>m</v>) <v>p</v> <a s=18>/\</a>
+        <a s=127>is_frobenius_at</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a> (<v>v</v>,<v>m</v>) <v>p</v> <v>s</v>
+        <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) (g:<a s=16>complex</a>-&gt;<a s=16>complex</a>) <v>p</v> =
+            <a s=128>ring_matrix_trace</a> <a s=125>complex_ring</a>
+              (<a s=122>ring_matrix_map</a> (iota:int#int-&gt;<a s=16>complex</a>)
+                ((psi:int^2^2-&gt;(int#int)^2^2)((rho:(A-&gt;A)-&gt;int^2^2) <v>s</v>))) <a s=18>/\</a>
+            <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) g (<v>p</v> <m c=2>*</m> <v>n</v>) <m c=3>+</m>
+            <a s=118>ring_matrix_det</a> <a s=125>complex_ring</a>
+              (<a s=122>ring_matrix_map</a> iota (psi(rho <v>s</v>))) <m c=2>*</m>
+            (if <v>p</v> <m c=1>divides</m> <v>n</v> then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) g (<v>n</v> DIV <v>p</v>) else <a s=24>Cx</a>(<m c=0>&amp;</m>0)) =
+            <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) g <v>p</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) g <v>n</v>`</t>
+    <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+     [<a s=61>REPEAT</a> <a s=62>GEN_TAC</a> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"good"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>])
+      <a s=58>THEN</a> <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=68>SPEC</a> <t>`s:A-&gt;A`</t> <a s=67>o</a> <a s=156>CONJUNCT2</a>) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=152>SUBST1_TAC</a> <a s=67>o</a> <a s=153>SYM</a>)) <a s=58>THEN</a>
+      <a s=157>CONJ_TAC</a> <a s=66>THENL</a> [<a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=81>ASM_SIMP_TAC</a>[]];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=100>MAP_EVERY</a> <a s=80>EXISTS_TAC</a>
+     [<t>`M:num`</t>; <t>`eps:num-&gt;<a s=16>complex</a>`</t>; <t>`g:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>] <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=157>CONJ_TAC</a> <a s=66>THENL</a>
+     [<a s=100>MAP_EVERY</a> <a s=102>X_GEN_TAC</a> [<t>`l:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>] <a s=58>THEN</a>
+      <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"tame"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`l:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>])
+      <a s=58>THEN</a> <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> <a s=65>ASSUME_TAC</a>) <a s=58>THEN</a>
+      <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=102>X_GEN_TAC</a> <t>`e:num`</t> <a s=58>THEN</a>
+      <a s=82>REWRITE_TAC</a>[<a s=160>PRIMEPOW_DIVIDES_INDEX</a>] <a s=58>THEN</a>
+      <a s=81>ASM_SIMP_TAC</a>[<a s=161>MESON</a>[<a s=162>PRIME_1</a>] <t>`<a s=25>prime</a> l <a s=28>==&gt;</a> <a s=17>~</a>(l = 1)`</t>] <a s=58>THEN</a>
+      <a s=163>ASM_ARITH_TAC</a>;
+      <a s=100>MAP_EVERY</a> <a s=102>X_GEN_TAC</a> [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`s:A-&gt;A`</t>] <a s=58>THEN</a>
+      <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"good"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>])
+      <a s=58>THEN</a> <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=68>SPEC</a> <t>`s:A-&gt;A`</t> <a s=67>o</a> <a s=156>CONJUNCT2</a>) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=159>ACCEPT_TAC</a> <a s=67>o</a> <a s=156>CONJUNCT2</a>)]));;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The residual representation and the pinning theorem from a classical      *)</c>
+<c>(* form. LTWF_G3_RESIDUAL is LT_G3_RESIDUAL of FLT/ltresidual.ml with the    *)</c>
+<c>(* holomorphic realization replaced by a nonzero form f of weight one and    *)</c>
+<c>(* level M with character chi_-3 whose q-coefficients satisfy the Hecke      *)</c>
+<c>(* relations with the eigenvalues al(lt_rat_prime L p) at the primes p       *)</c>
+<c>(* outside a finite set B that do not divide M (the hypotheses of            *)</c>
+<c>(* W1_ENGINE). The proof is that of LT_G3_RESIDUAL with W1_ENGINE (for the   *)</c>
+<c>(* finite set t0) in place of WEIGHT_ONE_EIGENFORM_OF_REALIZATION; the       *)</c>
+<c>(* finite set s0 of that proof does not occur. LT_PINNING_OF_WEIGHT_ONE_FORM *)</c>
+<c>(* is the pinning theorem LT_PINNING_OF_RESIDUAL_DS with the same change in  *)</c>
+<c>(* its hypothesis 2 (so the binding of Qr is gone); its proof is the main    *)</c>
+<c>(* proof of that theorem with LTWF_G3_RESIDUAL for LT_G3_RESIDUAL. Neither   *)</c>
+<c>(* has the antecedent lt_residual_ds_hyp of the originals: it is the theorem *)</c>
+<c>(* LT_RESIDUAL_DS_OF_EIGENFORM_GALOIS_REP of                                 *)</c>
+<c>(* FLT/rds_ltresidual.ml.                                                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=164>LTWF_G3_RESIDUAL</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a>(L:B ring) (qb:(B#num) ring) (al:(B-&gt;bool)-&gt;<a s=16>complex</a>)
+       (bl:(B-&gt;bool)-&gt;<a s=16>complex</a>) (ph:<a s=16>complex</a>-&gt;int) t0.
+     <a s=165>field</a> qb <a s=18>/\</a> ring_char qb = 0 <a s=18>/\</a> <a s=166>algebraically_closed_field</a> qb <a s=18>/\</a>
+     <a s=167>algebraic_extension</a>(<a s=111>subfield_generated</a> qb {},qb) <a s=112>I</a> <a s=18>/\</a>
+     <a s=124>ring_homomorphism</a>
+       (<a s=131>subring_generated</a> <a s=125>complex_ring</a>
+          {<a s=168>cexp</a>(<a s=24>Cx</a>(<m c=0>&amp;</m>2) <m c=2>*</m> <a s=24>Cx</a> <a s=169>pi</a> <m c=2>*</m> <a s=170>ii</a> <m c=2>*</m> <a s=24>Cx</a>(<m c=0>&amp;</m>1 <m c=9>/</m> <m c=0>&amp;</m>24))},
+        <a s=113>integer_mod_ring</a> 409) ph <a s=18>/\</a>
+     (<a s=35>?</a><v>M</v> <v>f</v> <v>B</v>. <a s=17>~</a>(<v>M</v> = 0) <a s=18>/\</a> 3 <m c=1>divides</m> <v>M</v> <a s=18>/\</a>
+              <a s=88>cusp_form_char</a> 1 <v>M</v>
+                (\<v>n</v>. <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>n</v>))) <v>f</v> <a s=18>/\</a>
+              <a s=17>~</a>(<a s=15>!</a><v>z</v>. <v>z</v> <a s=38>IN</a> <a s=40>upper_halfplane</a> <a s=28>==&gt;</a> <v>f</v> <v>z</v> = <a s=24>Cx</a>(<m c=0>&amp;</m>0)) <a s=18>/\</a> <a s=174>FINITE</a> <v>B</v> <a s=18>/\</a>
+              <a s=15>!</a><v>p</v> <v>n</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <a s=38>IN</a> <v>B</v>) <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> <v>M</v>)
+                    <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>p</v> <m c=2>*</m> <v>n</v>) <m c=3>+</m>
+                        <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>p</v>)) <m c=2>*</m>
+                        (if <v>p</v> <m c=1>divides</m> <v>n</v> then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>n</v> DIV <v>p</v>)
+                         else <a s=24>Cx</a>(<m c=0>&amp;</m>0)) =
+                        al(<a s=175>lt_rat_prime</a> L <v>p</v>) <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> <v>n</v>) <a s=18>/\</a>
+     (<a s=35>?</a><v>s</v>. <a s=174>FINITE</a> <v>s</v> <a s=18>/\</a>
+          <a s=15>!</a><v>p</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <a s=38>IN</a> <v>s</v>)
+              <a s=28>==&gt;</a> bl(<a s=175>lt_rat_prime</a> L <v>p</v>) = <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>p</v>))) <a s=18>/\</a>
+     <a s=174>FINITE</a> t0 <a s=18>/\</a>
+     (<a s=15>!</a><v>p</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <a s=38>IN</a> t0)
+          <a s=28>==&gt;</a> al(<a s=175>lt_rat_prime</a> L <v>p</v>) <a s=38>IN</a>
+              <a s=176>ring_carrier</a>(<a s=131>subring_generated</a> <a s=125>complex_ring</a>
+                {<a s=168>cexp</a>(<a s=24>Cx</a>(<m c=0>&amp;</m>2) <m c=2>*</m> <a s=24>Cx</a> <a s=169>pi</a> <m c=2>*</m> <a s=170>ii</a> <m c=2>*</m> <a s=24>Cx</a>(<m c=0>&amp;</m>1 <m c=9>/</m> <m c=0>&amp;</m>24))}))
+     <a s=28>==&gt;</a> <a s=35>?</a>(r1:(B#num-&gt;B#num)-&gt;int^2^2) S1.
+           <a s=110>residual_galois_rep</a> (<a s=111>subfield_generated</a> qb {},qb) <a s=112>I</a>
+             (<a s=113>integer_mod_ring</a> 409) r1 <a s=18>/\</a>
+           <a s=174>FINITE</a> S1 <a s=18>/\</a>
+           <a s=15>!</a><v>p</v> <v>v</v> <v>m</v> <v>f</v>.
+             <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <a s=38>IN</a> S1) <a s=18>/\</a> <a s=126>valuation_lies_over</a> qb (<v>v</v>,<v>m</v>) <v>p</v> <a s=18>/\</a>
+             <a s=127>is_frobenius_at</a> (<a s=111>subfield_generated</a> qb {},qb) <a s=112>I</a>
+               (<v>v</v>,<v>m</v>) <v>p</v> <v>f</v>
+             <a s=28>==&gt;</a> <a s=128>ring_matrix_trace</a> (<a s=113>integer_mod_ring</a> 409) (r1 <v>f</v>) =
+                 ph(al(<a s=175>lt_rat_prime</a> L <v>p</v>)) <a s=18>/\</a>
+                 <a s=118>ring_matrix_det</a> (<a s=113>integer_mod_ring</a> 409) (r1 <v>f</v>) =
+                 ph(bl(<a s=175>lt_rat_prime</a> L <v>p</v>))`</t>,
+  <a s=61>REPEAT</a> <a s=62>GEN_TAC</a> <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a>
+   (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a>
+     (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=155>CONJUNCTS_THEN2</a>
+       (<a s=86>X_CHOOSE_THEN</a> <t>`M0:num`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`f0:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+         (<a s=86>X_CHOOSE_THEN</a> <t>`B0:num-&gt;bool`</t> <a s=87>STRIP_ASSUME_TAC</a>)))
+       <a s=87>STRIP_ASSUME_TAC</a>)))))) <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=177>BETA_RULE</a>(<a s=98>SPECL</a>
+   [<t>`M0:num`</t>; <t>`f0:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`B0:num-&gt;bool`</t>;
+    <t>`\<v>p</v>:num. (al:(B-&gt;bool)-&gt;<a s=16>complex</a>)(<a s=175>lt_rat_prime</a> (L:B ring) <v>p</v>)`</t>;
+    <t>`t0:num-&gt;bool`</t>] <a s=178>W1_ENGINE</a>)) <a s=58>THEN</a>
+  <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+   [<a s=71>ASM_REWRITE_TAC</a>[];
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`M:num`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`g:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+      (<a s=86>X_CHOOSE_THEN</a> <t>`c:num-&gt;<a s=16>complex</a>`</t> <a s=87>STRIP_ASSUME_TAC</a>)))] <a s=58>THEN</a>
+  <a s=145>FIRST_X_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=179>GEN_REWRITE_RULE</a> <a s=180>I</a> [<a s=181>formal_hecke_eigensystem</a>] <a s=67>o</a>
+    <a s=182>check</a> (<k>fun</k> th -&gt; <k>try</k> fst(<a s=183>dest_const</a>(fst(<a s=184>strip_comb</a>(<a s=185>concl</a> <a href="#L547">th</a>)))) =
+                    <g>"formal_hecke_eigensystem"</g> <k>with</k> Failure _ -&gt; <k>false</k>)) <a s=58>THEN</a>
+  <a s=82>REWRITE_TAC</a>[<a s=186>COMPLEX_RING_CLAUSES</a>] <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a>
+    (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=144>LABEL_TAC</a> <g>"hk"</g>))) <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`M:num`</t>;
+    <t>`\<v>n</v>. if <m c=6>coprime</m>(<v>n</v>,M) then <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>n</v>)) else <a s=24>Cx</a>(<m c=0>&amp;</m>0)`</t>]
+    <a s=187>LT_G3_EPS</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+  <a s=64>SUBGOAL_THEN</a> <t>`<a s=15>!</a><v>p</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> M) <a s=28>==&gt;</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> 3 <m c=2>*</m> M)`</t>
+  <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+   [<a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a> <t>`p <m c=1>divides</m> 3 <a s=188>\/</a> p <m c=1>divides</m> M`</t> <a s=52>MP_TAC</a> <a s=66>THENL</a>
+     [<a s=106>ASM_SMT_TAC</a>[<a s=189>PRIME_DIVPROD</a>]; <a s=71>ASM_REWRITE_TAC</a>[]] <a s=58>THEN</a>
+    <a s=106>ASM_SMT_TAC</a>[<a s=190>DIVIDES_PRIME_PRIME</a>; <a s=191>EQT_ELIM</a>(<a s=192>PRIME_CONV</a> <t>`<a s=25>prime</a> 3`</t>)];
+    <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+  <a s=64>SUBGOAL_THEN</a>
+   <t>`<a s=15>!</a><v>p</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> = 409)
+        <a s=28>==&gt;</a> <a s=17>~</a>(<a s=193>ring_of_num</a> (<a s=113>integer_mod_ring</a> 409) <v>p</v> =
+              <a s=194>ring_0</a> (<a s=113>integer_mod_ring</a> 409))`</t>
+  <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+   [<a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=195>UNDISCH_TAC</a> <t>`<a s=193>ring_of_num</a> (<a s=113>integer_mod_ring</a> 409) p =
+                 <a s=194>ring_0</a> (<a s=113>integer_mod_ring</a> 409)`</t> <a s=58>THEN</a>
+    <a s=82>REWRITE_TAC</a>[<a s=196>INTEGER_MOD_RING_OF_NUM</a>; <a s=197>INTEGER_MOD_RING</a>; <a s=198>INT_REM_EQ_0</a>;
+                <a s=199>GSYM</a> <a s=200>num_divides</a>] <a s=58>THEN</a>
+    <a s=106>ASM_SMT_TAC</a>[<a s=190>DIVIDES_PRIME_PRIME</a>; <a s=191>EQT_ELIM</a>(<a s=192>PRIME_CONV</a> <t>`<a s=25>prime</a> 409`</t>)];
+    <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`qb:(B#num)ring`</t>; <t>`<a s=113>integer_mod_ring</a> 409`</t>]
+    <a s=201>LT_RESIDUAL_DS_OF_EIGENFORM_GALOIS_REP</a>) <a s=58>THEN</a>
+  <a s=82>REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a>
+   [<t>`M:num`</t>;
+    <t>`\<v>n</v>. if <m c=6>coprime</m>(<v>n</v>,M) then <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>n</v>)) else <a s=24>Cx</a>(<m c=0>&amp;</m>0)`</t>;
+    <t>`g:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>;
+    <t>`<a s=176>ring_carrier</a>(<a s=131>subring_generated</a> <a s=125>complex_ring</a>
+       {<a s=168>cexp</a>(<a s=24>Cx</a>(<m c=0>&amp;</m>2) <m c=2>*</m> <a s=24>Cx</a> <a s=169>pi</a> <m c=2>*</m> <a s=170>ii</a> <m c=2>*</m> <a s=24>Cx</a>(<m c=0>&amp;</m>1 <m c=9>/</m> <m c=0>&amp;</m>24))})`</t>;
+    <t>`ph:<a s=16>complex</a>-&gt;int`</t>]) <a s=58>THEN</a>
+  <a s=148>CONV_TAC</a>(<a s=202>REDEPTH_CONV</a> <a s=203>let_CONV</a>) <a s=58>THEN</a> <a s=82>REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+   [<a s=71>ASM_REWRITE_TAC</a>[<a s=204>SUBRING_SUBRING_GENERATED</a>;
+      <a s=205>SUBRING_GENERATED_BY_SUBRING_GENERATED</a>; <a s=206>FIELD_INTEGER_MOD_RING</a>;
+      <a s=207>FINITE_INTEGER_MOD_RING</a>; <a s=191>EQT_ELIM</a>(<a s=192>PRIME_CONV</a> <t>`<a s=25>prime</a> 409`</t>); <a s=74>ARITH_EQ</a>]
+        <a s=58>THEN</a>
+    <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=61>REPEAT</a> <a s=62>GEN_TAC</a> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=66>THENL</a>
+     [<a s=208>REMOVE_THEN</a> <g>"hk"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=68>SPEC</a> <t>`p:num`</t>) <a s=58>THEN</a>
+      <a s=81>ASM_SIMP_TAC</a>[<a s=105>PRIME_COPRIME_EQ</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=82>REWRITE_TAC</a>[<a href="#L594">th</a>]);
+      <a s=64>SUBGOAL_THEN</a> <t>`<a s=17>~</a>((p:num) <a s=38>IN</a> t0)`</t> <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+       [<a s=106>ASM_SMT_TAC</a>[<a s=107>PRIME_IMP_NZ</a>]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=81>ASM_SIMP_TAC</a>[]];
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`r:(B#num-&gt;B#num)-&gt;int^2^2`</t>
+      (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=144>LABEL_TAC</a> <g>"rp"</g>)))] <a s=58>THEN</a>
+  <a s=80>EXISTS_TAC</a> <t>`r:(B#num-&gt;B#num)-&gt;int^2^2`</t> <a s=58>THEN</a>
+  <a s=80>EXISTS_TAC</a> <t>`{p | p <m c=1>divides</m> M} <a s=209>UNION</a> {409} <a s=209>UNION</a> s`</t> <a s=58>THEN</a>
+  <a s=81>ASM_SIMP_TAC</a>[<a s=210>FINITE_UNION</a>; <m c=10>FINITE_DIVISORS</m>; <a s=213>FINITE_SING</a>] <a s=58>THEN</a>
+  <a s=82>REWRITE_TAC</a>[<a s=214>IN_UNION</a>; <a s=215>IN_ELIM_THM</a>; <a s=216>IN_SING</a>; <a s=217>NOT_IN_EMPTY</a>;
+              <a s=218>DE_MORGAN_THM</a>] <a s=58>THEN</a>
+  <a s=61>REPEAT</a> <a s=62>GEN_TAC</a> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+  <a s=151>USE_THEN</a> <g>"rp"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=68>SPEC</a> <t>`p:num`</t>) <a s=58>THEN</a> <a s=81>ASM_SIMP_TAC</a>[] <a s=58>THEN</a>
+  <a s=89>ASM_MESON_TAC</a>[]);;
+
+<k>let</k> <d s=219>LT_PINNING_OF_WEIGHT_ONE_FORM</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a>(<v>L</v>:B ring) (<v>e</v>:(B-&gt;B)-&gt;int^2^2) (<v>N</v>:B-&gt;bool) <v>a</v> <v>b</v>.
+     let Q0 = <a s=111>subfield_generated</a> <v>L</v> {} in
+     let K6 = <a s=111>subfield_generated</a> <v>L</v> (<a s=220>fixed_field</a> <v>L</v> (<a s=221>lt_quat_h</a> <v>L</v> <v>e</v>)) in
+     <a s=222>number_field</a> <v>L</v> <a s=18>/\</a> <a s=223>galois_extension</a>(Q0,<v>L</v>) <a s=112>I</a> <a s=18>/\</a>
+     <a s=224>group_isomorphism</a>
+       (<a s=116>galois_group</a>(Q0,<v>L</v>) <a s=112>I</a>,<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3)) <v>e</v> <a s=18>/\</a>
+     <a s=225>lt_det_dictionary_row</a> <v>L</v> <v>e</v> <a s=18>/\</a>
+     <a s=226>hecke_eigensystem</a> Q0 <a s=125>complex_ring</a> (<v>N</v>,<v>a</v>,<v>b</v>) <a s=18>/\</a>
+     (<a s=35>?</a><v>M</v> <v>f</v> <v>B</v>. <a s=17>~</a>(<v>M</v> = 0) <a s=18>/\</a> 3 <m c=1>divides</m> <v>M</v> <a s=18>/\</a>
+              <a s=88>cusp_form_char</a> 1 <v>M</v>
+                (\<v>n</v>. <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>n</v>))) <v>f</v> <a s=18>/\</a>
+              <a s=17>~</a>(<a s=15>!</a><v>z</v>. <v>z</v> <a s=38>IN</a> <a s=40>upper_halfplane</a> <a s=28>==&gt;</a> <v>f</v> <v>z</v> = <a s=24>Cx</a>(<m c=0>&amp;</m>0)) <a s=18>/\</a> <a s=174>FINITE</a> <v>B</v> <a s=18>/\</a>
+              <a s=15>!</a><v>p</v> <v>n</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <a s=38>IN</a> <v>B</v>) <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> <v>M</v>)
+                    <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>p</v> <m c=2>*</m> <v>n</v>) <m c=3>+</m>
+                        <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>p</v>)) <m c=2>*</m>
+                        (if <v>p</v> <m c=1>divides</m> <v>n</v> then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>n</v> DIV <v>p</v>)
+                         else <a s=24>Cx</a>(<m c=0>&amp;</m>0)) =
+                        <v>a</v>(<a s=175>lt_rat_prime</a> <v>L</v> <v>p</v>) <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> <v>n</v>) <a s=18>/\</a>
+     (<a s=35>?</a><v>s</v>. <a s=174>FINITE</a> <v>s</v> <a s=18>/\</a>
+          <a s=15>!</a><v>p</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <a s=38>IN</a> <v>s</v>)
+              <a s=28>==&gt;</a> <v>b</v>(<a s=175>lt_rat_prime</a> <v>L</v> <v>p</v>) = <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>p</v>))) <a s=18>/\</a>
+     <a s=227>agrees_away_from_finite</a> K6
+       (<a s=228>formal_base_change</a> (Q0,K6) <a s=112>I</a> <a s=125>complex_ring</a> (<v>N</v>,<v>a</v>,<v>b</v>))
+       (<a s=229>eigensystem_map</a> <a s=230>lt_iota</a> (<a s=231>lt_lift_trace_seed</a> <v>L</v> <v>e</v> (<a s=221>lt_quat_h</a> <v>L</v> <v>e</v>)))
+     <a s=28>==&gt;</a> <a s=35>?</a><v>c</v> <v>t</v>.
+           (<v>c</v> = (\<v>v</v>. <a s=24>Cx</a>(<m c=0>&amp;</m>1)) <a s=188>\/</a> <v>c</v> = (\<v>v</v>. <a s=230>lt_iota</a>(<a s=232>lt_chi3_weight</a> <v>L</v> <v>v</v>))) <a s=18>/\</a>
+           <a s=174>FINITE</a> <v>t</v> <a s=18>/\</a>
+           <a s=15>!</a><v>l</v> <v>Q</v>. <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <a s=17>~</a>(<v>l</v> <a s=38>IN</a> <v>t</v>) <a s=18>/\</a>
+                 <a s=233>prime_ideal</a> (<a s=234>ring_of_integers</a> <v>L</v>) <v>Q</v> <a s=18>/\</a> <a s=193>ring_of_num</a> <v>L</v> <v>l</v> <a s=38>IN</a> <v>Q</v> <a s=18>/\</a>
+                 <a s=174>FINITE</a>(<a s=176>ring_carrier</a>(<a s=235>quotient_ring</a> (<a s=234>ring_of_integers</a> <v>L</v>) <v>Q</v>))
+                 <a s=28>==&gt;</a> <a s=35>?</a><v>M</v>. <v>M</v> <a s=38>IN</a> <a s=236>lt_lift_closure</a> <a s=18>/\</a>
+                         <a s=122>ring_matrix_map</a> <a s=123>lt_red</a> <v>M</v> =
+                         <v>e</v>(<a s=237>frobenius_element</a>(Q0,<v>L</v>) <a s=112>I</a> (<a s=234>ring_of_integers</a> <v>L</v>) <v>Q</v>)
+                           <a s=18>/\</a>
+                         <v>c</v>(<a s=175>lt_rat_prime</a> <v>L</v> <v>l</v>) <m c=2>*</m> <v>a</v>(<a s=175>lt_rat_prime</a> <v>L</v> <v>l</v>) =
+                         <a s=230>lt_iota</a>(<a s=128>ring_matrix_trace</a> (<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2))) <v>M</v>) <a s=18>/\</a>
+                         <v>b</v>(<a s=175>lt_rat_prime</a> <v>L</v> <v>l</v>) =
+                         <a s=230>lt_iota</a>(<a s=118>ring_matrix_det</a> (<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2))) <v>M</v>)`</t>,
+  <a s=61>REPEAT</a> <a s=62>GEN_TAC</a> <a s=58>THEN</a> <a s=148>CONV_TAC</a>(<a s=238>TOP_DEPTH_CONV</a> <a s=203>let_CONV</a>) <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=100>MAP_EVERY</a> <a s=65>ASSUME_TAC</a> (<a s=239>CONJUNCTS</a> <a href="#L649">th</a>)) <a s=58>THEN</a>
+  <a s=158>FIRST_ASSUM</a>(<a s=65>ASSUME_TAC</a> <a s=67>o</a> <a s=69>MATCH_MP</a> <a s=240>GROUP_ISOMORPHISM_IMP_HOMOMORPHISM</a>) <a s=58>THEN</a>
+  <a s=158>FIRST_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=69>MATCH_MP</a> <a s=241>LT_G5_QBAR_EMBED</a>) <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`qb:(B#num)ring`</t>
+   (<a s=86>X_CHOOSE_THEN</a> <t>`j:B-&gt;B#num`</t> <a s=87>STRIP_ASSUME_TAC</a>)) <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`L:B ring`</t>; <t>`qb:(B#num)ring`</t>; <t>`j:B-&gt;B#num`</t>]
+    <a s=242>LT_G5_RESTRICT</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`res:(B#num-&gt;B#num)-&gt;(B-&gt;B)`</t>
+   (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a>
+     (<k>fun</k> th -&gt; <a s=65>ASSUME_TAC</a> <a href="#L659">th</a> <a s=58>THEN</a>
+                <a s=86>X_CHOOSE_THEN</a> <t>`B0:B-&gt;bool`</t> <a s=87>STRIP_ASSUME_TAC</a> <a href="#L659">th</a>)))) <a s=58>THEN</a>
+  <a s=52>MP_TAC</a> <a s=243>LT_G1_HOM</a> <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`ph:<a s=16>complex</a>-&gt;int`</t> <a s=87>STRIP_ASSUME_TAC</a>) <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`L:B ring`</t>; <t>`e:(B-&gt;B)-&gt;int^2^2`</t>; <t>`N:B-&gt;bool`</t>;
+                 <t>`a:(B-&gt;bool)-&gt;<a s=16>complex</a>`</t>; <t>`b:(B-&gt;bool)-&gt;<a s=16>complex</a>`</t>]
+    <a s=244>LT_G9_T0</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`t0:num-&gt;bool`</t> <a s=87>STRIP_ASSUME_TAC</a>) <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=98>SPECL</a>
+   [<t>`L:B ring`</t>; <t>`qb:(B#num)ring`</t>; <t>`a:(B-&gt;bool)-&gt;<a s=16>complex</a>`</t>;
+    <t>`b:(B-&gt;bool)-&gt;<a s=16>complex</a>`</t>; <t>`ph:<a s=16>complex</a>-&gt;int`</t>; <t>`t0:num-&gt;bool`</t>]
+   <a s=164>LTWF_G3_RESIDUAL</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`r1:(B#num-&gt;B#num)-&gt;int^2^2`</t>
+   (<a s=86>X_CHOOSE_THEN</a> <t>`S1:num-&gt;bool`</t> <a s=87>STRIP_ASSUME_TAC</a>)) <a s=58>THEN</a>
+  <a s=158>FIRST_ASSUM</a>(<a s=87>STRIP_ASSUME_TAC</a> <a s=67>o</a> <a s=179>GEN_REWRITE_RULE</a> <a s=180>I</a> [<a s=245>residual_galois_rep</a>])
+    <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a>
+   [<t>`L:B ring`</t>; <t>`qb:(B#num)ring`</t>; <t>`j:B-&gt;B#num`</t>;
+    <t>`res:(B#num-&gt;B#num)-&gt;(B-&gt;B)`</t>; <t>`e:(B-&gt;B)-&gt;int^2^2`</t>; <t>`N:B-&gt;bool`</t>;
+    <t>`a:(B-&gt;bool)-&gt;<a s=16>complex</a>`</t>; <t>`b:(B-&gt;bool)-&gt;<a s=16>complex</a>`</t>;
+    <t>`r1:(B#num-&gt;B#num)-&gt;int^2^2`</t>; <t>`ph:<a s=16>complex</a>-&gt;int`</t>; <t>`S1:num-&gt;bool`</t>]
+   <a s=246>LT_G4_CLOSE</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=94>DISCH_TAC</a> <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a>
+   [<t>`L:B ring`</t>; <t>`qb:(B#num)ring`</t>; <t>`j:B-&gt;B#num`</t>;
+    <t>`res:(B#num-&gt;B#num)-&gt;(B-&gt;B)`</t>; <t>`B0:B-&gt;bool`</t>; <t>`e:(B-&gt;B)-&gt;int^2^2`</t>;
+    <t>`r1:(B#num-&gt;B#num)-&gt;int^2^2`</t>; <t>`ph:<a s=16>complex</a>-&gt;int`</t>]
+   <a s=247>LT_G7_USE</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`eps:int`</t>
+   (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> <a s=65>ASSUME_TAC</a>)) <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a>
+   [<t>`L:B ring`</t>; <t>`qb:(B#num)ring`</t>; <t>`res:(B#num-&gt;B#num)-&gt;(B-&gt;B)`</t>;
+    <t>`e:(B-&gt;B)-&gt;int^2^2`</t>; <t>`r1:(B#num-&gt;B#num)-&gt;int^2^2`</t>; <t>`ph:<a s=16>complex</a>-&gt;int`</t>;
+    <t>`eps:int`</t>] <a s=248>LT_G9_DET</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=94>DISCH_TAC</a> <a s=58>THEN</a>
+  <a s=158>FIRST_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=69>MATCH_MP</a> <a s=249>LT_G5_UNRAMIFIED_COFINITE</a>) <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`tU:num-&gt;bool`</t> <a s=87>STRIP_ASSUME_TAC</a>) <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`L:B ring`</t>; <t>`e:(B-&gt;B)-&gt;int^2^2`</t>; <t>`N:B-&gt;bool`</t>;
+                 <t>`a:(B-&gt;bool)-&gt;<a s=16>complex</a>`</t>; <t>`b:(B-&gt;bool)-&gt;<a s=16>complex</a>`</t>]
+    <a s=250>LT_G4_AP_ROOTS</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`tA:num-&gt;bool`</t> <a s=87>STRIP_ASSUME_TAC</a>) <a s=58>THEN</a>
+  <a s=80>EXISTS_TAC</a>
+   <t>`if eps = <a s=251>ring_1</a>(<a s=113>integer_mod_ring</a> 409) then (\<v>v</v>:B-&gt;bool. <a s=24>Cx</a>(<m c=0>&amp;</m>1))
+    else (\<v>v</v>. <a s=230>lt_iota</a>(<a s=232>lt_chi3_weight</a> (L:B ring) <v>v</v>))`</t> <a s=58>THEN</a>
+  <a s=80>EXISTS_TAC</a> <t>`tA <a s=209>UNION</a> tU <a s=209>UNION</a> S1 <a s=209>UNION</a> {3}`</t> <a s=58>THEN</a>
+  <a s=82>REWRITE_TAC</a>[<a s=210>FINITE_UNION</a>; <a s=213>FINITE_SING</a>; <a s=214>IN_UNION</a>; <a s=216>IN_SING</a>; <a s=217>NOT_IN_EMPTY</a>;
+              <a s=218>DE_MORGAN_THM</a>]
+    <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=157>CONJ_TAC</a> <a s=66>THENL</a> [<a s=252>COND_CASES_TAC</a> <a s=58>THEN</a> <a s=82>REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+  <a s=100>MAP_EVERY</a> <a s=102>X_GEN_TAC</a> [<t>`l:num`</t>; <t>`Q:B-&gt;bool`</t>] <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+  <a s=64>SUBGOAL_THEN</a>
+   <t>`<a s=253>ramification_index</a> (<a s=254>integer_ring</a>,<a s=234>ring_of_integers</a> L) (<a s=255>ring_of_int</a> L)
+      (Q:B-&gt;bool) = 1`</t>
+  <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+   [<a s=158>FIRST_ASSUM</a>(<a s=92>MATCH_MP_TAC</a> <a s=67>o</a> <a s=68>SPEC</a> <t>`l:num`</t>) <a s=58>THEN</a> <a s=71>ASM_REWRITE_TAC</a>[];
+    <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+  <a s=145>FIRST_X_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`l:num`</t>; <t>`Q:B-&gt;bool`</t>]) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`w1:<a s=16>complex</a>`</t>
+   (<a s=86>X_CHOOSE_THEN</a> <t>`w2:<a s=16>complex</a>`</t> <a s=87>STRIP_ASSUME_TAC</a>)) <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`L:B ring`</t>; <t>`qb:(B#num)ring`</t>; <t>`j:B-&gt;B#num`</t>; <t>`l:num`</t>;
+                 <t>`Q:B-&gt;bool`</t>] <a s=256>LT_G5_FROB_LIFT_EMBED</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`v:B#num-&gt;bool`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`m:B#num-&gt;bool`</t>
+   (<a s=86>X_CHOOSE_THEN</a> <t>`g:B#num-&gt;B#num`</t> <a s=87>STRIP_ASSUME_TAC</a>))) <a s=58>THEN</a>
+  <a s=145>FIRST_X_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a>
+   [<t>`l:num`</t>; <t>`v:B#num-&gt;bool`</t>; <t>`m:B#num-&gt;bool`</t>; <t>`g:B#num-&gt;B#num`</t>]) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+  <a s=64>SUBGOAL_THEN</a>
+   <t>`<a s=118>ring_matrix_det</a> (<a s=113>integer_mod_ring</a> 3)
+      ((e:(B-&gt;B)-&gt;int^2^2)
+        (<a s=237>frobenius_element</a>(<a s=111>subfield_generated</a> L {},L) <a s=112>I</a>
+          (<a s=234>ring_of_integers</a> L) Q)) =
+    <a s=193>ring_of_num</a> (<a s=113>integer_mod_ring</a> 3) l`</t>
+  <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+   [<a s=195>UNDISCH_TAC</a> <t>`<a s=225>lt_det_dictionary_row</a> (L:B ring) e`</t> <a s=58>THEN</a>
+    <a s=82>REWRITE_TAC</a>[<a s=257>lt_det_dictionary_row</a>] <a s=58>THEN</a> <a s=59>DISCH_THEN</a> <a s=92>MATCH_MP_TAC</a> <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=92>MATCH_MP_TAC</a> <a s=258>LT_G9_UNRAM_INERTIA</a> <a s=58>THEN</a>
+    <a s=80>EXISTS_TAC</a> <t>`l:num`</t> <a s=58>THEN</a> <a s=71>ASM_REWRITE_TAC</a>[];
+    <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`L:B ring`</t>; <t>`Q:B-&gt;bool`</t>; <t>`l:num`</t>;
+                 <t>`<a s=193>ring_of_num</a> (<a s=113>integer_mod_ring</a> 3) l`</t>] <a s=259>LT_G8_CHI3</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=59>DISCH_THEN</a>(<a s=65>ASSUME_TAC</a> <a s=67>o</a> <a s=260>CONJUNCT1</a>) <a s=58>THEN</a>
+  <a s=52>MP_TAC</a>(<a s=76>ISPECL</a>
+   [<t>`L:B ring`</t>; <t>`qb:(B#num)ring`</t>; <t>`j:B-&gt;B#num`</t>;
+    <t>`res:(B#num-&gt;B#num)-&gt;(B-&gt;B)`</t>; <t>`e:(B-&gt;B)-&gt;int^2^2`</t>;
+    <t>`a:(B-&gt;bool)-&gt;<a s=16>complex</a>`</t>; <t>`b:(B-&gt;bool)-&gt;<a s=16>complex</a>`</t>;
+    <t>`r1:(B#num-&gt;B#num)-&gt;int^2^2`</t>; <t>`ph:<a s=16>complex</a>-&gt;int`</t>; <t>`eps:int`</t>; <t>`l:num`</t>;
+    <t>`Q:B-&gt;bool`</t>; <t>`v:B#num-&gt;bool`</t>; <t>`m:B#num-&gt;bool`</t>; <t>`g:B#num-&gt;B#num`</t>;
+    <t>`w1:<a s=16>complex</a>`</t>; <t>`w2:<a s=16>complex</a>`</t>] <a s=261>LT_G9_PRIME</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+  <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=81>ASM_SIMP_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+  <a s=262>ASM_CASES_TAC</a> <t>`eps = <a s=251>ring_1</a>(<a s=113>integer_mod_ring</a> 409)`</t> <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[<a s=263>COND_ID</a>] <a s=58>THEN</a> <a s=148>CONV_TAC</a>(<a s=264>DEPTH_CONV</a> <a s=265>BETA_CONV</a>) <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+  <a s=80>EXISTS_TAC</a>
+   <t>`<a s=266>lt_lift_of</a>((e:(B-&gt;B)-&gt;int^2^2)
+      (<a s=237>frobenius_element</a>(<a s=111>subfield_generated</a> L {},L) <a s=112>I</a>
+         (<a s=234>ring_of_integers</a> L) Q))`</t> <a s=58>THEN</a>
+  <a s=71>ASM_REWRITE_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The classical pair, pinned. LTWF_FORM_PAIR_PINNED is the counterpart of   *)</c>
+<c>(* LTWA_DESCENT_PAIR_PINNED (FLT/ltwt1assembly.ml): the member c = 1 is      *)</c>
+<c>(* hypothesis 2 of LT_PINNING_OF_WEIGHT_ONE_FORM, and the member with the    *)</c>
+<c>(* twist that the pinning theorem names has eigenvalues al l = lt_iota(tr M) *)</c>
+<c>(* at almost all primes l, M the element of lt_lift_closure over e(Frobenius *)</c>
+<c>(* at Q), Q over l.                                                          *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=267>LTWF_FORM_PAIR_PINNED</d> =
+  <k>let</k> th_pin = <a s=268>CONV_RULE</a>(<a s=238>TOP_DEPTH_CONV</a> <a s=203>let_CONV</a>)
+                 <a s=219>LT_PINNING_OF_WEIGHT_ONE_FORM</a> <k>in</k>
+  <k>let</k> pick_tac cc al =
+    <a s=145>FIRST_X_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=68>SPEC</a> <a href="#L777">cc</a>) <a s=58>THEN</a> <a s=82>REWRITE_TAC</a>[] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`M0:num`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`f0:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+       (<a s=86>X_CHOOSE_THEN</a> <t>`B0:num-&gt;bool`</t> <a s=87>STRIP_ASSUME_TAC</a>))) <a s=58>THEN</a>
+    <a s=100>MAP_EVERY</a> <a s=80>EXISTS_TAC</a>
+     [<a href="#L777">al</a>; <t>`M0:num`</t>; <t>`f0:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`B0:num-&gt;bool`</t>; <t>`t:num-&gt;bool`</t>] <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+    <a s=100>MAP_EVERY</a> <a s=102>X_GEN_TAC</a> [<t>`l:num`</t>; <t>`Q:A-&gt;bool`</t>] <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=145>FIRST_X_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`l:num`</t>; <t>`Q:A-&gt;bool`</t>]) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=81>ASM_SIMP_TAC</a>[<a s=269>LTWA_CHI3_WEIGHT_RAT_PRIME</a>; <a s=270>LTWA_IOTA_REAL</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`M:(int#int)^2^2`</t>
+     (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a>
+       (<a s=65>ASSUME_TAC</a> <a s=67>o</a> <a s=260>CONJUNCT1</a>)))) <a s=58>THEN</a>
+    <a s=80>EXISTS_TAC</a> <t>`M:(int#int)^2^2`</t> <a s=58>THEN</a> <a s=81>ASM_SIMP_TAC</a>[] <k>in</k>
+  <a s=14>prove</a>
+   (<t>`<a s=15>!</a>(<v>L</v>:A ring) (<v>e</v>:(A-&gt;A)-&gt;int^2^2) (<v>N</v>:A-&gt;bool) <v>a</v> <v>b</v>.
+       let Q0 = <a s=111>subfield_generated</a> <v>L</v> {} in
+       let K6 = <a s=111>subfield_generated</a> <v>L</v> (<a s=220>fixed_field</a> <v>L</v> (<a s=221>lt_quat_h</a> <v>L</v> <v>e</v>)) in
+       <a s=222>number_field</a> <v>L</v> <a s=18>/\</a> <a s=223>galois_extension</a>(Q0,<v>L</v>) <a s=112>I</a> <a s=18>/\</a>
+       <a s=224>group_isomorphism</a>
+         (<a s=116>galois_group</a>(Q0,<v>L</v>) <a s=112>I</a>,<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3)) <v>e</v> <a s=18>/\</a>
+       <a s=225>lt_det_dictionary_row</a> <v>L</v> <v>e</v> <a s=18>/\</a>
+       <a s=226>hecke_eigensystem</a> Q0 <a s=125>complex_ring</a> (<v>N</v>,<v>a</v>,<v>b</v>) <a s=18>/\</a>
+       <a s=227>agrees_away_from_finite</a> K6
+         (<a s=228>formal_base_change</a> (Q0,K6) <a s=112>I</a> <a s=125>complex_ring</a> (<v>N</v>,<v>a</v>,<v>b</v>))
+         (<a s=229>eigensystem_map</a> <a s=230>lt_iota</a> (<a s=231>lt_lift_trace_seed</a> <v>L</v> <v>e</v> (<a s=221>lt_quat_h</a> <v>L</v> <v>e</v>))) <a s=18>/\</a>
+       (<a s=35>?</a><v>s</v>. <a s=174>FINITE</a> <v>s</v> <a s=18>/\</a>
+            <a s=15>!</a><v>p</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <a s=38>IN</a> <v>s</v>)
+                <a s=28>==&gt;</a> <v>b</v>(<a s=175>lt_rat_prime</a> <v>L</v> <v>p</v>) = <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>p</v>))) <a s=18>/\</a>
+       (<a s=15>!</a><v>c</v>. <v>c</v> = (\<v>p</v>:num. <a s=24>Cx</a>(<m c=0>&amp;</m>1)) <a s=188>\/</a>
+            <v>c</v> = (\<v>p</v>. <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>p</v>)))
+            <a s=28>==&gt;</a> <a s=35>?</a><v>M</v> <v>f</v> <v>B</v>.
+                  <a s=17>~</a>(<v>M</v> = 0) <a s=18>/\</a> 3 <m c=1>divides</m> <v>M</v> <a s=18>/\</a>
+                  <a s=88>cusp_form_char</a> 1 <v>M</v>
+                    (\<v>n</v>. <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>n</v>))) <v>f</v> <a s=18>/\</a>
+                  <a s=17>~</a>(<a s=15>!</a><v>z</v>. <v>z</v> <a s=38>IN</a> <a s=40>upper_halfplane</a> <a s=28>==&gt;</a> <v>f</v> <v>z</v> = <a s=24>Cx</a>(<m c=0>&amp;</m>0)) <a s=18>/\</a> <a s=174>FINITE</a> <v>B</v> <a s=18>/\</a>
+                  <a s=15>!</a><v>p</v> <v>n</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <a s=38>IN</a> <v>B</v>) <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> <v>M</v>)
+                        <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>p</v> <m c=2>*</m> <v>n</v>) <m c=3>+</m>
+                            <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>p</v>)) <m c=2>*</m>
+                            (if <v>p</v> <m c=1>divides</m> <v>n</v> then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>n</v> DIV <v>p</v>)
+                             else <a s=24>Cx</a>(<m c=0>&amp;</m>0)) =
+                            (<v>c</v> <v>p</v> <m c=2>*</m> <v>a</v>(<a s=175>lt_rat_prime</a> <v>L</v> <v>p</v>)) <m c=2>*</m>
+                                <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> <v>n</v>)
+       <a s=28>==&gt;</a> <a s=35>?</a>(<v>al</v>:num-&gt;<a s=16>complex</a>) <v>M</v> <v>f</v> <v>B</v> <v>t</v>.
+             <a s=17>~</a>(<v>M</v> = 0) <a s=18>/\</a> 3 <m c=1>divides</m> <v>M</v> <a s=18>/\</a>
+             <a s=88>cusp_form_char</a> 1 <v>M</v> (\<v>n</v>. <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>n</v>))) <v>f</v> <a s=18>/\</a>
+             <a s=17>~</a>(<a s=15>!</a><v>z</v>. <v>z</v> <a s=38>IN</a> <a s=40>upper_halfplane</a> <a s=28>==&gt;</a> <v>f</v> <v>z</v> = <a s=24>Cx</a>(<m c=0>&amp;</m>0)) <a s=18>/\</a> <a s=174>FINITE</a> <v>B</v> <a s=18>/\</a>
+             (<a s=15>!</a><v>p</v> <v>n</v>. <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <a s=38>IN</a> <v>B</v>) <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> <v>M</v>)
+                    <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>p</v> <m c=2>*</m> <v>n</v>) <m c=3>+</m>
+                        <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>p</v>)) <m c=2>*</m>
+                        (if <v>p</v> <m c=1>divides</m> <v>n</v> then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> (<v>n</v> DIV <v>p</v>)
+                         else <a s=24>Cx</a>(<m c=0>&amp;</m>0)) =
+                        <v>al</v> <v>p</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>f</v> <v>n</v>) <a s=18>/\</a>
+             <a s=174>FINITE</a> <v>t</v> <a s=18>/\</a>
+             <a s=15>!</a><v>l</v> <v>Q</v>. <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <a s=17>~</a>(<v>l</v> <a s=38>IN</a> <v>t</v>) <a s=18>/\</a>
+                   <a s=233>prime_ideal</a> (<a s=234>ring_of_integers</a> <v>L</v>) <v>Q</v> <a s=18>/\</a>
+                   <a s=193>ring_of_num</a> <v>L</v> <v>l</v> <a s=38>IN</a> <v>Q</v> <a s=18>/\</a>
+                   <a s=174>FINITE</a>(<a s=176>ring_carrier</a>
+                           (<a s=235>quotient_ring</a> (<a s=234>ring_of_integers</a> <v>L</v>) <v>Q</v>))
+                   <a s=28>==&gt;</a> <a s=35>?</a><v>M1</v>. <v>M1</v> <a s=38>IN</a> <a s=236>lt_lift_closure</a> <a s=18>/\</a>
+                            <a s=122>ring_matrix_map</a> <a s=123>lt_red</a> <v>M1</v> =
+                            <v>e</v>(<a s=237>frobenius_element</a>(Q0,<v>L</v>) <a s=112>I</a>
+                                (<a s=234>ring_of_integers</a> <v>L</v>) <v>Q</v>) <a s=18>/\</a>
+                            <v>al</v> <v>l</v> =
+                            <a s=230>lt_iota</a>(<a s=128>ring_matrix_trace</a>
+                                      (<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2))) <v>M1</v>)`</t>,
+    <a s=61>REPEAT</a> <a s=62>GEN_TAC</a> <a s=58>THEN</a> <a s=148>CONV_TAC</a>(<a s=238>TOP_DEPTH_CONV</a> <a s=203>let_CONV</a>) <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=271>REPEAT_TCL</a> <a s=272>CONJUNCTS_THEN</a> <a s=65>ASSUME_TAC</a>) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a>
+     [<t>`L:A ring`</t>; <t>`e:(A-&gt;A)-&gt;int^2^2`</t>; <t>`N:A-&gt;bool`</t>;
+      <t>`a:(A-&gt;bool)-&gt;<a s=16>complex</a>`</t>; <t>`b:(A-&gt;bool)-&gt;<a s=16>complex</a>`</t>]
+     <a href="#L775">th_pin</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+      <a s=158>FIRST_ASSUM</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=68>SPEC</a> <t>`\<v>p</v>:num. <a s=24>Cx</a>(<m c=0>&amp;</m>1)`</t>) <a s=58>THEN</a>
+      <a s=82>REWRITE_TAC</a>[<a s=273>COMPLEX_MUL_LID</a>];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`c':(A-&gt;bool)-&gt;<a s=16>complex</a>`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`t:num-&gt;bool`</t>
+       (<a s=155>CONJUNCTS_THEN2</a> <a s=52>MP_TAC</a> <a s=87>STRIP_ASSUME_TAC</a>))) <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=274>DISJ_CASES_THEN</a> <a s=275>SUBST_ALL_TAC</a>) <a s=66>THENL</a>
+     [<a href="#L777">pick_tac</a> <t>`\<v>p</v>:num. <a s=24>Cx</a>(<m c=0>&amp;</m>1)`</t>
+        <t>`\<v>p</v>:num. <a s=24>Cx</a>(<m c=0>&amp;</m>1) <m c=2>*</m> (a:(A-&gt;bool)-&gt;<a s=16>complex</a>)(<a s=175>lt_rat_prime</a> (L:A ring) <v>p</v>)`</t>;
+      <a href="#L777">pick_tac</a> <t>`\<v>p</v>:num. <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>p</v>))`</t>
+        <t>`\<v>p</v>:num. <a s=24>Cx</a>(real_of_int(<a s=173>chi_neg_three</a> <v>p</v>)) <m c=2>*</m>
+                 (a:(A-&gt;bool)-&gt;<a s=16>complex</a>)(<a s=175>lt_rat_prime</a> (L:A ring) <v>p</v>)`</t>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The weight one form of Langlands and Tunnell. The classical pair          *)</c>
+<c>(* lt_weight_one_form_pair L e holds for all L, e (the local lemma pair,     *)</c>
+<c>(* from the descent); with it the proof is that of LT_WT1_OF_DESCENT_PAIR,   *)</c>
+<c>(* with LTWF_FORM_PAIR_PINNED and LTWF_ZSQRTD_FORM_OF_WEIGHT_ONE_FORM in     *)</c>
+<c>(* place of LTWA_DESCENT_PAIR_PINNED and                                     *)</c>
+<c>(* LTWA_WEIGHT_ONE_FORM_OF_REALIZATION.                                      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=276>MG_S_LT_WT1</d> =
+  <k>let</k> th_pp = <a s=268>CONV_RULE</a>(<a s=238>TOP_DEPTH_CONV</a> <a s=203>let_CONV</a>) <a s=267>LTWF_FORM_PAIR_PINNED</a> <k>in</k>
+  <k>let</k> pair = <a s=14>prove</a>
+   (<t>`<a s=15>!</a>(<v>L</v>:A ring) (<v>e</v>:(A-&gt;A)-&gt;int^2^2).
+        <a s=222>number_field</a> <v>L</v> <a s=18>/\</a>
+        <a s=223>galois_extension</a>(<a s=111>subfield_generated</a> <v>L</v> {},<v>L</v>) <a s=112>I</a> <a s=18>/\</a>
+        <a s=224>group_isomorphism</a>
+          (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> <v>L</v> {},<v>L</v>) <a s=112>I</a>,
+           <a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3)) <v>e</v> <a s=18>/\</a>
+        <a s=225>lt_det_dictionary_row</a> <v>L</v> <v>e</v>
+        <a s=28>==&gt;</a> <a s=277>lt_weight_one_form_pair</a> <v>L</v> <v>e</v>`</t>,
+    <a s=61>REPEAT</a> <a s=62>GEN_TAC</a> <a s=58>THEN</a> <a s=94>DISCH_TAC</a> <a s=58>THEN</a>
+    <a s=92>MATCH_MP_TAC</a> <a s=278>LT_WEIGHT_ONE_FORM_PAIR_OF_DESCENT_STAR</a> <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=92>MATCH_MP_TAC</a> <a s=279>LT_DESCENT_STAR</a> <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[]) <k>in</k>
+  <a s=14>prove</a>
+   (<t>`<a s=15>!</a>(k:A ring) (rho:(A-&gt;A)-&gt;int^2^2) (psi:int^2^2-&gt;(int#int)^2^2).
+           <a s=109>qbar_setting</a> k <a s=18>/\</a>
+           <a s=110>residual_galois_rep</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+             (<a s=113>integer_mod_ring</a> 3) rho <a s=18>/\</a>
+           <a s=114>IMAGE</a> rho (<a s=115>group_carrier</a>
+                       (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>)) =
+           <a s=115>group_carrier</a>(<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3)) <a s=18>/\</a>
+           (<a s=15>!</a><v>g</v>. <v>g</v> <a s=38>IN</a> <a s=115>group_carrier</a>
+                       (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>)
+                <a s=28>==&gt;</a> <a s=118>ring_matrix_det</a> (<a s=113>integer_mod_ring</a> 3) (rho <v>g</v>) =
+                    <a s=119>cyclotomic_character</a> k 3 <v>g</v>) <a s=18>/\</a>
+           <a s=120>group_homomorphism</a>
+             (<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3),
+              <a s=117>general_linear_group</a>(<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2)))) psi <a s=18>/\</a>
+           (<a s=15>!</a><v>g</v>. <v>g</v> <a s=38>IN</a> <a s=115>group_carrier</a>(<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3))
+                <a s=28>==&gt;</a> <a s=122>ring_matrix_map</a> <a s=123>lt_red</a> (psi <v>g</v>) = <v>g</v>)
+           <a s=28>==&gt;</a> <a s=35>?</a><v>N</v> <v>b</v>. <a s=17>~</a>(<v>N</v> = 0) <a s=18>/\</a>
+                     <a s=280>formal_hecke_eigensystem</a> (<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2)))
+                       (\<v>l</v>. if <v>l</v> <m c=1>divides</m> <v>N</v> then (<m c=0>&amp;</m>0,<m c=0>&amp;</m>0)
+                            else (<a s=173>chi_neg_three</a> <v>l</v>,<m c=0>&amp;</m>0)) <v>b</v> <a s=18>/\</a>
+                     <a s=281>weight_one_chi3_realized</a> <v>N</v> <v>b</v> <a s=18>/\</a>
+                     <a s=15>!</a><v>p</v> <v>v</v> <v>m</v> <v>g</v>.
+                       <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> 3 <m c=2>*</m> <v>N</v>) <a s=18>/\</a>
+                       <a s=126>valuation_lies_over</a> k (<v>v</v>,<v>m</v>) <v>p</v> <a s=18>/\</a>
+                       <a s=127>is_frobenius_at</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                         (<v>v</v>,<v>m</v>) <v>p</v> <v>g</v>
+                       <a s=28>==&gt;</a> <v>b</v> <v>p</v> = <a s=128>ring_matrix_trace</a> (<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2)))
+                                   (psi(rho <v>g</v>))`</t>,
+    <a s=52>MP_TAC</a> <a href="#L877">pair</a> <a s=58>THEN</a>
+    <a s=282>PURE_REWRITE_TAC</a>[<a s=283>lt_weight_one_form_pair</a>] <a s=58>THEN</a>
+    <a s=148>CONV_TAC</a>(<a s=238>TOP_DEPTH_CONV</a> <a s=203>let_CONV</a>) <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=144>LABEL_TAC</a> <g>"pair"</g>) <a s=58>THEN</a>
+    <a s=100>MAP_EVERY</a> <a s=102>X_GEN_TAC</a>
+     [<t>`k:A ring`</t>; <t>`rho:(A-&gt;A)-&gt;int^2^2`</t>; <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>] <a s=58>THEN</a>
+    <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`k:A ring`</t>; <t>`rho:(A-&gt;A)-&gt;int^2^2`</t>] <a s=284>LT_TOWER</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`L:A ring`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`e:(A-&gt;A)-&gt;int^2^2`</t> <a s=87>STRIP_ASSUME_TAC</a>)) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a>
+     [<t>`k:A ring`</t>; <t>`rho:(A-&gt;A)-&gt;int^2^2`</t>; <t>`L:A ring`</t>; <t>`e:(A-&gt;A)-&gt;int^2^2`</t>]
+     <a s=285>LTWA_DET_DICTIONARY_ROW</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=94>DISCH_TAC</a>] <a s=58>THEN</a>
+    <a s=151>USE_THEN</a> <g>"pair"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`L:A ring`</t>; <t>`e:(A-&gt;A)-&gt;int^2^2`</t>]) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`N:A-&gt;bool`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`a:(A-&gt;bool)-&gt;<a s=16>complex</a>`</t>
+       (<a s=86>X_CHOOSE_THEN</a> <t>`b:(A-&gt;bool)-&gt;<a s=16>complex</a>`</t> (<a s=144>LABEL_TAC</a> <g>"nab"</g>)))) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a>
+     [<t>`L:A ring`</t>; <t>`e:(A-&gt;A)-&gt;int^2^2`</t>; <t>`N:A-&gt;bool`</t>;
+      <t>`a:(A-&gt;bool)-&gt;<a s=16>complex</a>`</t>; <t>`b:(A-&gt;bool)-&gt;<a s=16>complex</a>`</t>]
+     <a href="#L876">th_pp</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`al:num-&gt;<a s=16>complex</a>`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`M0:num`</t>
+       (<a s=86>X_CHOOSE_THEN</a> <t>`f0:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+         (<a s=86>X_CHOOSE_THEN</a> <t>`B0:num-&gt;bool`</t>
+           (<a s=86>X_CHOOSE_THEN</a> <t>`t:num-&gt;bool`</t>
+             (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a>
+               (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a>
+                 (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a>
+                   (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a>
+                     (<a s=144>LABEL_TAC</a> <g>"pin"</g>))))))))))))) <a s=58>THEN</a>
+    <a s=158>FIRST_ASSUM</a>(<a s=86>X_CHOOSE_THEN</a> <t>`tu:num-&gt;bool`</t>
+      (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=144>LABEL_TAC</a> <g>"unr"</g>)) <a s=67>o</a>
+      <a s=69>MATCH_MP</a> <a s=249>LT_G5_UNRAMIFIED_COFINITE</a>) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a>
+     [<t>`M0:num`</t>; <t>`f0:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`B0:num-&gt;bool`</t>; <t>`al:num-&gt;<a s=16>complex</a>`</t>;
+      <t>`(t:num-&gt;bool) <a s=209>UNION</a> tu`</t>] <a s=286>LTWF_ZSQRTD_FORM_OF_WEIGHT_ONE_FORM</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=71>ASM_REWRITE_TAC</a>[<a s=210>FINITE_UNION</a>; <a s=214>IN_UNION</a>; <a s=218>DE_MORGAN_THM</a>] <a s=58>THEN</a>
+      <a s=102>X_GEN_TAC</a> <t>`l:num`</t> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`L:A ring`</t>; <t>`l:num`</t>]
+        <a s=287>NUMBER_FIELD_PRIME_IDEAL_ABOVE_Q_EXISTS</a>) <a s=58>THEN</a>
+      <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`Q:A-&gt;bool`</t> <a s=87>STRIP_ASSUME_TAC</a>) <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"pin"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`l:num`</t>; <t>`Q:A-&gt;bool`</t>]) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`M1:(int#int)^2^2`</t> <a s=87>STRIP_ASSUME_TAC</a>) <a s=58>THEN</a>
+      <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=288>MESON_TAC</a>[];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`M:num`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`g:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`c:num-&gt;int#int`</t> <a s=87>STRIP_ASSUME_TAC</a>))) <a s=58>THEN</a>
+    <a s=100>MAP_EVERY</a> <a s=80>EXISTS_TAC</a> [<t>`M:num`</t>; <t>`c:num-&gt;int#int`</t>] <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a> <a s=157>CONJ_TAC</a> <a s=66>THENL</a>
+     [<a s=82>REWRITE_TAC</a>[<a s=289>weight_one_chi3_realized</a>] <a s=58>THEN</a>
+      <a s=100>MAP_EVERY</a> <a s=80>EXISTS_TAC</a> [<t>`<a s=230>lt_iota</a>`</t>; <t>`g:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>] <a s=58>THEN</a>
+      <a s=71>ASM_REWRITE_TAC</a>[<a s=290>LTWA_IOTA_RING_HOMOMORPHISM</a>];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=100>MAP_EVERY</a> <a s=102>X_GEN_TAC</a>
+     [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`f:A-&gt;A`</t>] <a s=58>THEN</a>
+    <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a> <t>`<a s=17>~</a>((p:num) <a s=38>IN</a> t) <a s=18>/\</a> <a s=17>~</a>(p <a s=38>IN</a> tu)`</t> <a s=87>STRIP_ASSUME_TAC</a> <a s=66>THENL</a>
+     [<a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=94>DISCH_TAC</a> <a s=58>THEN</a>
+      <a s=195>UNDISCH_TAC</a> <t>`<a s=17>~</a>((p:num) <m c=1>divides</m> 3 <m c=2>*</m> M)`</t> <a s=58>THEN</a> <a s=82>REWRITE_TAC</a>[] <a s=58>THEN</a>
+      <a s=92>MATCH_MP_TAC</a> <a s=291>DIVIDES_LMUL</a> <a s=58>THEN</a> <a s=145>FIRST_X_ASSUM</a> <a s=92>MATCH_MP_TAC</a> <a s=58>THEN</a>
+      <a s=81>ASM_SIMP_TAC</a>[<a s=214>IN_UNION</a>; <a s=107>PRIME_IMP_NZ</a>];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a>
+     [<t>`k:A ring`</t>; <t>`L:A ring`</t>; <t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`f:A-&gt;A`</t>]
+     <a s=292>LTWA_FROBENIUS_RESTRICTION</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=293>TRY</a>(<a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>) <a s=58>THEN</a>
+      <a s=102>X_GEN_TAC</a> <t>`Q:A-&gt;bool`</t> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"unr"</g> (<a s=92>MATCH_MP_TAC</a> <a s=67>o</a> <a s=68>SPEC</a> <t>`p:num`</t>) <a s=58>THEN</a> <a s=71>ASM_REWRITE_TAC</a>[];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`(f:A-&gt;A) <a s=38>IN</a> <a s=115>group_carrier</a>
+                   (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>)`</t>
+    <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+     [<a s=195>UNDISCH_TAC</a>
+       <t>`<a s=127>is_frobenius_at</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a> (v,m) p (f:A-&gt;A)`</t> <a s=58>THEN</a>
+      <a s=294>SIMP_TAC</a>[<a s=295>is_frobenius_at</a>; <a s=296>DECOMPOSITION_GROUP</a>; <a s=215>IN_ELIM_THM</a>];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`(rho:(A-&gt;A)-&gt;int^2^2) f <a s=38>IN</a>
+      <a s=115>group_carrier</a>(<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3))`</t>
+    <a s=65>ASSUME_TAC</a> <a s=66>THENL</a>
+     [<a s=297>UNDISCH_THEN</a>
+       <t>`<a s=114>IMAGE</a> (rho:(A-&gt;A)-&gt;int^2^2)
+          (<a s=115>group_carrier</a>(<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>)) =
+        <a s=115>group_carrier</a>(<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3))`</t>
+       (<a s=152>SUBST1_TAC</a> <a s=67>o</a> <a s=153>SYM</a>) <a s=58>THEN</a>
+      <a s=92>MATCH_MP_TAC</a> <a s=298>FUN_IN_IMAGE</a> <a s=58>THEN</a> <a s=71>ASM_REWRITE_TAC</a>[];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=151>USE_THEN</a> <g>"pin"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a>
+     [<t>`p:num`</t>; <t>`m <a s=299>INTER</a> <a s=176>ring_carrier</a>(<a s=234>ring_of_integers</a> (L:A ring))`</t>]) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`M1:(int#int)^2^2`</t> <a s=87>STRIP_ASSUME_TAC</a>) <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`(c:num-&gt;int#int) p =
+      <a s=128>ring_matrix_trace</a> (<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2))) (M1:(int#int)^2^2)`</t>
+    <a s=152>SUBST1_TAC</a> <a s=66>THENL</a>
+     [<a s=82>REWRITE_TAC</a>[<a s=199>GSYM</a> <a s=300>LTWA_IOTA_INJ</a>] <a s=58>THEN</a> <a s=81>ASM_SIMP_TAC</a>[]; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a>
+     [<t>`psi:int^2^2-&gt;(int#int)^2^2`</t>; <t>`(rho:(A-&gt;A)-&gt;int^2^2) f`</t>]
+     <a s=301>LT_SECTION_TRACE_LIFT_OF</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=59>DISCH_THEN</a> <a s=152>SUBST1_TAC</a>] <a s=58>THEN</a>
+    <a s=302>AP_TERM_TAC</a> <a s=58>THEN</a> <a s=92>MATCH_MP_TAC</a> <a s=303>LT_RED_INJ_LIFT_CLOSURE</a> <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=68>SPEC</a> <t>`(rho:(A-&gt;A)-&gt;int^2^2) f`</t> <a s=304>LT_LIFT_OF</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=71>ASM_REWRITE_TAC</a>[]; <a s=63>STRIP_TAC</a>] <a s=58>THEN</a>
+    <a s=71>ASM_REWRITE_TAC</a>[] <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`(rho:(A-&gt;A)-&gt;int^2^2) f =
+      e(\<v>x</v>. if <v>x</v> <a s=38>IN</a> <a s=176>ring_carrier</a> L then f <v>x</v> else <v>x</v>)`</t>
+    <a s=152>SUBST1_TAC</a> <a s=66>THENL</a> [<a s=81>ASM_SIMP_TAC</a>[]; <a s=71>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The newform of Langlands and Tunnell for a representation rho onto        *)</c>
+<c>(* GL2(F_3) with the cyclotomic determinant and a section psi: a normalized  *)</c>
+<c>(* newform f1 of a level N1 divisible by 3 with the character chi_-3, the    *)</c>
+<c>(* traces of the lift at the Frobenius elements, and the tame levels.        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=305>mgsl_newform_data_tm</d> =
+ <t>`<a s=15>!</a>(k:A ring) (rho:(A-&gt;A)-&gt;int^2^2) (psi:int^2^2-&gt;(int#int)^2^2).
+        <a s=109>qbar_setting</a> k <a s=18>/\</a>
+        <a s=110>residual_galois_rep</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+          (<a s=113>integer_mod_ring</a> 3) rho <a s=18>/\</a>
+        <a s=114>IMAGE</a> rho (<a s=115>group_carrier</a>
+                    (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>)) =
+        <a s=115>group_carrier</a>(<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3)) <a s=18>/\</a>
+        (<a s=15>!</a><v>g</v>. <v>g</v> <a s=38>IN</a> <a s=115>group_carrier</a>
+                    (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>)
+             <a s=28>==&gt;</a> <a s=118>ring_matrix_det</a> (<a s=113>integer_mod_ring</a> 3) (rho <v>g</v>) =
+                 <a s=119>cyclotomic_character</a> k 3 <v>g</v>) <a s=18>/\</a>
+        <a s=120>group_homomorphism</a> (<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3),
+                            <a s=117>general_linear_group</a>(<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2)))) psi <a s=18>/\</a>
+        (<a s=15>!</a><v>g</v>. <v>g</v> <a s=38>IN</a> <a s=115>group_carrier</a>(<a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3))
+             <a s=28>==&gt;</a> <a s=122>ring_matrix_map</a> <a s=123>lt_red</a> (psi <v>g</v>) = <v>g</v>)
+        <a s=28>==&gt;</a> <a s=35>?</a>(iota:int#int-&gt;<a s=16>complex</a>) N1 f1.
+              <a s=124>ring_homomorphism</a>(<a s=121>zsqrtd_ring</a>(<m c=4>--</m>(<m c=0>&amp;</m>2)),<a s=125>complex_ring</a>) iota <a s=18>/\</a>
+              <a s=17>~</a>(N1 = 0) <a s=18>/\</a> 3 <m c=1>divides</m> N1 <a s=18>/\</a>
+              <a s=36>dirichlet_character</a> N1 (<a s=306>mgs_chi3</a> N1) <a s=18>/\</a>
+              <a s=37>normnew_char</a> N1 1 (<a s=306>mgs_chi3</a> N1) f1 <a s=18>/\</a>
+              <a s=19>cusp_form</a> 1 (<a s=20>congruence_subgroup_1</a> N1) f1 <a s=18>/\</a>
+              <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 1 = <a s=24>Cx</a>(<m c=0>&amp;</m>1) <a s=18>/\</a>
+              (<a s=15>!</a><v>p</v> <v>v</v> <v>m</v> <v>s</v> <v>n</v>.
+                 <a s=25>prime</a> <v>p</v> <a s=18>/\</a> <a s=17>~</a>(<v>p</v> <m c=1>divides</m> N1) <a s=18>/\</a>
+                 <a s=126>valuation_lies_over</a> k (<v>v</v>,<v>m</v>) <v>p</v> <a s=18>/\</a>
+                 <a s=127>is_frobenius_at</a> (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                   (<v>v</v>,<v>m</v>) <v>p</v> <v>s</v>
+                 <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 <v>p</v> =
+                     <a s=128>ring_matrix_trace</a> <a s=125>complex_ring</a>
+                       (<a s=122>ring_matrix_map</a> iota (psi(rho <v>s</v>))) <a s=18>/\</a>
+                     <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 (<v>p</v> <m c=2>*</m> <v>n</v>) <m c=3>+</m>
+                     <a s=118>ring_matrix_det</a> <a s=125>complex_ring</a>
+                       (<a s=122>ring_matrix_map</a> iota (psi(rho <v>s</v>))) <m c=2>*</m>
+                     (if <v>p</v> <m c=1>divides</m> <v>n</v> then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 (<v>n</v> DIV <v>p</v>)
+                      else <a s=24>Cx</a>(<m c=0>&amp;</m>0)) =
+                     <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 <v>p</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 <v>n</v>) <a s=18>/\</a>
+              (<a s=15>!</a><v>l</v> <v>n</v>. <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <v>l</v> <m c=1>divides</m> N1
+                     <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 (<v>l</v> <m c=2>*</m> <v>n</v>) =
+                         <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 <v>l</v> <m c=2>*</m> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 <v>n</v>) <a s=18>/\</a>
+              (<a s=15>!</a><v>l</v> <v>v</v> <v>m</v>.
+                 <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <a s=126>valuation_lies_over</a> k (<v>v</v>,<v>m</v>) <v>l</v> <a s=18>/\</a>
+                 <m c=6>coprime</m>(<a s=129>CARD</a>(<a s=114>IMAGE</a> (\<v>t</v>. <a s=122>ring_matrix_map</a> iota (psi(rho <v>t</v>)))
+                          (<a s=115>group_carrier</a>
+                            (<a s=130>inertia_group</a>
+                               (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                               (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>))),<v>l</v>)
+                 <a s=28>==&gt;</a> (<a s=15>!</a><v>e</v>. <v>l</v> <a s=132>EXP</a> <v>e</v> <m c=1>divides</m> N1 &lt;=&gt;
+                          <v>e</v> <m c=3>+</m> <a s=133>ds_invariants_dim</a> <a s=125>complex_ring</a>
+                                (<a s=130>inertia_group</a>
+                                   (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                                   (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>)
+                                (\<v>t</v>. <a s=122>ring_matrix_map</a> iota (psi(rho <v>t</v>)))
+                          <m c=5>&lt;=</m> 2) <a s=18>/\</a>
+                     (<a s=15>!</a><v>s</v>. <a s=127>is_frobenius_at</a>
+                            (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a> (<v>v</v>,<v>m</v>) <v>l</v> <v>s</v>
+                          <a s=28>==&gt;</a> (<a s=15>!</a><v>x</v>. <v>x</v> <a s=38>IN</a> <a s=134>ds_invariants</a> <a s=125>complex_ring</a>
+                                         (<a s=130>inertia_group</a>
+                                            (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                                            (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>)
+                                         (\<v>t</v>. <a s=122>ring_matrix_map</a> iota
+                                                (psi(rho <v>t</v>)))
+                                   <a s=28>==&gt;</a> <m c=7>matrix_action</m> <a s=125>complex_ring</a>
+                                         (\<v>t</v>. <a s=122>ring_matrix_map</a> iota
+                                                (psi(rho <v>t</v>))) <v>s</v> <v>x</v> <a s=38>IN</a>
+                                       <a s=134>ds_invariants</a> <a s=125>complex_ring</a>
+                                         (<a s=130>inertia_group</a>
+                                            (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                                            (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>)
+                                         (\<v>t</v>. <a s=122>ring_matrix_map</a> iota
+                                                (psi(rho <v>t</v>)))) <a s=18>/\</a>
+                              <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 <v>l</v> =
+                              <a s=137>ds_invariants_trace</a> <a s=125>complex_ring</a>
+                                (<a s=130>inertia_group</a>
+                                   (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                                   (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>)
+                                (\<v>t</v>. <a s=122>ring_matrix_map</a> iota (psi(rho <v>t</v>))) <v>s</v>))`</t>;;
+<k>let</k> <d s=307>MGSL_NEWFORM_DATA</d> = <a s=14>prove</a>
+ (<a s=305>mgsl_newform_data_tm</a>,
+  <a s=52>MP_TAC</a> <a s=276>MG_S_LT_WT1</a> <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<k>fun</k> wt1 -&gt;
+    <k>let</k> dst = <a s=138>MG_S_DS_TAME_NEW</a> <k>in</k>
+    <a s=100>MAP_EVERY</a> <a s=102>X_GEN_TAC</a> [<t>`k:A ring`</t>; <t>`rho:(A-&gt;A)-&gt;int^2^2`</t>;
+                         <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"qb"</g>) (<a s=155>CONJUNCTS_THEN2</a>
+     (<a s=144>LABEL_TAC</a> <g>"res"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"surj"</g>) (<a s=155>CONJUNCTS_THEN2</a>
+     (<a s=144>LABEL_TAC</a> <g>"det"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"psih"</g>)
+     (<a s=144>LABEL_TAC</a> <g>"sec"</g>)))))) <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`<a s=120>group_homomorphism</a>
+       (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},(k:A ring)) <a s=112>I</a>,
+        <a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3)) (rho:(A-&gt;A)-&gt;int^2^2)`</t>
+     (<a s=144>LABEL_TAC</a> <g>"rhoh"</g>) <a s=66>THENL</a>
+     [<a s=151>USE_THEN</a> <g>"res"</g> (<a s=159>ACCEPT_TAC</a> <a s=67>o</a> <a s=260>CONJUNCT1</a> <a s=67>o</a> <a s=156>CONJUNCT2</a> <a s=67>o</a>
+        <a s=179>GEN_REWRITE_RULE</a> <a s=180>I</a> [<a s=245>residual_galois_rep</a>]);
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`k:A ring`</t>; <t>`rho:(A-&gt;A)-&gt;int^2^2`</t>;
+                  <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>] <a href="#L1127">wt1</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`N0:num`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`b0:num-&gt;int#int`</t>
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"n0nz"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"fh0"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"rz0"</g>) (<a s=144>LABEL_TAC</a> <g>"frob0"</g>)))))) <a s=58>THEN</a>
+    <a s=208>REMOVE_THEN</a> <g>"rz0"</g> (<a s=52>MP_TAC</a> <a s=67>o</a>
+      <a s=179>GEN_REWRITE_RULE</a> <a s=180>I</a> [<a s=289>weight_one_chi3_realized</a>]) <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`iota:int#int-&gt;<a s=16>complex</a>`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`f0:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t> (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"iota"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"cf0"</g>) (<a s=144>LABEL_TAC</a> <g>"q0"</g>))))) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`N0:num`</t>; <t>`3 <m c=2>*</m> (N0:num)`</t>; <t>`1:num`</t>; <t>`f0:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>]
+      <a s=308>GAMMA1_DEPLETION</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=82>REWRITE_TAC</a>[<a s=79>LE_REFL</a>; <a s=309>MULT_EQ_0</a>; <a s=74>ARITH_EQ</a>] <a s=58>THEN</a>
+      <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>;
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`f:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"cf"</g>) (<a s=144>LABEL_TAC</a> <g>"qf"</g>))) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`k:A ring`</t>; <t>`rho:(A-&gt;A)-&gt;int^2^2`</t>;
+      <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>; <t>`iota:int#int-&gt;<a s=16>complex</a>`</t>; <t>`N0:num`</t>;
+      <t>`b0:num-&gt;int#int`</t>; <t>`f0:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`f:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>]
+     <a s=310>LT_DS_TAME_INPUT</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"q1"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"hk"</g>) (<a s=144>LABEL_TAC</a> <g>"ml"</g>))) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a>
+     [<t>`k:A ring`</t>; <t>`rho:(A-&gt;A)-&gt;int^2^2`</t>; <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>;
+      <t>`iota:int#int-&gt;<a s=16>complex</a>`</t>;
+      <t>`(N0:num) <m c=2>*</m> (3 <m c=2>*</m> N0) <a s=132>EXP</a> 2`</t>; <t>`f:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>] <a href="#L1128">dst</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=293>TRY</a>(<a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>) <a s=58>THEN</a>
+      <a s=82>REWRITE_TAC</a>[<a s=309>MULT_EQ_0</a>; <a s=311>EXP_EQ_0</a>; <a s=74>ARITH_EQ</a>; <a s=218>DE_MORGAN_THM</a>;
+                  <a s=312>ASSUME</a> <t>`<a s=17>~</a>((N0:num) = 0)`</t>];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`N1:num`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`eps:num-&gt;<a s=16>complex</a>`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"n1nz"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"epsc"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"new"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"cf1"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"q11"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"hk1"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"ml1"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"ds1"</g>)
+     (<a s=144>LABEL_TAC</a> <g>"epsd"</g>)))))))))))) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`N1:num`</t>; <t>`eps:num-&gt;<a s=16>complex</a>`</t>] <a s=313>MGSL_CHAR_CHI3</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+     [<a s=157>CONJ_TAC</a> <a s=66>THENL</a> [<a s=151>USE_THEN</a> <g>"n1nz"</g> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=157>CONJ_TAC</a> <a s=66>THENL</a> [<a s=151>USE_THEN</a> <g>"epsc"</g> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=102>X_GEN_TAC</a> <t>`p:num`</t> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=64>SUBGOAL_THEN</a> <t>`<a s=17>~</a>(p = 3) <a s=18>/\</a> <a s=17>~</a>(p <m c=1>divides</m> N1)`</t> <a s=87>STRIP_ASSUME_TAC</a> <a s=66>THENL</a>
+       [<a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=94>DISCH_TAC</a> <a s=58>THEN</a>
+        <a s=195>UNDISCH_TAC</a> <t>`<a s=17>~</a>(p <m c=1>divides</m> 3 <m c=2>*</m> N1)`</t> <a s=58>THEN</a> <a s=82>REWRITE_TAC</a>[] <a s=66>THENL</a>
+         [<a s=145>FIRST_X_ASSUM</a> <a s=152>SUBST1_TAC</a> <a s=58>THEN</a> <a s=92>MATCH_MP_TAC</a> <a s=314>DIVIDES_RMUL</a> <a s=58>THEN</a>
+          <a s=82>REWRITE_TAC</a>[<a s=146>DIVIDES_REFL</a>];
+          <a s=92>MATCH_MP_TAC</a> <a s=291>DIVIDES_LMUL</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>];
+        <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`k:A ring`</t>; <t>`p:num`</t>] <a s=150>LT_FROBENIUS_EXISTS</a>) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`v:A-&gt;bool`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`m:A-&gt;bool`</t>
+        (<a s=86>X_CHOOSE_THEN</a> <t>`s:A-&gt;A`</t> <a s=87>STRIP_ASSUME_TAC</a>))) <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"epsd"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a>
+       [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`s:A-&gt;A`</t>]) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+       [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>;
+        <a s=59>DISCH_THEN</a> <a s=152>SUBST1_TAC</a>] <a s=58>THEN</a>
+      <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`k:A ring`</t>; <t>`rho:(A-&gt;A)-&gt;int^2^2`</t>;
+        <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>; <t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>;
+        <t>`s:A-&gt;A`</t>] <a s=315>LT_DET_LIFT_CHI3</a>) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+       [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"sG"</g>) (<a s=144>LABEL_TAC</a> <g>"dchi"</g>)) <a s=58>THEN</a>
+      <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`iota:int#int-&gt;<a s=16>complex</a>`</t>; <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>;
+        <t>`(rho:(A-&gt;A)-&gt;int^2^2) s`</t>] <a s=316>LT_LIFTC_TRACE_DET</a>) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+       [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=66>THENL</a>
+         [<a s=151>USE_THEN</a> <g>"iota"</g> <a s=159>ACCEPT_TAC</a>; <a s=151>USE_THEN</a> <g>"psih"</g> <a s=159>ACCEPT_TAC</a>;
+          <a s=151>USE_THEN</a> <g>"rhoh"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=260>CONJUNCT1</a> <a s=67>o</a>
+            <a s=179>GEN_REWRITE_RULE</a> <a s=180>I</a> [<a s=317>GROUP_HOMOMORPHISM</a>]) <a s=58>THEN</a>
+          <a s=82>REWRITE_TAC</a>[<a s=318>SUBSET</a>; <a s=319>FORALL_IN_IMAGE</a>] <a s=58>THEN</a>
+          <a s=59>DISCH_THEN</a> <a s=92>MATCH_MP_TAC</a> <a s=58>THEN</a> <a s=151>USE_THEN</a> <g>"sG"</g> <a s=159>ACCEPT_TAC</a>];
+        <a s=59>DISCH_THEN</a>(<a s=152>SUBST1_TAC</a> <a s=67>o</a> <a s=156>CONJUNCT2</a>)] <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"dchi"</g> <a s=152>SUBST1_TAC</a> <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"iota"</g> (<k>fun</k> th -&gt;
+        <a s=82>REWRITE_TAC</a>[<a s=69>MATCH_MP</a> <a s=320>LT_IOTA_PAIR_CLAUSES</a> <a href="#L1223">th</a>]);
+      <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"3n1"</g>) <a s=275>SUBST_ALL_TAC</a>)] <a s=58>THEN</a>
+    <a s=100>MAP_EVERY</a> <a s=80>EXISTS_TAC</a>
+     [<t>`iota:int#int-&gt;<a s=16>complex</a>`</t>; <t>`N1:num`</t>; <t>`f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>] <a s=58>THEN</a>
+    <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>));;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The data of Langlands and Tunnell for a semistable curve whose            *)</c>
+<c>(* representation on the 3-torsion points is irreducible. The level is N1    *)</c>
+<c>(* (with h = f1) when an inertia group at 3 fixes a nonzero 3-torsion point, *)</c>
+<c>(* and 3 N1 (with h the depletion of f1 at 3) otherwise.                     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=321>MG_S_LT_DATA</d> = <a s=14>prove</a>
+ (<t>`<a s=15>!</a>(<v>k</v>:A ring) <v>w</v>.
+     <a s=109>qbar_setting</a> <v>k</v> <a s=18>/\</a> <a s=17>~</a>(<a s=322>ec_disc</a>(<a s=254>integer_ring</a>,<v>w</v>) = <m c=0>&amp;</m>0) <a s=18>/\</a>
+     <a s=323>ec_semistable_model</a> <v>w</v> <a s=18>/\</a> <a s=324>ec_mod_rep_irreducible</a> <v>k</v> <v>w</v> 3
+     <a s=28>==&gt;</a> <a s=35>?</a><v>rb</v> <v>psi</v> <v>iota</v> <v>N1</v> <v>f1</v> <v>N</v> <v>b</v> <v>h</v>. <a s=325>mgs_lt_data</a> <v>k</v> <v>w</v> <v>rb</v> <v>psi</v> <v>iota</v> <v>N1</v> <v>f1</v> <v>N</v> <v>b</v> <v>h</v>`</t>,
+  <a s=52>MP_TAC</a>(<a s=326>PURE_REWRITE_RULE</a>[<a s=327>lt_e3_rep_hyp</a>] <a s=328>LT_E3_REP</a>) <a s=58>THEN</a>
+  <a s=59>DISCH_THEN</a>(<k>fun</k> e3 -&gt;
+    <k>let</k> nfd = <a s=307>MGSL_NEWFORM_DATA</a> <k>in</k>
+    <a s=82>REWRITE_TAC</a>[<a s=329>FORALL_PAIR_THM</a>] <a s=58>THEN</a>
+    <a s=100>MAP_EVERY</a> <a s=102>X_GEN_TAC</a>
+     [<t>`k:A ring`</t>; <t>`A1:int`</t>; <t>`A2:int`</t>; <t>`A3:int`</t>; <t>`A4:int`</t>; <t>`A6:int`</t>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"qb"</g>) (<a s=155>CONJUNCTS_THEN2</a>
+     (<a s=144>LABEL_TAC</a> <g>"disc"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"ss"</g>)
+     (<a s=144>LABEL_TAC</a> <g>"irr"</g>)))) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`k:A ring`</t>; <t>`(A1,A2,A3,A4,A6):int#int#int#int#int`</t>] <a href="#L1243">e3</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`rb:(A-&gt;A)-&gt;int^2^2`</t>
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"res"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"surj"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"det"</g>) (<a s=144>LABEL_TAC</a> <g>"tr"</g>))))) <a s=58>THEN</a>
+    <a s=86>X_CHOOSE_THEN</a> <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"psih"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"sec"</g>)
+       (<a s=330>K</a> <a s=75>ALL_TAC</a>))) <a s=331>LT_LIFT_SECTION_EXISTS</a> <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`k:A ring`</t>; <t>`rb:(A-&gt;A)-&gt;int^2^2`</t>;
+                  <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>] <a href="#L1244">nfd</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`iota:int#int-&gt;<a s=16>complex</a>`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`N1:num`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"iota"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"n1nz"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"3n1"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"chic"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"new"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"cf1"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"q11"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"hk1"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"ml1"</g>) (<a s=144>LABEL_TAC</a> <g>"ds1"</g>))))))))))))) <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`<a s=120>group_homomorphism</a>
+       (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},(k:A ring)) <a s=112>I</a>,
+        <a s=117>general_linear_group</a>(<a s=113>integer_mod_ring</a> 3)) (rb:(A-&gt;A)-&gt;int^2^2)`</t>
+     (<a s=144>LABEL_TAC</a> <g>"rbh"</g>) <a s=66>THENL</a>
+     [<a s=151>USE_THEN</a> <g>"res"</g> (<a s=159>ACCEPT_TAC</a> <a s=67>o</a> <a s=260>CONJUNCT1</a> <a s=67>o</a> <a s=156>CONJUNCT2</a> <a s=67>o</a>
+        <a s=179>GEN_REWRITE_RULE</a> <a s=180>I</a> [<a s=245>residual_galois_rep</a>]);
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`k:A ring`</t>; <t>`(A1,A2,A3,A4,A6):int#int#int#int#int`</t>;
+                  <t>`rb:(A-&gt;A)-&gt;int^2^2`</t>] <a s=332>MGSL_E3_TAME</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=144>LABEL_TAC</a> <g>"tame"</g>) <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a> <t>`<a s=88>cusp_form_char</a> 1 N1 (<a s=306>mgs_chi3</a> N1) f1`</t> (<a s=144>LABEL_TAC</a> <g>"cfc"</g>)
+    <a s=66>THENL</a>
+     [<a s=151>USE_THEN</a> <g>"new"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=179>GEN_REWRITE_RULE</a> <a s=180>I</a> [<a s=333>normnew_char</a>]) <a s=58>THEN</a>
+      <a s=82>REWRITE_TAC</a>[<a s=334>newform_char</a>; <a s=335>IN_NEWSPACE_CHAR</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=159>ACCEPT_TAC</a> <a s=67>o</a> <a s=260>CONJUNCT1</a> <a s=67>o</a> <a s=260>CONJUNCT1</a> <a s=67>o</a> <a s=260>CONJUNCT1</a>);
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`N1:num`</t>; <t>`<a s=306>mgs_chi3</a> N1`</t>; <t>`f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>]
+      <a s=336>MGSL_NORMNEW_CHAR_HECKE_NEWFORMS</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=144>LABEL_TAC</a> <g>"hn"</g>) <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`<a s=120>group_homomorphism</a>
+       (<a s=116>galois_group</a>(<a s=111>subfield_generated</a> k {},(k:A ring)) <a s=112>I</a>,
+        <a s=117>general_linear_group</a> <a s=125>complex_ring</a>)
+       (\<v>t</v>. <a s=122>ring_matrix_map</a> (iota:int#int-&gt;<a s=16>complex</a>)
+        ((psi:int^2^2-&gt;(int#int)^2^2)((rb:(A-&gt;A)-&gt;int^2^2) <v>t</v>)))`</t>
+     (<a s=144>LABEL_TAC</a> <g>"rh"</g>) <a s=66>THENL</a>
+     [<a s=92>MATCH_MP_TAC</a> <a s=337>LT_LIFTC_HOMOMORPHISM</a> <a s=58>THEN</a>
+      <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>;
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`<a s=15>!</a><v>q</v> (<v>v</v>:A-&gt;bool) (<v>m</v>:A-&gt;bool).
+        <a s=25>prime</a> <v>q</v> <a s=18>/\</a> <a s=17>~</a>(<v>q</v> = 3) <a s=18>/\</a> <a s=126>valuation_lies_over</a> (k:A ring) (<v>v</v>,<v>m</v>) <v>q</v>
+        <a s=28>==&gt;</a> <m c=6>coprime</m>(<a s=129>CARD</a>(<a s=114>IMAGE</a> (\<v>t</v>. <a s=122>ring_matrix_map</a> (iota:int#int-&gt;<a s=16>complex</a>)
+              ((psi:int^2^2-&gt;(int#int)^2^2)((rb:(A-&gt;A)-&gt;int^2^2) <v>t</v>)))
+             (<a s=115>group_carrier</a>(<a s=130>inertia_group</a> (<a s=111>subfield_generated</a> k {},k)
+                <a s=112>I</a> (<a s=131>subring_generated</a> k <v>v</v>) <v>m</v>))),<v>q</v>)`</t>
+     (<a s=144>LABEL_TAC</a> <g>"cpr"</g>) <a s=66>THENL</a>
+     [<a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a> <a s=92>MATCH_MP_TAC</a> <a s=338>LT_INERTIA_CARD_LIFT</a> <a s=58>THEN</a>
+      <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=293>TRY</a>(<a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>) <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"tame"</g> <a s=92>MATCH_MP_TAC</a> <a s=58>THEN</a>
+      <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>;
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`<a s=15>!</a><v>q</v>. <a s=25>prime</a> <v>q</v> <a s=18>/\</a> <a s=17>~</a>(<v>q</v> = 3)
+          <a s=28>==&gt;</a> (<v>q</v> <m c=1>divides</m> N1 &lt;=&gt;
+               <a s=17>~</a><a s=339>galois_rep_unramified_at</a>
+                  (<a s=111>subfield_generated</a> k {},(k:A ring)) <a s=112>I</a>
+                  (<a s=117>general_linear_group</a> (<a s=113>integer_mod_ring</a> 3))
+                  (rb:(A-&gt;A)-&gt;int^2^2) <v>q</v>) <a s=18>/\</a>
+              (<v>q</v> <m c=1>divides</m> N1
+               <a s=28>==&gt;</a> <v>q</v> <a s=132>EXP</a> 2 <m c=1>divides</m> N1 <a s=18>/\</a> <a s=17>~</a>(<v>q</v> <a s=132>EXP</a> 3 <m c=1>divides</m> N1))`</t>
+     (<a s=144>LABEL_TAC</a> <g>"it2"</g>) <a s=66>THENL</a>
+     [<a s=102>X_GEN_TAC</a> <t>`q:num`</t> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=92>MATCH_MP_TAC</a> <a s=340>MGSL_LEVEL_AT_Q</a> <a s=58>THEN</a>
+      <a s=100>MAP_EVERY</a> <a s=80>EXISTS_TAC</a>
+       [<t>`(A1,A2,A3,A4,A6):int#int#int#int#int`</t>;
+        <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>; <t>`iota:int#int-&gt;<a s=16>complex</a>`</t>] <a s=58>THEN</a>
+      <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=293>TRY</a>(<a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>) <a s=66>THENL</a>
+       [<a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a> <a s=151>USE_THEN</a> <g>"tame"</g> <a s=92>MATCH_MP_TAC</a> <a s=58>THEN</a>
+        <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>;
+        <a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+        <a s=151>USE_THEN</a> <g>"ds1"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a> [<t>`q:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>])
+        <a s=58>THEN</a> <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+         [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>;
+          <a s=59>DISCH_THEN</a>(<a s=341>MATCH_ACCEPT_TAC</a> <a s=67>o</a> <a s=260>CONJUNCT1</a>)]];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`<a s=15>!</a><v>l</v>. <a s=25>prime</a> <v>l</v> <a s=18>/\</a> <v>l</v> <m c=1>divides</m> N1 <a s=18>/\</a> <a s=17>~</a>(<v>l</v> = 3)
+          <a s=28>==&gt;</a> <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) (f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>) <v>l</v> = <a s=24>Cx</a>(<m c=0>&amp;</m>0)`</t>
+     (<a s=144>LABEL_TAC</a> <g>"lvl0"</g>) <a s=66>THENL</a>
+     [<a s=102>X_GEN_TAC</a> <t>`l:num`</t> <a s=58>THEN</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=52>MP_TAC</a>(<a s=76>ISPECL</a> [<t>`k:A ring`</t>;
+        <t>`\<v>t</v>. <a s=122>ring_matrix_map</a> (iota:int#int-&gt;<a s=16>complex</a>)
+          ((psi:int^2^2-&gt;(int#int)^2^2)((rb:(A-&gt;A)-&gt;int^2^2) <v>t</v>))`</t>;
+        <t>`N1:num`</t>; <t>`f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`l:num`</t>] <a s=342>LT_TAME_LEVEL_FACTS</a>) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+       [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=293>TRY</a>(<a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>) <a s=58>THEN</a>
+        <a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a> <a s=151>USE_THEN</a> <g>"cpr"</g> <a s=92>MATCH_MP_TAC</a> <a s=58>THEN</a>
+        <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>;
+        <a s=59>DISCH_THEN</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=156>CONJUNCT2</a>)] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a> <a s=92>MATCH_MP_TAC</a> <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"it2"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=68>SPEC</a> <t>`l:num`</t>) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+      <a s=59>DISCH_THEN</a>(<a s=52>MP_TAC</a> <a s=67>o</a> <a s=156>CONJUNCT2</a>) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=294>SIMP_TAC</a>[]];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=64>SUBGOAL_THEN</a>
+     <t>`<a s=35>?</a><v>M</v> (<v>h</v>:<a s=16>complex</a>-&gt;<a s=16>complex</a>) (<v>cf</v>:num-&gt;<a s=16>complex</a>).
+        (<v>M</v> = 1 <a s=18>/\</a> (<a s=35>?</a><v>x</v>. <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) (f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>) 3 =
+                       (iota:int#int-&gt;<a s=16>complex</a>) <v>x</v>) <a s=188>\/</a> <v>M</v> = 3) <a s=18>/\</a>
+        <a s=19>cusp_form</a> 1 (<a s=20>congruence_subgroup_1</a> (N1 <m c=2>*</m> <v>M</v>)) <v>h</v> <a s=18>/\</a>
+        (<a s=15>!</a><v>n</v>. <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) <v>h</v> <v>n</v> =
+             if <m c=6>coprime</m>(<v>n</v>,<v>M</v>) then <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 <v>n</v> else <a s=24>Cx</a>(<m c=0>&amp;</m>0)) <a s=18>/\</a>
+        (<a s=15>!</a><v>z</v>. <v>z</v> <a s=38>IN</a> <a s=40>upper_halfplane</a>
+             <a s=28>==&gt;</a> <v>h</v> <v>z</v> = <a s=343>vsum</a> {d | d <m c=1>divides</m> <v>M</v>} (\<v>d</v>. <v>cf</v> <v>d</v> <m c=2>*</m> f1(<a s=24>Cx</a>(<m c=0>&amp;</m><v>d</v>) <m c=2>*</m> <v>z</v>))) <a s=18>/\</a>
+        (3 <a s=132>EXP</a> 2 <m c=1>divides</m> N1 <m c=2>*</m> <v>M</v>
+         <a s=28>==&gt;</a> <a s=344>ec_no_inertia_fixed_torsion</a> (k:A ring) (A1,A2,A3,A4,A6) 3)`</t>
+    <a s=52>MP_TAC</a> <a s=66>THENL</a>
+     [<a s=262>ASM_CASES_TAC</a>
+       <t>`<a s=35>?</a>(v:A-&gt;bool) (m:A-&gt;bool) (x:(A#A)option).
+          <a s=126>valuation_lies_over</a> (k:A ring) (v,m) 3 <a s=18>/\</a>
+          x <a s=38>IN</a> <a s=345>ec_tors</a> (k,<a s=255>ring_of_int</a> k A1,<a s=255>ring_of_int</a> k A2,
+                        <a s=255>ring_of_int</a> k A3,<a s=255>ring_of_int</a> k A4,
+                        <a s=255>ring_of_int</a> k A6) 3 <a s=18>/\</a>
+          <a s=17>~</a>(x = NONE) <a s=18>/\</a>
+          (<a s=15>!</a><v>g</v>. <v>g</v> <a s=38>IN</a> <a s=115>group_carrier</a>
+                      (<a s=130>inertia_group</a>
+                         (<a s=111>subfield_generated</a> k {},k) <a s=112>I</a>
+                         (<a s=131>subring_generated</a> k v) m)
+               <a s=28>==&gt;</a> <a s=346>ec_map</a> <v>g</v> x = x)`</t> <a s=66>THENL</a>
+       [<a s=145>FIRST_X_ASSUM</a>(<a s=86>X_CHOOSE_THEN</a> <t>`v3:A-&gt;bool`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`m3:A-&gt;bool`</t>
+          (<a s=86>X_CHOOSE_THEN</a> <t>`x:(A#A)option`</t> <a s=87>STRIP_ASSUME_TAC</a>))) <a s=58>THEN</a>
+        <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`k:A ring`</t>; <t>`A1:int`</t>; <t>`A2:int`</t>; <t>`A3:int`</t>; <t>`A4:int`</t>;
+                      <t>`A6:int`</t>; <t>`rb:(A-&gt;A)-&gt;int^2^2`</t>; <t>`v3:A-&gt;bool`</t>;
+                      <t>`m3:A-&gt;bool`</t>; <t>`x:(A#A)option`</t>] <a s=347>MGSL_E3_TWO</a>) <a s=58>THEN</a>
+        <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+         [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=94>DISCH_TAC</a>] <a s=58>THEN</a>
+        <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`k:A ring`</t>; <t>`rb:(A-&gt;A)-&gt;int^2^2`</t>;
+          <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>; <t>`iota:int#int-&gt;<a s=16>complex</a>`</t>; <t>`N1:num`</t>;
+          <t>`f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`v3:A-&gt;bool`</t>; <t>`m3:A-&gt;bool`</t>]
+          <a s=348>MGSL_LEVEL_AT_THREE</a>) <a s=58>THEN</a>
+        <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+         [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+        <a s=59>DISCH_THEN</a>(<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a>
+         (<a s=155>CONJUNCTS_THEN2</a> <a s=65>ASSUME_TAC</a> (<a s=144>LABEL_TAC</a> <g>"q3pm"</g>))) <a s=58>THEN</a>
+        <a s=100>MAP_EVERY</a> <a s=80>EXISTS_TAC</a>
+         [<t>`1`</t>; <t>`f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`\<v>d</v>:num. <a s=24>Cx</a>(<m c=0>&amp;</m>1)`</t>] <a s=58>THEN</a>
+        <a s=82>REWRITE_TAC</a>[<a s=349>MULT_CLAUSES</a>; <a s=74>ARITH_EQ</a>; <a s=350>COPRIME_1</a>; <a s=351>DIVIDES_ONE</a>;
+                    <a s=352>SING_GSPEC</a>; <a s=353>VSUM_SING</a>; <a s=273>COMPLEX_MUL_LID</a>] <a s=58>THEN</a>
+        <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=66>THENL</a>
+         [<a s=151>USE_THEN</a> <g>"q3pm"</g> (<a s=274>DISJ_CASES_THEN</a> <a s=152>SUBST1_TAC</a>) <a s=66>THENL</a>
+           [<a s=80>EXISTS_TAC</a> <t>`(<m c=0>&amp;</m>1:int,<m c=0>&amp;</m>0:int)`</t>;
+            <a s=80>EXISTS_TAC</a> <t>`(<m c=4>--</m>(<m c=0>&amp;</m>1):int,<m c=0>&amp;</m>0:int)`</t>] <a s=58>THEN</a>
+          <a s=151>USE_THEN</a> <g>"iota"</g> (<k>fun</k> th -&gt;
+            <a s=82>REWRITE_TAC</a>[<a s=69>MATCH_MP</a> <a s=320>LT_IOTA_PAIR_CLAUSES</a> <a href="#L1405">th</a>]) <a s=58>THEN</a>
+          <a s=82>REWRITE_TAC</a>[<a s=354>int_neg_th</a>; <a s=355>int_of_num_th</a>; <a s=356>CX_NEG</a>];
+          <a s=151>USE_THEN</a> <g>"cf1"</g> <a s=159>ACCEPT_TAC</a>;
+          <a s=148>CONV_TAC</a> <a s=357>NUM_REDUCE_CONV</a> <a s=58>THEN</a> <a s=71>ASM_REWRITE_TAC</a>[]];
+        <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`N1:num`</t>; <t>`<a s=306>mgs_chi3</a> N1`</t>; <t>`f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>]
+          <a s=358>MGSL_DEPLETE_THREE</a>) <a s=58>THEN</a>
+        <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+         [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=293>TRY</a>(<a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>) <a s=58>THEN</a>
+          <a s=62>GEN_TAC</a> <a s=58>THEN</a> <a s=151>USE_THEN</a> <g>"ml1"</g> <a s=92>MATCH_MP_TAC</a> <a s=58>THEN</a>
+          <a s=82>REWRITE_TAC</a>[<a s=359>PRIME_3</a>] <a s=58>THEN</a> <a s=151>USE_THEN</a> <g>"3n1"</g> <a s=159>ACCEPT_TAC</a>;
+          <a s=63>STRIP_TAC</a>] <a s=58>THEN</a>
+        <a s=100>MAP_EVERY</a> <a s=80>EXISTS_TAC</a>
+         [<t>`3`</t>;
+          <t>`\<v>z</v>. (f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>) <v>z</v> <m c=8>-</m>
+               <a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) f1 3 <m c=2>*</m> f1(<a s=24>Cx</a>(<m c=0>&amp;</m>3) <m c=2>*</m> <v>z</v>)`</t>;
+          <t>`\<v>d</v>:num. if <v>d</v> = 1 then <a s=24>Cx</a>(<m c=0>&amp;</m>1)
+                   else <m c=4>--</m>(<a s=21>qcoefficient</a> (<m c=0>&amp;</m>1) (f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>) 3)`</t>] <a s=58>THEN</a>
+        <a s=82>REWRITE_TAC</a>[<a s=74>ARITH_EQ</a>] <a s=58>THEN</a>
+        <a s=64>SUBGOAL_THEN</a> <t>`N1 <m c=2>*</m> 3 = 3 <m c=2>*</m> N1`</t> <a s=152>SUBST1_TAC</a> <a s=66>THENL</a>
+         [<a s=360>ARITH_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+        <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=66>THENL</a>
+         [<a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>;
+          <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>;
+          <a s=64>SUBGOAL_THEN</a> <t>`{d | d <m c=1>divides</m> 3} = {1,3}`</t> <a s=152>SUBST1_TAC</a> <a s=66>THENL</a>
+           [<a s=82>REWRITE_TAC</a>[<a s=361>EXTENSION</a>; <a s=215>IN_ELIM_THM</a>; <a s=362>IN_INSERT</a>; <a s=217>NOT_IN_EMPTY</a>] <a s=58>THEN</a>
+            <a s=102>X_GEN_TAC</a> <t>`d:num`</t> <a s=58>THEN</a> <a s=363>EQ_TAC</a> <a s=66>THENL</a>
+             [<a s=52>MP_TAC</a> <a s=359>PRIME_3</a> <a s=58>THEN</a> <a s=82>REWRITE_TAC</a>[<a s=364>prime</a>] <a s=58>THEN</a> <a s=288>MESON_TAC</a>[];
+              <a s=63>STRIP_TAC</a> <a s=58>THEN</a> <a s=71>ASM_REWRITE_TAC</a>[<a s=365>DIVIDES_1</a>; <a s=146>DIVIDES_REFL</a>]];
+            <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+          <a s=62>GEN_TAC</a> <a s=58>THEN</a> <a s=94>DISCH_TAC</a> <a s=58>THEN</a>
+          <a s=294>SIMP_TAC</a>[<a s=366>VSUM_CLAUSES</a>; <a s=367>FINITE_INSERT</a>; <a s=368>FINITE_EMPTY</a>] <a s=58>THEN</a>
+          <a s=82>REWRITE_TAC</a>[<a s=362>IN_INSERT</a>; <a s=217>NOT_IN_EMPTY</a>; <a s=74>ARITH_EQ</a>; <a s=369>COMPLEX_VEC_0</a>;
+                      <a s=273>COMPLEX_MUL_LID</a>] <a s=58>THEN</a>
+          <a s=148>CONV_TAC</a> <a s=149>COMPLEX_RING</a>;
+          <a s=59>DISCH_THEN</a>(<a s=330>K</a> <a s=75>ALL_TAC</a>) <a s=58>THEN</a>
+          <a s=82>REWRITE_TAC</a>[<a s=370>ec_no_inertia_fixed_torsion</a>] <a s=58>THEN</a>
+          <a s=61>REPEAT</a> <a s=63>STRIP_TAC</a> <a s=58>THEN</a> <a s=106>ASM_SMT_TAC</a>[]]];
+      <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`M:num`</t> (<a s=86>X_CHOOSE_THEN</a> <t>`h:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>
+     (<a s=86>X_CHOOSE_THEN</a> <t>`cf:num-&gt;<a s=16>complex</a>`</t>
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"mc"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"ch"</g>)
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"qh"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"sum"</g>)
+     (<a s=144>LABEL_TAC</a> <g>"nin"</g>)))))))) <a s=58>THEN</a>
+    <a s=52>MP_TAC</a>(<a s=98>SPECL</a> [<t>`k:A ring`</t>; <t>`rb:(A-&gt;A)-&gt;int^2^2`</t>;
+      <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>; <t>`iota:int#int-&gt;<a s=16>complex</a>`</t>; <t>`N1:num`</t>;
+      <t>`f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>; <t>`M:num`</t>; <t>`h:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>]
+      <a s=371>MGSL_COEFF_DATA</a>) <a s=58>THEN</a>
+    <a s=78>ANTS_TAC</a> <a s=66>THENL</a> [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>; <a s=75>ALL_TAC</a>] <a s=58>THEN</a>
+    <a s=59>DISCH_THEN</a>(<a s=86>X_CHOOSE_THEN</a> <t>`b:num-&gt;int#int`</t>
+     (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"fb"</g>) (<a s=155>CONJUNCTS_THEN2</a> (<a s=144>LABEL_TAC</a> <g>"qb1"</g>)
+       (<a s=144>LABEL_TAC</a> <g>"frb"</g>)))) <a s=58>THEN</a>
+    <a s=100>MAP_EVERY</a> <a s=80>EXISTS_TAC</a>
+     [<t>`rb:(A-&gt;A)-&gt;int^2^2`</t>; <t>`psi:int^2^2-&gt;(int#int)^2^2`</t>;
+      <t>`iota:int#int-&gt;<a s=16>complex</a>`</t>; <t>`N1:num`</t>; <t>`f1:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>;
+      <t>`N1 <m c=2>*</m> M`</t>; <t>`b:num-&gt;int#int`</t>; <t>`h:<a s=16>complex</a>-&gt;<a s=16>complex</a>`</t>] <a s=58>THEN</a>
+    <a s=92>MATCH_MP_TAC</a> <a s=372>MGSL_LT_DATA_ASSEMBLE</a> <a s=58>THEN</a>
+    <a s=80>EXISTS_TAC</a> <t>`cf:num-&gt;<a s=16>complex</a>`</t> <a s=58>THEN</a>
+    <a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=293>TRY</a>(<a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>) <a s=66>THENL</a>
+     [<a s=151>USE_THEN</a> <g>"cfc"</g> (<a s=159>ACCEPT_TAC</a> <a s=67>o</a> <a s=373>REWRITE_RULE</a>[<a s=374>cusp_form_char</a>]);
+      <a s=100>MAP_EVERY</a> <a s=102>X_GEN_TAC</a> [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`sg:A-&gt;A`</t>] <a s=58>THEN</a>
+      <a s=63>STRIP_TAC</a> <a s=58>THEN</a>
+      <a s=151>USE_THEN</a> <g>"hk1"</g> (<a s=52>MP_TAC</a> <a s=67>o</a> <a s=98>SPECL</a>
+       [<t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`sg:A-&gt;A`</t>; <t>`0`</t>]) <a s=58>THEN</a>
+      <a s=78>ANTS_TAC</a> <a s=66>THENL</a>
+       [<a s=61>REPEAT</a> <a s=157>CONJ_TAC</a> <a s=58>THEN</a> <a s=158>FIRST_ASSUM</a> <a s=159>ACCEPT_TAC</a>;
+        <a s=59>DISCH_THEN</a>(<a s=159>ACCEPT_TAC</a> <a s=67>o</a> <a s=260>CONJUNCT1</a>)];
+      <a s=151>USE_THEN</a> <g>"mc"</g> (<a s=375>DISJ_CASES_THEN2</a> (<a s=152>SUBST1_TAC</a> <a s=67>o</a> <a s=260>CONJUNCT1</a>) <a s=152>SUBST1_TAC</a>)
+      <a s=58>THEN</a> <a s=82>REWRITE_TAC</a>[<a s=74>ARITH_EQ</a>];
+      <a s=151>USE_THEN</a> <g>"mc"</g> (<a s=375>DISJ_CASES_THEN2</a> (<a s=152>SUBST1_TAC</a> <a s=67>o</a> <a s=260>CONJUNCT1</a>) <a s=152>SUBST1_TAC</a>)
+      <a s=58>THEN</a> <a s=288>MESON_TAC</a>[<a s=351>DIVIDES_ONE</a>; <a s=162>PRIME_1</a>; <a s=190>DIVIDES_PRIME_PRIME</a>; <a s=359>PRIME_3</a>]]));;
+
+<a s=12>the_interface</a> := <a s=11>mg_s_ltjoin_saved_interface</a>;;
+<a s=1>type_invention_error</a> := <a s=0>mg_s_ltjoin_saved_tie</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1790,""],[3060,"../../hol-light/preterm.ml.html"],[3040,"../../hol-light/hol_loader.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[3045,"../../hol-light/int.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3061,"../../hol-light/printer.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[1096,"mf_forms.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[3000,"../../hol-light/Multivariate/periodic_holomorphic.ml.html"],[3017,"../../hol-light/arith.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[2838,"../../hol-light/100/dirichlet.ml.html"],[1178,"mf_newform_tools.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2813,"../Modular/modular_group.ml.html"],[3025,"../../hol-light/cart.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[3048,"../../hol-light/lib.ml.html"],[697,"dstamefam.ml.html"],[698,"dstamelevel.ml.html"],[3029,"../../hol-light/drule.ml.html"],[1789,"mg_s_ltdata.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[1173,"mf_nebeneigen.ml.html"],[3053,"../../hol-light/meson.ml.html"],[1174,"mf_nebentypus.ml.html"],[1093,"mf_eulerconv.ml.html"],[1218,"mf_w1cards.ml.html"],[2966,"../../hol-light/Library/prime.ml.html"],[3070,"../../hol-light/smt.ml.html"],[2562,"qbarclosure.ml.html"],[807,"galrep.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[2955,"../../hol-light/Library/galois.ml.html"],[2853,"../../hol-light/ANT/cyclotomic_character.ml.html"],[1035,"ltlift.ml.html"],[2982,"../../hol-light/Multivariate/complex_ring.ml.html"],[2863,"../../hol-light/ANT/decomposition.ml.html"],[1023,"ltcond.ml.html"],[1046,"matrixdeformations.ml.html"],[2768,"../Library/linear_algebra.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3007,"../../hol-light/Multivariate/transcendentals.ml.html"],[1030,"ltgalois.ml.html"],[1220,"mf_weightone.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3018,"../../hol-light/basics.ml.html"],[1038,"ltresidual.ml.html"],[2965,"../../hol-light/Library/pocklington.ml.html"],[2580,"rds_ltresidual.ml.html"],[3058,"../../hol-light/pair.ml.html"],[2842,"../../hol-light/100/perfect.ml.html"],[3026,"../../hol-light/class.ml.html"],[2907,"../../hol-light/ANT/numfield.ml.html"],[743,"eigensystem.ml.html"],[658,"cusprealization.ml.html"],[2912,"../../hol-light/ANT/prime_split.ml.html"],[1041,"ltwt1assembly.ml.html"],[1040,"ltweightoneform.ml.html"],[1037,"ltlinesproof.ml.html"],[312,"cbd_descent_star.ml.html"],[1784,"mg_s_defs.ml.html"],[72,"../Elliptic/ecgroup.ml.html"],[724,"ecnotions.ml.html"],[1034,"lthltreduction.ml.html"],[1029,"lte3rep.ml.html"],[160,"../Elliptic/tatemod.ml.html"],[80,"../Elliptic/ecmorph.ml.html"]];window.HOLDOC_SYMBOLS=[[0,35,0],[1,27,2],[2,115,12],[3,14,0],[4,68,8],[5,48,0],[5,1757,225],[0,68,1],[1,96,15],[1,96,13],[1,96,14],[0,125,2],[6,99,23],[0,137,3],[7,907,115],[8,244,70],[3,41,370],[8,429,74],[8,98,68],[9,366,106],[10,1334,373],[11,693,116],[4,87,568],[5,397,242],[3,44,371],[4,2621,590],[4,1184,580],[4,2121,585],[8,159,69],[4,130,572],[12,146,271],[3,54,373],[4,105,570],[12,49,270],[13,2659,1253],[8,326,71],[14,107,83],[15,5649,412],[16,39,680],[10,1329,372],[17,220,96],[17,258,98],[4,2078,584],[18,116,107],[17,254,97],[3,1034,377],[4,95,569],[13,2656,1252],[13,411,1243],[4,75,564],[12,274,273],[19,44795,2797],[7,446,58],[20,128,25],[8,103,12],[21,342,4],[22,498,10],[21,246,3],[7,134,8],[7,639,79],[8,148,15],[7,183,16],[7,518,65],[7,688,89],[7,705,92],[7,249,32],[7,134,9],[20,28,7],[8,249,31],[23,501,17],[24,55,2],[25,675,59],[3,463,97],[5,1726,221],[26,161,15],[7,177,14],[8,294,36],[27,377,3],[7,762,100],[12,334,57],[7,474,64],[25,738,76],[25,666,55],[12,857,134],[3,64,9],[3,190,35],[7,642,80],[7,671,85],[9,377,108],[28,979,70],[29,83,3],[30,29,12],[7,582,73],[30,222,9],[7,432,57],[31,257,7],[32,15,1],[15,5434,257],[8,263,32],[15,5408,408],[7,192,19],[15,5768,414],[7,472,62],[4,1220,582],[4,2131,587],[32,620,113],[33,1875,62],[32,737,134],[0,245,4],[34,28,3],[35,214,97],[36,294,694],[37,22,18],[38,22170,2753],[16,145,698],[39,30,1464],[40,24,263],[10,349,366],[10,90,364],[41,65,10],[39,3341,1487],[42,66,61],[10,439,368],[42,341,62],[38,6139,2705],[43,17,19],[35,356,98],[35,418,100],[10,916,370],[16,2017,706],[44,381,42],[38,3193,2697],[12,219,272],[45,222,43],[45,188,42],[46,168,35],[47,9088,201],[45,244,44],[0,373,5],[22,4362,68],[4,122,571],[5,1764,255],[12,842,281],[13,2662,1254],[7,244,31],[7,698,91],[32,23,3],[12,1521,229],[7,350,46],[3,740,146],[45,1188,31],[7,285,40],[7,404,53],[48,66,7],[33,1873,61],[7,620,75],[8,136,14],[7,538,67],[7,273,38],[7,337,45],[32,1195,178],[28,987,72],[32,599,108],[4,2192,494],[0,492,6],[38,5369,2704],[36,8752,714],[36,4826,706],[49,17,774],[49,1182,781],[3,47,372],[5,1783,261],[3,62,375],[50,658,35],[16,134,696],[50,640,34],[38,45,2673],[48,371,42],[51,27,0],[25,640,44],[20,20,3],[45,59,0],[20,95,20],[52,282,29],[53,106,12],[52,492,52],[43,19,1],[54,4971,73],[8,373,72],[32,628,115],[32,750,137],[8,81,7],[55,2594,226],[38,504,2682],[38,49,2674],[7,458,60],[38,22249,1642],[38,22179,1634],[4,1420,395],[48,373,43],[4,2120,485],[56,130,2],[48,216,33],[57,486,57],[38,3389,388],[38,3610,413],[38,22358,1652],[38,22339,1650],[7,291,41],[16,91,686],[16,1450,252],[32,161,33],[58,50,4],[16,1469,255],[16,182,31],[16,63,4],[16,221,38],[16,174,29],[59,185,20],[0,609,7],[40,809,265],[50,561,28],[60,89,64],[40,660,264],[39,3371,1492],[50,581,29],[61,17,3],[61,28,4],[61,44,5],[62,28,6],[50,696,37],[50,632,33],[50,684,36],[38,14441,2733],[60,93,65],[38,10583,2719],[42,400,65],[44,1660,43],[48,217,34],[8,152,16],[39,3930,402],[54,2551,45],[54,2973,50],[54,1048,16],[54,5846,84],[35,213,6],[54,4782,72],[54,5247,77],[54,6038,86],[54,235,2],[54,4525,66],[38,53,2675],[59,405,56],[63,75,27],[38,21986,2752],[38,508,2683],[54,2902,49],[50,580,10],[54,970,13],[54,5677,82],[8,124,13],[54,5887,85],[59,165,18],[59,347,47],[48,215,32],[48,46,4],[42,734,66],[0,774,8],[48,344,40],[64,71,4],[64,60,3],[7,218,25],[7,629,76],[3,170,30],[7,636,78],[7,407,54],[0,875,9],[65,622,16],[66,1041,13],[67,821,21],[45,60,40],[45,145,41],[25,664,54],[65,621,13],[50,174,2],[64,110,5],[65,576,12],[63,847,26],[28,981,71],[45,144,3],[64,42,1],[32,51,9],[64,169,6],[7,180,15],[25,732,73],[35,417,14],[44,386,8],[7,693,90],[16,1057,197],[16,97,688],[64,50,2],[42,1281,60],[7,392,50],[42,685,42],[42,737,44],[0,1047,10],[68,438,50],[0,1124,11],[29,243,12],[12,188,29],[45,1043,30],[12,222,35],[52,541,57],[24,186,5],[32,55,10],[45,920,28],[45,889,27],[39,3492,350],[16,116,15],[16,253,45],[45,641,22],[0,1237,12],[69,135,80],[70,36,7],[70,46,9],[68,454,54],[25,642,45],[71,300,2],[72,347,4],[57,350,33],[20,22,4],[42,772,46],[24,273,6],[15,5648,267],[15,5640,266],[15,5629,265],[24,69,3],[45,870,26],[45,1204,32],[35,403,99],[24,426,9],[7,574,72],[45,1245,33],[13,1229,1245],[70,52,10],[73,56,71],[74,124,29],[24,311,7],[24,650,10],[12,157,23],[32,414,78],[4,2493,514],[16,1083,202],[13,1374,195],[4,97,16],[4,89,14],[3,467,98],[26,1478,40],[24,1089,11],[39,14682,1200],[4,2190,493],[16,45,1],[16,202,36],[7,451,59],[4,2620,532],[32,19,2],[13,1231,169],[16,1461,254],[16,1414,248],[3,394,85],[70,51,4],[24,1187,12],[24,1481,13],[25,644,46],[9,376,41],[7,632,77]];window.HOLDOC_SETS=[[22,23],[26,27],[29,30,31],[32,33,34],[46,47],[49,50,51],[103,104],[135,136],[140,141,142,143],[171,172],[211,212]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

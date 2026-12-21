@@ -1,0 +1,1 @@
+HOLDOC.defs(1139,[["theorem","VALUATION_LIES_OVER_EXISTS","|- !(L:B ring) l.\n        field L /\\ ring_char L = 0 /\\ prime l\n        ==> ?v m. valuation_lies_over L (v,m) l","FLT/mf_heckeqcoeffap.ml:31"]]);

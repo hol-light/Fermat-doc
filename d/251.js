@@ -1,0 +1,1 @@
+HOLDOC.defs(251,[["value","MTORSION_GALOIS_QUADRATIC_OF_FROBENIUS_DENSE","","FLT/blrfrobenius.ml:39"]]);

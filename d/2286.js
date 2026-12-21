@@ -1,0 +1,1 @@
+HOLDOC.defs(2286,[["value","modcurve_eqfullchar0_saved_interface","","FLT/modcurve_eqfullchar0.ml:8"],["theorem","X0_FUNCTION_FIELD_EQ_FULL_CHAR_0","|- !(k:A ring) n.\n        field k /\\ ring_char k = 0 /\\ ~(n = 0)\n        ==> x0_function_field k n = x0_function_field_full k n","FLT/modcurve_eqfullchar0.ml:58"]]);

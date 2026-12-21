@@ -1,0 +1,1 @@
+HOLDOC.defs(2502,[["value","modffbarc_saved_interface","","FLT/modffbarc.ml:256"],["theorem","MODULAR_FUNCTION_FIELD_BAR_EQ_MODULAR_FUNCTION_FIELD_C","|- !(kb:B ring) (h:real->B) (n:num).\n      field kb /\\ ring_homomorphism(rational_field,kb) h /\\ ~(n = 0)\n      ==> modular_function_field_bar kb h n = x0_function_field kb n","FLT/modffbarc.ml:268"]]);

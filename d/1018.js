@@ -1,0 +1,1 @@
+HOLDOC.defs(1018,[["value","LOCALLY_CONSTANT_COMPACT_SUPPORT_BIINVARIANT","","FLT/locconstgroup.ml:17"]]);

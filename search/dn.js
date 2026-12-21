@@ -1,0 +1,1 @@
+HOLDOC.shard("dn",[["dneg","dneg","definition","src/FLT/wedderburn.ml.html#L48","FLT/wedderburn.ml"],["dneg","dneg","constant","src/FLT/wedderburn.ml.html#L49","FLT/wedderburn.ml"],["DNF_CONV","DNF_CONV","value","hol-light/canon.ml.html#L392","HOL Light: canon.ml"]]);

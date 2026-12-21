@@ -1,0 +1,1 @@
+HOLDOC.defs(1306,[["value","mg_cover_sp_extend_saved_tie","","FLT/mg_cover_sp_extend.ml:26"],["value","mg_cover_sp_extend_saved_interface","","FLT/mg_cover_sp_extend.ml:35"],["value","CURVE_COVER_SP_EXTENSION","","FLT/mg_cover_sp_extend.ml:40"]]);

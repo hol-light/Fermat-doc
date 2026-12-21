@@ -1,0 +1,1 @@
+HOLDOC.shard("cj",[["CJ1_DESCENT","CJ1_DESCENT","theorem","src/FLT/mg_jzero_descent_geo.ml.html#L1599","FLT/mg_jzero_descent_geo.ml"],["CJ1_HREL","CJ1_HREL","theorem","src/FLT/mg_jzero_heckehom.ml.html#L87","FLT/mg_jzero_heckehom.ml"],["CJ1_KILL","CJ1_KILL","theorem","src/FLT/mg_jzero_descent.ml.html#L204","FLT/mg_jzero_descent.ml"]]);

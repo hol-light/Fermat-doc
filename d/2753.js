@@ -1,0 +1,1 @@
+HOLDOC.defs(2753,[["theorem","HOLOMORPHIC_CONNECTED_NOT_EVENTUALLY_ZERO","|- !(f:complex->complex) (s:complex->bool) (c:complex) (b:complex).\n        f holomorphic_on s /\\ open s /\\ connected s /\\ c IN s /\\\n        ~(f c = Cx(&0)) /\\ b IN s\n        ==> ~(eventually (\\w. f w = Cx(&0)) (at b))","FLT/zerologderiv.ml:15"]]);

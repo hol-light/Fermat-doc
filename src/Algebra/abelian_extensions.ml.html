@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Algebra/abelian_extensions.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">Algebra/abelian_extensions.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/Algebra/abelian_extensions.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (24)</summary><ul class="outline"><li class="k-theorem"><a href="#L40" title="GALOIS_GROUP_COMMUTE_ON_ABELIAN_SUBFIELD">GALOIS_GROUP_COMMUTE_ON_ABELIAN_SUBFIELD</a></li>
+<li class="k-theorem"><a href="#L69" title="FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED">FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED</a></li>
+<li class="k-theorem"><a href="#L80" title="SUBFIELD_GENERATED_SUBFIELD_GENERATED_SUBSET">SUBFIELD_GENERATED_SUBFIELD_GENERATED_SUBSET</a></li>
+<li class="k-theorem"><a href="#L95" title="FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED_GEN">FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED_GEN</a></li>
+<li class="k-definition"><a href="#L112" title="abelian_galois_subfields">abelian_galois_subfields</a></li>
+<li class="k-constant"><a href="#L113" title="abelian_galois_subfields">abelian_galois_subfields</a></li>
+<li class="k-theorem"><a href="#L117" title="IN_ABELIAN_GALOIS_SUBFIELDS">IN_ABELIAN_GALOIS_SUBFIELDS</a></li>
+<li class="k-theorem"><a href="#L124" title="ABELIAN_GALOIS_SUBFIELDS_BASE">ABELIAN_GALOIS_SUBFIELDS_BASE</a></li>
+<li class="k-theorem"><a href="#L142" title="ABELIAN_GALOIS_SUBFIELDS_COMPOSITUM">ABELIAN_GALOIS_SUBFIELDS_COMPOSITUM</a></li>
+<li class="k-definition"><a href="#L200" title="maximal_abelian_subfield">maximal_abelian_subfield</a></li>
+<li class="k-constant"><a href="#L201" title="maximal_abelian_subfield">maximal_abelian_subfield</a></li>
+<li class="k-theorem"><a href="#L204" title="MAXIMAL_ABELIAN_SUBFIELD">MAXIMAL_ABELIAN_SUBFIELD</a></li>
+<li class="k-theorem"><a href="#L334" title="FINITE_GALOIS_SUBFIELDS_MAXIMAL_ABELIAN">FINITE_GALOIS_SUBFIELDS_MAXIMAL_ABELIAN</a></li>
+<li class="k-theorem"><a href="#L376" title="ABELIAN_GALOIS_SUBFIELDS_FIXED_FIELD_DERIVED">ABELIAN_GALOIS_SUBFIELDS_FIXED_FIELD_DERIVED</a></li>
+<li class="k-theorem"><a href="#L440" title="FINITE_GALOIS_SUBFIELDS_ENVELOPE">FINITE_GALOIS_SUBFIELDS_ENVELOPE</a></li>
+<li class="k-theorem"><a href="#L475" title="FINITE_GALOIS_SUBFIELDS_EQ">FINITE_GALOIS_SUBFIELDS_EQ</a></li>
+<li class="k-theorem"><a href="#L516" title="ABELIAN_GALOIS_SUBFIELDS_EQ">ABELIAN_GALOIS_SUBFIELDS_EQ</a></li>
+<li class="k-theorem"><a href="#L529" title="MAXIMAL_ABELIAN_SUBFIELD_EQ">MAXIMAL_ABELIAN_SUBFIELD_EQ</a></li>
+<li class="k-theorem"><a href="#L541" title="SUBFIELD_GENERATED_TRANSPORT_ISOMORPHISMS">SUBFIELD_GENERATED_TRANSPORT_ISOMORPHISMS</a></li>
+<li class="k-theorem"><a href="#L564" title="ABELIAN_GALOIS_SUBFIELDS_TRANSPORT">ABELIAN_GALOIS_SUBFIELDS_TRANSPORT</a></li>
+<li class="k-theorem"><a href="#L592" title="ABELIAN_GALOIS_SUBFIELDS_TRANSPORT_INV">ABELIAN_GALOIS_SUBFIELDS_TRANSPORT_INV</a></li>
+<li class="k-theorem"><a href="#L635" title="MAXIMAL_ABELIAN_SUBFIELD_TRANSPORT">MAXIMAL_ABELIAN_SUBFIELD_TRANSPORT</a></li>
+<li class="k-theorem"><a href="#L653" title="KUMMER_ROOT_ABELIAN_GALOIS_SUBFIELDS">KUMMER_ROOT_ABELIAN_GALOIS_SUBFIELDS</a></li>
+<li class="k-theorem"><a href="#L693" title="KUMMER_ROOT_IN_MAXIMAL_ABELIAN_SUBFIELD">KUMMER_ROOT_IN_MAXIMAL_ABELIAN_SUBFIELD</a></li></ul></details>
+<details open><summary>Loads (1)</summary><ul><li><a href="../../hol-light/Multivariate/infinite_galois.ml.html">Multivariate/infinite_galois.ml</a></li></ul></details>
+<details><summary>Loaded by (1)</summary><ul><li><a href="../ANT/local_reciprocity_map.ml.html">ANT/local_reciprocity_map.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="706"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Abelian extensions inside a Galois extension.                             *)</c>
+<c>(*                                                                           *)</c>
+<c>(* For a Galois extension l of k (possibly infinite), the finite abelian     *)</c>
+<c>(* subextensions abelian_galois_subfields(k,l) h are the finite Galois       *)</c>
+<c>(* subfields e with abelian Galois group. They contain k                     *)</c>
+<c>(* (ABELIAN_GALOIS_SUBFIELDS_BASE) and are closed under composita            *)</c>
+<c>(* (ABELIAN_GALOIS_SUBFIELDS_COMPOSITUM), so their union                     *)</c>
+<c>(* maximal_abelian_subfield(k,l) h is a subfield; it is Galois over k with   *)</c>
+<c>(* abelian Galois group and contains every intermediate field that is Galois *)</c>
+<c>(* over k with abelian Galois group (MAXIMAL_ABELIAN_SUBFIELD). Two elements *)</c>
+<c>(* of a Galois group commute on any finite subextension whose own group is   *)</c>
+<c>(* abelian (GALOIS_GROUP_COMMUTE_ON_ABELIAN_SUBFIELD); the finite Galois     *)</c>
+<c>(* subfields of the maximal abelian extension are finite abelian             *)</c>
+<c>(* subextensions (FINITE_GALOIS_SUBFIELDS_MAXIMAL_ABELIAN); and for a finite *)</c>
+<c>(* Galois e the fixed field of the derived subgroup of Gal(e/k) is a finite  *)</c>
+<c>(* abelian subextension over which e has Galois group the derived subgroup   *)</c>
+<c>(* (ABELIAN_GALOIS_SUBFIELDS_FIXED_FIELD_DERIVED). A finite subextension and *)</c>
+<c>(* a finite Galois subextension lie in a common finite Galois subextension   *)</c>
+<c>(* (FINITE_GALOIS_SUBFIELDS_ENVELOPE). These subextensions depend on the     *)</c>
+<c>(* embedding of k only through its values (FINITE_GALOIS_SUBFIELDS_EQ,       *)</c>
+<c>(* ABELIAN_GALOIS_SUBFIELDS_EQ, MAXIMAL_ABELIAN_SUBFIELD_EQ), and an         *)</c>
+<c>(* isomorphism h of the top field carries the finite abelian subextensions   *)</c>
+<c>(* to those of the image (ABELIAN_GALOIS_SUBFIELDS_TRANSPORT,                *)</c>
+<c>(* ABELIAN_GALOIS_SUBFIELDS_TRANSPORT_INV) and the maximal abelian extension *)</c>
+<c>(* to the maximal abelian extension (MAXIMAL_ABELIAN_SUBFIELD_TRANSPORT).    *)</c>
+<c>(* When k has n n-th roots of unity, adjoining an n-th root of an element of *)</c>
+<c>(* k gives a finite abelian subextension                                     *)</c>
+<c>(* (KUMMER_ROOT_ABELIAN_GALOIS_SUBFIELDS), so such roots lie in the maximal  *)</c>
+<c>(* abelian extension (KUMMER_ROOT_IN_MAXIMAL_ABELIAN_SUBFIELD).              *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="../../hol-light/Multivariate/infinite_galois.ml.html"><g>"Multivariate/infinite_galois.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Elements of a Galois group commute on a finite subextension whose own     *)</c>
+<c>(* Galois group is abelian.                                                  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=1>GALOIS_GROUP_COMMUTE_ON_ABELIAN_SUBFIELD</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v> <v>e</v> <v>f</v> <v>g</v> <v>x</v>.
+        <a s=4>galois_extension</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a> <v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a>
+        <a s=8>abelian_group</a>(<a s=9>galois_group</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>e</v>) <v>h</v>) <a s=5>/\</a>
+        <v>f</v> <a s=6>IN</a> <a s=11>group_carrier</a>(<a s=9>galois_group</a>(<v>k</v>,<v>l</v>) <v>h</v>) <a s=5>/\</a>
+        <v>g</v> <a s=6>IN</a> <a s=11>group_carrier</a>(<a s=9>galois_group</a>(<v>k</v>,<v>l</v>) <v>h</v>) <a s=5>/\</a> <v>x</v> <a s=6>IN</a> <v>e</v>
+        <a s=12>==&gt;</a> <v>f</v>(<v>g</v> <v>x</v>) = <v>g</v>(<v>f</v> <v>x</v>)`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`e:B-&gt;bool`</t>]
+    <a s=18>GALOIS_GROUP_RESTRICTION_FINITE_GALOIS</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[<a s=20>group_epimorphism</a>; <a s=21>group_homomorphism</a>; <a s=22>SUBSET</a>;
+                  <a s=23>FORALL_IN_IMAGE</a>] <a s=15>THEN</a>
+  <a s=24>DISCH_THEN</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=26>CONJUNCT1</a>) <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=27>FIRST_X_ASSUM</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=28>GEN_REWRITE_RULE</a> <a s=29>I</a> [<a s=30>abelian_group</a>]) <a s=15>THEN</a>
+  <a s=24>DISCH_THEN</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=31>SPECL</a>
+   [<t>`\<v>y</v>:B. if <v>y</v> <a s=6>IN</a> e then f <v>y</v> else <v>y</v>`</t>; <t>`\<v>y</v>:B. if <v>y</v> <a s=6>IN</a> e then g <v>y</v> else <v>y</v>`</t>]) <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[] <a s=15>THEN</a>
+  <a s=27>FIRST_X_ASSUM</a>(<k>fun</k> th -&gt; <a s=16>MP_TAC</a>(<a s=31>SPECL</a> [<t>`f:B-&gt;B`</t>; <t>`g:B-&gt;B`</t>] <a href="#L57">th</a>) <a s=15>THEN</a>
+                          <a s=16>MP_TAC</a>(<a s=31>SPECL</a> [<t>`g:B-&gt;B`</t>; <t>`f:B-&gt;B`</t>] <a href="#L57">th</a>)) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=24>DISCH_THEN</a>(<a s=33>SUBST1_TAC</a> <a s=25>o</a> <a s=34>SYM</a>) <a s=15>THEN</a> <a s=24>DISCH_THEN</a>(<a s=33>SUBST1_TAC</a> <a s=25>o</a> <a s=34>SYM</a>) <a s=15>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=36>GALOIS_GROUP</a>] <a s=15>THEN</a>
+  <a s=24>DISCH_THEN</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=37>C</a> <a s=38>AP_THM</a> <t>`x:B`</t>) <a s=15>THEN</a> <a s=19>ASM_REWRITE_TAC</a>[<a s=39>o_THM</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A finite Galois subfield of an intermediate field is one of the top       *)</c>
+<c>(* field.                                                                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=40>FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v> <v>s</v> <v>e</v>.
+        <v>s</v> <a s=41>subfield_of</a> <v>l</v> <a s=5>/\</a> <v>e</v> <a s=42>SUBSET</a> <v>s</v>
+        <a s=12>==&gt;</a> (<v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>s</v>) <v>h</v> &lt;=&gt;
+             <v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v>)`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>] <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=44>SUBFIELD_OF_SUBFIELD_GENERATED_SUBFIELD_EQ</a>] <a s=15>THEN</a>
+  <a s=45>ASM_CASES_TAC</a> <t>`(e:B-&gt;bool) <a s=41>subfield_of</a> l`</t> <a s=15>THEN</a> <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=46>SUBFIELD_GENERATED_SUBFIELD_GENERATED</a>] <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=47>SET_RULE</a> <t>`(e:B-&gt;bool) <a s=42>SUBSET</a> s <a s=12>==&gt;</a> s <a s=48>INTER</a> e = e`</t>]);;
+
+<k>let</k> <d s=49>SUBFIELD_GENERATED_SUBFIELD_GENERATED_SUBSET</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>l</v>:B ring) <v>X</v> <v>e</v>.
+        <a s=50>field</a> <v>l</v> <a s=5>/\</a> <v>e</v> <a s=41>subfield_of</a> <v>l</v> <a s=5>/\</a>
+        <v>e</v> <a s=42>SUBSET</a> <a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> <v>l</v> <v>X</v>)
+        <a s=12>==&gt;</a> <a s=10>subfield_generated</a> (<a s=10>subfield_generated</a> <v>l</v> <v>X</v>) <v>e</v> =
+            <a s=10>subfield_generated</a> <v>l</v> <v>e</v>`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`<a s=10>subfield_generated</a> l (X:B-&gt;bool) =
+                <a s=10>subfield_generated</a> l (<a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> l X))`</t>
+  <a s=33>SUBST1_TAC</a> <a s=53>THENL</a>
+   [<a s=35>REWRITE_TAC</a>[<a s=54>SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=46>SUBFIELD_GENERATED_SUBFIELD_GENERATED</a>;
+               <a s=56>SUBFIELD_SUBFIELD_GENERATED</a>] <a s=15>THEN</a>
+  <a s=57>AP_TERM_TAC</a> <a s=15>THEN</a> <a s=58>ASM</a> <a s=59>SET_TAC</a>[]);;
+
+<k>let</k> <d s=60>FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED_GEN</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v> <v>X</v> <v>e</v>.
+        <a s=50>field</a> <v>l</v> <a s=5>/\</a> <v>e</v> <a s=42>SUBSET</a> <a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> <v>l</v> <v>X</v>)
+        <a s=12>==&gt;</a> (<v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>X</v>) <v>h</v> &lt;=&gt;
+             <v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v>)`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`<a s=10>subfield_generated</a> l (X:B-&gt;bool) =
+                <a s=10>subfield_generated</a> l (<a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> l X))`</t>
+  <a s=33>SUBST1_TAC</a> <a s=53>THENL</a>
+   [<a s=35>REWRITE_TAC</a>[<a s=54>SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a> <a s=40>FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED</a> <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=56>SUBFIELD_SUBFIELD_GENERATED</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The finite abelian subextensions.                                         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=62>abelian_galois_subfields</d> = <m c=0>new_definition</m>
+ <t>`<d s=65>abelian_galois_subfields</d> (k:A ring,l:B ring) (h:A-&gt;B) =
+        {e | e <a s=6>IN</a> <a s=7>finite_galois_subfields</a>(k,l) h <a s=5>/\</a>
+             <a s=8>abelian_group</a>(<a s=9>galois_group</a>(k,<a s=10>subfield_generated</a> l e) h)}`</t>;;
+
+<k>let</k> <d s=66>IN_ABELIAN_GALOIS_SUBFIELDS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v> <v>e</v>.
+        <v>e</v> <a s=6>IN</a> <a s=65>abelian_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v> &lt;=&gt;
+        <v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a>
+        <a s=8>abelian_group</a>(<a s=9>galois_group</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>e</v>) <v>h</v>)`</t>,
+  <a s=35>REWRITE_TAC</a>[<a s=62>abelian_galois_subfields</a>; <a s=67>IN_ELIM_THM</a>]);;
+
+<k>let</k> <d s=68>ABELIAN_GALOIS_SUBFIELDS_BASE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v>.
+        <a s=69>field_extension</a>(<v>k</v>,<v>l</v>) <v>h</v>
+        <a s=12>==&gt;</a> <a s=70>IMAGE</a> <v>h</v> (<a s=51>ring_carrier</a> <v>k</v>) <a s=6>IN</a> <a s=65>abelian_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v>`</t>,
+  <a s=13>REPEAT</a> <a s=71>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=73>STRIP_ASSUME_TAC</a> <a s=25>o</a> <a s=28>GEN_REWRITE_RULE</a> <a s=29>I</a> [<a s=74>field_extension</a>]) <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>]
+    <a s=75>RING_ISOMORPHISM_ONTO_SUBFIELD_IMAGE</a>) <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=76>RING_MONOMORPHISM_IMP_HOMOMORPHISM</a>] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>; <a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>;
+                  <a s=77>SUBSET_REFL</a>] <a s=15>THEN</a>
+  <a s=13>REPEAT</a> <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=61>MATCH_MP_TAC</a> <a s=79>FINITE_EXTENSION_ISOMORPHISM</a> <a s=15>THEN</a> <a s=19>ASM_REWRITE_TAC</a>[];
+    <a s=61>MATCH_MP_TAC</a> <a s=80>GALOIS_EXTENSION_ISOMORPHISM</a> <a s=15>THEN</a> <a s=19>ASM_REWRITE_TAC</a>[];
+    <a s=61>MATCH_MP_TAC</a> <a s=81>TRIVIAL_IMP_ABELIAN_GROUP</a> <a s=15>THEN</a>
+    <a s=61>MATCH_MP_TAC</a> <a s=82>TRIVIAL_GALOIS_GROUP</a> <a s=15>THEN</a>
+    <a s=32>ASM_SIMP_TAC</a>[<a s=83>CARRIER_SUBFIELD_GENERATED_SUBFIELD</a>; <a s=77>SUBSET_REFL</a>]]);;
+
+<k>let</k> <d s=84>ABELIAN_GALOIS_SUBFIELDS_COMPOSITUM</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v> <v>e1</v> <v>e2</v>.
+        <a s=50>field</a> <v>l</v> <a s=5>/\</a>
+        <v>e1</v> <a s=6>IN</a> <a s=65>abelian_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a>
+        <v>e2</v> <a s=6>IN</a> <a s=65>abelian_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v>
+        <a s=12>==&gt;</a> <a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> <v>l</v> (<v>e1</v> <a s=85>UNION</a> <v>e2</v>)) <a s=6>IN</a>
+            <a s=65>abelian_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v>`</t>,
+  <a s=35>REWRITE_TAC</a>[<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>; <a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>] <a s=15>THEN</a>
+  <a s=13>REPEAT</a> <a s=71>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`e1:B-&gt;bool`</t>; <t>`e2:B-&gt;bool`</t>]
+    <a s=86>GALOIS_EXTENSION_COMPOSITUM</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[<a s=54>SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED</a>] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=56>SUBFIELD_SUBFIELD_GENERATED</a>] <a s=15>THEN</a> <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`l:B ring`</t>; <t>`(e1:B-&gt;bool) <a s=85>UNION</a> e2`</t>]
+      <a s=87>SUBFIELD_GENERATED_SUBSET_CARRIER</a>) <a s=15>THEN</a>
+    <a s=72>FIRST_ASSUM</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=88>MATCH_MP</a> <a s=89>SUBFIELD_OF_IMP_SUBSET</a> <a s=25>o</a>
+      <a s=90>check</a> (<k>fun</k> th -&gt; <a s=91>concl</a> <a href="#L158">th</a> = <t>`(e1:B-&gt;bool) <a s=41>subfield_of</a> l`</t>)) <a s=15>THEN</a>
+    <a s=92>UNDISCH_TAC</a> <t>`<a s=70>IMAGE</a> (h:A-&gt;B) (<a s=51>ring_carrier</a> k) <a s=42>SUBSET</a> e1`</t> <a s=15>THEN</a> <a s=59>SET_TAC</a>[];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=30>abelian_group</a>] <a s=15>THEN</a>
+  <a s=93>MAP_EVERY</a> <a s=94>X_GEN_TAC</a> [<t>`f:B-&gt;B`</t>; <t>`g:B-&gt;B`</t>] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=36>GALOIS_GROUP</a>] <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a> <a s=95>GALOIS_GROUP_EQ_ON_GENERATORS</a> <a s=15>THEN</a>
+  <a s=93>MAP_EVERY</a> <a s=96>EXISTS_TAC</a>
+   [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`<a s=10>subfield_generated</a> l ((e1:B-&gt;bool) <a s=85>UNION</a> e2)`</t>;
+    <t>`(e1:B-&gt;bool) <a s=85>UNION</a> e2`</t>] <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=97>FIELD_SUBFIELD_GENERATED</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`(e1:B-&gt;bool) <a s=42>SUBSET</a> <a s=51>ring_carrier</a> l <a s=5>/\</a> e2 <a s=42>SUBSET</a> <a s=51>ring_carrier</a> l`</t>
+  <a s=73>STRIP_ASSUME_TAC</a> <a s=53>THENL</a> [<a s=32>ASM_SIMP_TAC</a>[<a s=89>SUBFIELD_OF_IMP_SUBSET</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a>
+   <t>`(e1:B-&gt;bool) <a s=42>SUBSET</a> <a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> l (e1 <a s=85>UNION</a> e2)) <a s=5>/\</a>
+    e2 <a s=42>SUBSET</a> <a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> l (e1 <a s=85>UNION</a> e2))`</t>
+  <a s=73>STRIP_ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`l:B ring`</t>; <t>`(e1:B-&gt;bool) <a s=85>UNION</a> e2`</t>]
+      <a s=87>SUBFIELD_GENERATED_SUBSET_CARRIER</a>) <a s=15>THEN</a> <a s=58>ASM</a> <a s=59>SET_TAC</a>[];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=13>REPEAT</a> <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=52>SUBGOAL_THEN</a>
+     <t>`<a s=70>IMAGE</a> (h:A-&gt;B) (<a s=51>ring_carrier</a> k) <a s=85>UNION</a> e1 <a s=85>UNION</a> e2 = e1 <a s=85>UNION</a> e2`</t>
+    <a s=33>SUBST1_TAC</a> <a s=53>THENL</a>
+     [<a s=58>ASM</a> <a s=59>SET_TAC</a>[]; <a s=35>REWRITE_TAC</a>[<a s=98>SUBFIELD_GENERATED_IDEMPOT</a>]];
+    <a s=99>ASM_MESON_TAC</a>[<a s=100>GROUP_MUL</a>; <a s=101>el</a> 3 (<a s=102>CONJUNCTS</a> <a s=36>GALOIS_GROUP</a>)];
+    <a s=99>ASM_MESON_TAC</a>[<a s=100>GROUP_MUL</a>; <a s=101>el</a> 3 (<a s=102>CONJUNCTS</a> <a s=36>GALOIS_GROUP</a>)];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=103>FORALL_IN_UNION</a>; <a s=39>o_THM</a>] <a s=15>THEN</a> <a s=78>CONJ_TAC</a> <a s=15>THEN</a>
+  <a s=94>X_GEN_TAC</a> <t>`x:B`</t> <a s=15>THEN</a> <a s=104>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a> <a s=1>GALOIS_GROUP_COMMUTE_ON_ABELIAN_SUBFIELD</a> <a s=15>THEN</a>
+  <a s=93>MAP_EVERY</a> <a s=96>EXISTS_TAC</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>;
+    <t>`<a s=10>subfield_generated</a> l ((e1:B-&gt;bool) <a s=85>UNION</a> e2)`</t>] <a s=53>THENL</a>
+   [<a s=96>EXISTS_TAC</a> <t>`e1:B-&gt;bool`</t>; <a s=96>EXISTS_TAC</a> <t>`e2:B-&gt;bool`</t>] <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=60>FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED_GEN</a>;
+               <a s=49>SUBFIELD_GENERATED_SUBFIELD_GENERATED_SUBSET</a>] <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[<a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The maximal abelian extension.                                            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=105>maximal_abelian_subfield</d> = <m c=0>new_definition</m>
+ <t>`<d s=106>maximal_abelian_subfield</d> (k:A ring,l:B ring) (h:A-&gt;B) =
+        <a s=107>UNIONS</a>(<a s=65>abelian_galois_subfields</a>(k,l) h)`</t>;;
+
+<k>let</k> <d s=108>MAXIMAL_ABELIAN_SUBFIELD</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v>.
+        <a s=4>galois_extension</a>(<v>k</v>,<v>l</v>) <v>h</v>
+        <a s=12>==&gt;</a> <a s=106>maximal_abelian_subfield</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=41>subfield_of</a> <v>l</v> <a s=5>/\</a>
+            <a s=70>IMAGE</a> <v>h</v> (<a s=51>ring_carrier</a> <v>k</v>) <a s=42>SUBSET</a> <a s=106>maximal_abelian_subfield</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a>
+            <a s=4>galois_extension</a>
+             (<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> (<a s=106>maximal_abelian_subfield</a>(<v>k</v>,<v>l</v>) <v>h</v>)) <v>h</v> <a s=5>/\</a>
+            <a s=8>abelian_group</a>
+             (<a s=9>galois_group</a>
+               (<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> (<a s=106>maximal_abelian_subfield</a>(<v>k</v>,<v>l</v>) <v>h</v>)) <v>h</v>) <a s=5>/\</a>
+            <a s=3>!</a><v>s</v>. <v>s</v> <a s=41>subfield_of</a> <v>l</v> <a s=5>/\</a> <a s=70>IMAGE</a> <v>h</v> (<a s=51>ring_carrier</a> <v>k</v>) <a s=42>SUBSET</a> <v>s</v> <a s=5>/\</a>
+                <a s=4>galois_extension</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>s</v>) <v>h</v> <a s=5>/\</a>
+                <a s=8>abelian_group</a>(<a s=9>galois_group</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>s</v>) <v>h</v>)
+                <a s=12>==&gt;</a> <v>s</v> <a s=42>SUBSET</a> <a s=106>maximal_abelian_subfield</a>(<v>k</v>,<v>l</v>) <v>h</v>`</t>,
+  <a s=13>REPEAT</a> <a s=71>GEN_TAC</a> <a s=15>THEN</a> <a s=104>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=109>ASSUME_TAC</a> <a s=25>o</a> <a s=88>MATCH_MP</a> <a s=110>GALOIS_IMP_FIELD_EXTENSION</a>) <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`<a s=50>field</a>(l:B ring)`</t> <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=99>ASM_MESON_TAC</a>[<a s=74>field_extension</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>e</v>. <v>e</v> <a s=6>IN</a> <a s=65>abelian_galois_subfields</a>(k,l) (h:A-&gt;B)
+        <a s=12>==&gt;</a> <v>e</v> <a s=41>subfield_of</a> l <a s=5>/\</a> <v>e</v> <a s=42>SUBSET</a> <a s=51>ring_carrier</a> l <a s=5>/\</a>
+            <a s=70>IMAGE</a> h (<a s=51>ring_carrier</a> k) <a s=42>SUBSET</a> <v>e</v>`</t>
+  <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=111>SIMP_TAC</a>[<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>; <a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>;
+             <a s=89>SUBFIELD_OF_IMP_SUBSET</a>];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`<a s=106>maximal_abelian_subfield</a>(k,l) (h:A-&gt;B) <a s=41>subfield_of</a> l`</t>
+  <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=35>REWRITE_TAC</a>[<a s=105>maximal_abelian_subfield</a>] <a s=15>THEN</a>
+    <a s=61>MATCH_MP_TAC</a> <a s=112>SUBFIELD_OF_UNIONS_DIRECTED</a> <a s=15>THEN</a> <a s=32>ASM_SIMP_TAC</a>[] <a s=15>THEN</a>
+    <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+     [<a s=35>REWRITE_TAC</a>[<a s=113>GSYM</a> <a s=114>MEMBER_NOT_EMPTY</a>] <a s=15>THEN</a>
+      <a s=99>ASM_MESON_TAC</a>[<a s=68>ABELIAN_GALOIS_SUBFIELDS_BASE</a>];
+      <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+    <a s=93>MAP_EVERY</a> <a s=94>X_GEN_TAC</a> [<t>`e1:B-&gt;bool`</t>; <t>`e2:B-&gt;bool`</t>] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+    <a s=96>EXISTS_TAC</a>
+     <t>`<a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> l ((e1:B-&gt;bool) <a s=85>UNION</a> e2))`</t> <a s=15>THEN</a>
+    <a s=32>ASM_SIMP_TAC</a>[<a s=84>ABELIAN_GALOIS_SUBFIELDS_COMPOSITUM</a>] <a s=15>THEN</a>
+    <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`l:B ring`</t>; <t>`(e1:B-&gt;bool) <a s=85>UNION</a> e2`</t>]
+      <a s=87>SUBFIELD_GENERATED_SUBSET_CARRIER</a>) <a s=15>THEN</a>
+    <a s=52>SUBGOAL_THEN</a>
+     <t>`(e1:B-&gt;bool) <a s=42>SUBSET</a> <a s=51>ring_carrier</a> l <a s=5>/\</a> e2 <a s=42>SUBSET</a> <a s=51>ring_carrier</a> l`</t>
+    <a s=16>MP_TAC</a> <a s=53>THENL</a> [<a s=99>ASM_MESON_TAC</a>[]; <a s=59>SET_TAC</a>[]];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a>
+   <t>`<a s=70>IMAGE</a> (h:A-&gt;B) (<a s=51>ring_carrier</a> k) <a s=42>SUBSET</a> <a s=106>maximal_abelian_subfield</a>(k,l) h`</t>
+  <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=35>REWRITE_TAC</a>[<a s=105>maximal_abelian_subfield</a>] <a s=15>THEN</a>
+    <a s=61>MATCH_MP_TAC</a>(<a s=47>SET_RULE</a> <t>`(s:B-&gt;bool) <a s=6>IN</a> u <a s=12>==&gt;</a> s <a s=42>SUBSET</a> <a s=107>UNIONS</a> u`</t>) <a s=15>THEN</a>
+    <a s=32>ASM_SIMP_TAC</a>[<a s=68>ABELIAN_GALOIS_SUBFIELDS_BASE</a>];
+    <a s=19>ASM_REWRITE_TAC</a>[]] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=106>maximal_abelian_subfield</a>(k,l) (h:A-&gt;B)
+        <a s=12>==&gt;</a> <a s=115>?</a><v>e</v>. <v>e</v> <a s=6>IN</a> <a s=65>abelian_galois_subfields</a>(k,l) h <a s=5>/\</a>
+                <v>e</v> <a s=42>SUBSET</a> <a s=106>maximal_abelian_subfield</a>(k,l) h <a s=5>/\</a> <v>x</v> <a s=6>IN</a> <v>e</v>`</t>
+  <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=35>REWRITE_TAC</a>[<a s=105>maximal_abelian_subfield</a>; <a s=116>IN_UNIONS</a>] <a s=15>THEN</a> <a s=59>SET_TAC</a>[];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a>
+   <t>`<a s=4>galois_extension</a>
+     (k,<a s=10>subfield_generated</a> l (<a s=106>maximal_abelian_subfield</a>(k,l) h)) (h:A-&gt;B)`</t>
+  <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=61>MATCH_MP_TAC</a> <a s=117>GALOIS_EXTENSION_UNION_FINITE_GALOIS_SUBFIELDS</a> <a s=15>THEN</a>
+    <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+    <a s=99>ASM_MESON_TAC</a>[<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>];
+    <a s=19>ASM_REWRITE_TAC</a>[]] <a s=15>THEN</a>
+  <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=35>REWRITE_TAC</a>[<a s=30>abelian_group</a>; <a s=101>el</a> 3 (<a s=102>CONJUNCTS</a> <a s=36>GALOIS_GROUP</a>)] <a s=15>THEN</a>
+    <a s=93>MAP_EVERY</a> <a s=94>X_GEN_TAC</a> [<t>`f:B-&gt;B`</t>; <t>`g:B-&gt;B`</t>] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+    <a s=35>REWRITE_TAC</a>[<a s=118>FUN_EQ_THM</a>; <a s=39>o_THM</a>] <a s=15>THEN</a> <a s=94>X_GEN_TAC</a> <t>`y:B`</t> <a s=15>THEN</a>
+    <a s=45>ASM_CASES_TAC</a> <t>`(y:B) <a s=6>IN</a> <a s=106>maximal_abelian_subfield</a>(k,l) (h:A-&gt;B)`</t> <a s=53>THENL</a>
+     [<a s=72>FIRST_ASSUM</a>(<a s=119>X_CHOOSE_THEN</a> <t>`e:B-&gt;bool`</t> <a s=73>STRIP_ASSUME_TAC</a> <a s=25>o</a>
+        <a s=37>C</a> <a s=120>MP</a> (<a s=121>ASSUME</a> <t>`(y:B) <a s=6>IN</a> <a s=106>maximal_abelian_subfield</a>(k,l) (h:A-&gt;B)`</t>) <a s=25>o</a>
+        <a s=122>SPEC</a> <t>`y:B`</t> <a s=25>o</a> <a s=90>check</a> (<k>fun</k> th -&gt;
+          <a s=123>can</a> (<a s=124>term_match</a> [] <t>`<a s=3>!</a><v>x</v>:B. <v>x</v> <a s=6>IN</a> <a s=106>maximal_abelian_subfield</a>(k,l) (h:A-&gt;B)
+             <a s=12>==&gt;</a> <a s=115>?</a><v>e</v>:B-&gt;bool. P <v>x</v> <v>e</v>`</t>) (<a s=91>concl</a> <a href="#L278">th</a>))) <a s=15>THEN</a>
+      <a s=61>MATCH_MP_TAC</a> <a s=1>GALOIS_GROUP_COMMUTE_ON_ABELIAN_SUBFIELD</a> <a s=15>THEN</a>
+      <a s=93>MAP_EVERY</a> <a s=96>EXISTS_TAC</a>
+       [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>;
+        <t>`<a s=10>subfield_generated</a> l (<a s=106>maximal_abelian_subfield</a>(k,l) (h:A-&gt;B))`</t>;
+        <t>`e:B-&gt;bool`</t>] <a s=15>THEN</a>
+      <a s=32>ASM_SIMP_TAC</a>[<a s=40>FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED</a>] <a s=15>THEN</a>
+      <a s=27>FIRST_X_ASSUM</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=28>GEN_REWRITE_RULE</a> <a s=29>I</a> [<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>] <a s=25>o</a>
+        <a s=90>check</a> (<k>fun</k> th -&gt; <a s=91>concl</a> <a href="#L288">th</a> =
+          <t>`(e:B-&gt;bool) <a s=6>IN</a> <a s=65>abelian_galois_subfields</a>(k,l) (h:A-&gt;B)`</t>)) <a s=15>THEN</a>
+      <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+      <a s=52>SUBGOAL_THEN</a> <t>`(e:B-&gt;bool) <a s=41>subfield_of</a> l`</t> <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+       [<a s=99>ASM_MESON_TAC</a>[<a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+      <a s=32>ASM_SIMP_TAC</a>[<a s=46>SUBFIELD_GENERATED_SUBFIELD_GENERATED</a>] <a s=15>THEN</a>
+      <a s=32>ASM_SIMP_TAC</a>[<a s=47>SET_RULE</a> <t>`(e:B-&gt;bool) <a s=42>SUBSET</a> s <a s=12>==&gt;</a> s <a s=48>INTER</a> e = e`</t>];
+      <a s=52>SUBGOAL_THEN</a>
+       <t>`<a s=3>!</a><v>z</v>:B-&gt;B. <v>z</v> <a s=6>IN</a> <a s=11>group_carrier</a>(<a s=9>galois_group</a>(k,<a s=10>subfield_generated</a> l
+                   (<a s=106>maximal_abelian_subfield</a>(k,l) (h:A-&gt;B))) h) <a s=12>==&gt;</a> <v>z</v> y = y`</t>
+      (<k>fun</k> th -&gt; <a s=32>ASM_SIMP_TAC</a>[<a href="#L298">th</a>]) <a s=15>THEN</a>
+      <a s=35>REWRITE_TAC</a>[<a s=36>GALOIS_GROUP</a>; <a s=67>IN_ELIM_THM</a>; <a s=125>permutes</a>] <a s=15>THEN</a>
+      <a s=32>ASM_SIMP_TAC</a>[<a s=83>CARRIER_SUBFIELD_GENERATED_SUBFIELD</a>]]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=94>X_GEN_TAC</a> <t>`s:B-&gt;bool`</t> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=22>SUBSET</a>] <a s=15>THEN</a> <a s=94>X_GEN_TAC</a> <t>`x:B`</t> <a s=15>THEN</a> <a s=104>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`<a s=10>subfield_generated</a> l (s:B-&gt;bool)`</t>;
+                 <t>`x:B`</t>] <a s=126>FINITE_GALOIS_SUBFIELDS_ELEMENT</a>) <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=83>CARRIER_SUBFIELD_GENERATED_SUBFIELD</a>] <a s=15>THEN</a>
+  <a s=24>DISCH_THEN</a>(<a s=119>X_CHOOSE_THEN</a> <t>`e:B-&gt;bool`</t> <a s=73>STRIP_ASSUME_TAC</a>) <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`(e:B-&gt;bool) <a s=42>SUBSET</a> s <a s=5>/\</a> e <a s=41>subfield_of</a> l`</t> <a s=73>STRIP_ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=27>FIRST_X_ASSUM</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=26>CONJUNCT1</a> <a s=25>o</a>
+      <a s=28>GEN_REWRITE_RULE</a> <a s=29>I</a> [<a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>] <a s=25>o</a>
+      <a s=90>check</a> (<k>fun</k> th -&gt; <a s=91>concl</a> <a href="#L310">th</a> = <t>`(e:B-&gt;bool) <a s=6>IN</a>
+        <a s=7>finite_galois_subfields</a>(k,<a s=10>subfield_generated</a> l s) (h:A-&gt;B)`</t>)) <a s=15>THEN</a>
+    <a s=32>ASM_SIMP_TAC</a>[<a s=44>SUBFIELD_OF_SUBFIELD_GENERATED_SUBFIELD_EQ</a>];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=105>maximal_abelian_subfield</a>; <a s=116>IN_UNIONS</a>] <a s=15>THEN</a>
+  <a s=96>EXISTS_TAC</a> <t>`e:B-&gt;bool`</t> <a s=15>THEN</a> <a s=19>ASM_REWRITE_TAC</a>[<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>] <a s=15>THEN</a>
+  <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=99>ASM_MESON_TAC</a>[<a s=40>FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a>(<a s=17>ISPECL</a>
+   [<t>`<a s=9>galois_group</a>(k,<a s=10>subfield_generated</a> l (s:B-&gt;bool)) (h:A-&gt;B)`</t>;
+    <t>`<a s=9>galois_group</a>(k,<a s=10>subfield_generated</a> l (e:B-&gt;bool)) (h:A-&gt;B)`</t>;
+    <t>`\<v>f</v>:B-&gt;B y. if y <a s=6>IN</a> e then <v>f</v> y else y`</t>]
+    <a s=127>ABELIAN_GROUP_EPIMORPHIC_IMAGE</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`<a s=10>subfield_generated</a> l (s:B-&gt;bool)`</t>;
+                 <t>`e:B-&gt;bool`</t>] <a s=18>GALOIS_GROUP_RESTRICTION_FINITE_GALOIS</a>) <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=46>SUBFIELD_GENERATED_SUBFIELD_GENERATED</a>;
+               <a s=47>SET_RULE</a> <t>`(e:B-&gt;bool) <a s=42>SUBSET</a> s <a s=12>==&gt;</a> s <a s=48>INTER</a> e = e`</t>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The finite Galois subfields of the maximal abelian extension are finite   *)</c>
+<c>(* abelian subextensions.                                                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=128>FINITE_GALOIS_SUBFIELDS_MAXIMAL_ABELIAN</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v> <v>e</v>.
+        <a s=4>galois_extension</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a>
+        <v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a>
+              (<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> (<a s=106>maximal_abelian_subfield</a>(<v>k</v>,<v>l</v>) <v>h</v>)) <v>h</v>
+        <a s=12>==&gt;</a> <v>e</v> <a s=42>SUBSET</a> <a s=106>maximal_abelian_subfield</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a>
+            <v>e</v> <a s=6>IN</a> <a s=65>abelian_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v>`</t>,
+  <a s=13>REPEAT</a> <a s=71>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>]
+    <a s=108>MAXIMAL_ABELIAN_SUBFIELD</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=129>ABBREV_TAC</a> <t>`m = <a s=106>maximal_abelian_subfield</a>(k,l) (h:A-&gt;B)`</t> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`(e:B-&gt;bool) <a s=42>SUBSET</a> m`</t> <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=27>FIRST_X_ASSUM</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=26>CONJUNCT1</a> <a s=25>o</a>
+      <a s=28>GEN_REWRITE_RULE</a> <a s=29>I</a> [<a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>] <a s=25>o</a>
+      <a s=90>check</a> (<k>fun</k> th -&gt; <a s=91>concl</a> <a href="#L349">th</a> = <t>`(e:B-&gt;bool) <a s=6>IN</a> <a s=7>finite_galois_subfields</a>
+        (k,<a s=10>subfield_generated</a> l m) (h:A-&gt;B)`</t>)) <a s=15>THEN</a>
+    <a s=32>ASM_SIMP_TAC</a>[<a s=44>SUBFIELD_OF_SUBFIELD_GENERATED_SUBFIELD_EQ</a>];
+    <a s=19>ASM_REWRITE_TAC</a>[<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>]] <a s=15>THEN</a>
+  <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=99>ASM_MESON_TAC</a>[<a s=40>FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`(e:B-&gt;bool) <a s=41>subfield_of</a> l`</t> <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=99>ASM_MESON_TAC</a>[<a s=40>FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED</a>;
+                  <a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a>(<a s=17>ISPECL</a>
+   [<t>`<a s=9>galois_group</a>(k,<a s=10>subfield_generated</a> l (m:B-&gt;bool)) (h:A-&gt;B)`</t>;
+    <t>`<a s=9>galois_group</a>(k,<a s=10>subfield_generated</a> l (e:B-&gt;bool)) (h:A-&gt;B)`</t>;
+    <t>`\<v>f</v>:B-&gt;B y. if y <a s=6>IN</a> e then <v>f</v> y else y`</t>]
+    <a s=127>ABELIAN_GROUP_EPIMORPHIC_IMAGE</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`<a s=10>subfield_generated</a> l (m:B-&gt;bool)`</t>;
+                 <t>`e:B-&gt;bool`</t>] <a s=18>GALOIS_GROUP_RESTRICTION_FINITE_GALOIS</a>) <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=46>SUBFIELD_GENERATED_SUBFIELD_GENERATED</a>;
+               <a s=47>SET_RULE</a> <t>`(e:B-&gt;bool) <a s=42>SUBSET</a> s <a s=12>==&gt;</a> s <a s=48>INTER</a> e = e`</t>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The fixed field of the derived subgroup of a finite Galois extension is   *)</c>
+<c>(* a finite abelian subextension, with Galois group over it the derived      *)</c>
+<c>(* subgroup.                                                                 *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=130>ABELIAN_GALOIS_SUBFIELDS_FIXED_FIELD_DERIVED</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v> <v>e</v>.
+        <a s=50>field</a> <v>l</v> <a s=5>/\</a> <v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v>
+        <a s=12>==&gt;</a> <a s=131>fixed_field</a> (<a s=10>subfield_generated</a> <v>l</v> <v>e</v>)
+              (<a s=132>derived_subgroup</a>(<a s=9>galois_group</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>e</v>) <v>h</v>))
+            <a s=6>IN</a> <a s=65>abelian_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a>
+            <a s=131>fixed_field</a> (<a s=10>subfield_generated</a> <v>l</v> <v>e</v>)
+              (<a s=132>derived_subgroup</a>(<a s=9>galois_group</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>e</v>) <v>h</v>))
+            <a s=42>SUBSET</a> <v>e</v> <a s=5>/\</a>
+            <a s=11>group_carrier</a>
+             (<a s=9>galois_group</a>
+               (<a s=10>subfield_generated</a> (<a s=10>subfield_generated</a> <v>l</v> <v>e</v>)
+                 (<a s=131>fixed_field</a> (<a s=10>subfield_generated</a> <v>l</v> <v>e</v>)
+                   (<a s=132>derived_subgroup</a>
+                     (<a s=9>galois_group</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>e</v>) <v>h</v>))),
+                <a s=10>subfield_generated</a> <v>l</v> <v>e</v>) <a s=133>I</a>) =
+            <a s=132>derived_subgroup</a>(<a s=9>galois_group</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>e</v>) <v>h</v>)`</t>,
+  <a s=13>REPEAT</a> <a s=71>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=73>STRIP_ASSUME_TAC</a> <a s=25>o</a>
+    <a s=28>GEN_REWRITE_RULE</a> <a s=29>I</a> [<a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>]) <a s=15>THEN</a>
+  <a s=129>ABBREV_TAC</a> <t>`E = <a s=10>subfield_generated</a> l (e:B-&gt;bool)`</t> <a s=15>THEN</a>
+  <a s=129>ABBREV_TAC</a> <t>`G = <a s=9>galois_group</a>(k,E) (h:A-&gt;B)`</t> <a s=15>THEN</a>
+  <a s=129>ABBREV_TAC</a> <t>`D = <a s=132>derived_subgroup</a>(G:(B-&gt;B)group)`</t> <a s=15>THEN</a>
+  <a s=129>ABBREV_TAC</a> <t>`kd = <a s=131>fixed_field</a> E (D:(B-&gt;B)-&gt;bool)`</t> <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`E:B ring`</t>; <t>`D:(B-&gt;B)-&gt;bool`</t>]
+    <a s=134>GALOIS_GROUP_FIXED_FIELD</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=135>ANTS_TAC</a> <a s=53>THENL</a>
+   [<a s=136>EXPAND_TAC</a> <g>"D"</g> <a s=15>THEN</a> <a s=136>EXPAND_TAC</a> <g>"G"</g> <a s=15>THEN</a>
+    <a s=35>REWRITE_TAC</a>[<a s=137>SUBGROUP_DERIVED_SUBGROUP</a>];
+    <a s=14>STRIP_TAC</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`(kd:B-&gt;bool) <a s=42>SUBSET</a> e <a s=5>/\</a> kd <a s=41>subfield_of</a> l`</t>
+  <a s=73>STRIP_ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=92>UNDISCH_TAC</a> <t>`(kd:B-&gt;bool) <a s=41>subfield_of</a> E`</t> <a s=15>THEN</a> <a s=136>EXPAND_TAC</a> <g>"E"</g> <a s=15>THEN</a>
+    <a s=32>ASM_SIMP_TAC</a>[<a s=44>SUBFIELD_OF_SUBFIELD_GENERATED_SUBFIELD_EQ</a>];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>; <a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`<a s=10>subfield_generated</a> l (kd:B-&gt;bool) = <a s=10>subfield_generated</a> E kd`</t>
+  <a s=33>SUBST1_TAC</a> <a s=53>THENL</a>
+   [<a s=136>EXPAND_TAC</a> <g>"E"</g> <a s=15>THEN</a>
+    <a s=32>ASM_SIMP_TAC</a>[<a s=46>SUBFIELD_GENERATED_SUBFIELD_GENERATED</a>] <a s=15>THEN</a>
+    <a s=57>AP_TERM_TAC</a> <a s=15>THEN</a> <a s=58>ASM</a> <a s=59>SET_TAC</a>[];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`(D:(B-&gt;B)-&gt;bool) <a s=138>normal_subgroup_of</a> G`</t> <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=92>UNDISCH_TAC</a> <t>`<a s=132>derived_subgroup</a> (G:(B-&gt;B)group) = D`</t> <a s=15>THEN</a>
+    <a s=24>DISCH_THEN</a>(<a s=33>SUBST1_TAC</a> <a s=25>o</a> <a s=34>SYM</a>) <a s=15>THEN</a>
+    <a s=35>REWRITE_TAC</a>[<a s=139>NORMAL_SUBGROUP_DERIVED_SUBGROUP</a>];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`E:B ring`</t>; <t>`kd:B-&gt;bool`</t>]
+    <a s=140>GALOIS_EXTENSION_NORMAL_SUBGROUP</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=99>ASM_MESON_TAC</a>[<a s=141>FINITE_EXTENSION_SUBFIELD_GENERATED</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=27>FIRST_X_ASSUM</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=88>MATCH_MP</a> <a s=142>ISOMORPHIC_GROUP_ABELIANNESS</a>) <a s=15>THEN</a>
+  <a s=24>DISCH_THEN</a>(<a s=33>SUBST1_TAC</a> <a s=25>o</a> <a s=34>SYM</a>) <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=143>ABELIAN_QUOTIENT_GROUP_DERIVED_SUBGROUP</a>] <a s=15>THEN</a>
+  <a s=92>UNDISCH_TAC</a> <t>`<a s=132>derived_subgroup</a> (G:(B-&gt;B)group) = D`</t> <a s=15>THEN</a>
+  <a s=111>SIMP_TAC</a>[<a s=77>SUBSET_REFL</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A finite subextension and a finite Galois subextension lie in a common    *)</c>
+<c>(* finite Galois subextension.                                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=144>FINITE_GALOIS_SUBFIELDS_ENVELOPE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v> <v>s</v> <v>e</v>.
+        <a s=4>galois_extension</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a>
+        <v>s</v> <a s=41>subfield_of</a> <v>l</v> <a s=5>/\</a> <a s=70>IMAGE</a> <v>h</v> (<a s=51>ring_carrier</a> <v>k</v>) <a s=42>SUBSET</a> <v>s</v> <a s=5>/\</a>
+        <a s=145>finite_extension</a>(<v>k</v>,<a s=10>subfield_generated</a> <v>l</v> <v>s</v>) <v>h</v> <a s=5>/\</a>
+        <v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v>
+        <a s=12>==&gt;</a> <a s=115>?</a><v>E</v>. <v>E</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a>(<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a>
+                <v>s</v> <a s=42>SUBSET</a> <v>E</v> <a s=5>/\</a> <v>e</v> <a s=42>SUBSET</a> <v>E</v>`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`s:B-&gt;bool`</t>]
+    <a s=146>FINITE_EXTENSION_SUBFIELD_GENERATORS</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=24>DISCH_THEN</a>(<a s=119>X_CHOOSE_THEN</a> <t>`b:B-&gt;bool`</t> <a s=73>STRIP_ASSUME_TAC</a>) <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`b:B-&gt;bool`</t>]
+    <a s=147>FINITE_GALOIS_SUBFIELDS_FINITE</a>) <a s=15>THEN</a>
+  <a s=135>ANTS_TAC</a> <a s=53>THENL</a>
+   [<a s=99>ASM_MESON_TAC</a>[<a s=89>SUBFIELD_OF_IMP_SUBSET</a>; <a s=148>SUBSET_TRANS</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=24>DISCH_THEN</a>(<a s=119>X_CHOOSE_THEN</a> <t>`e1:B-&gt;bool`</t> <a s=73>STRIP_ASSUME_TAC</a>) <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`e1:B-&gt;bool`</t>; <t>`e:B-&gt;bool`</t>]
+    <a s=149>FINITE_GALOIS_SUBFIELDS_UPPER_BOUND</a>) <a s=15>THEN</a>
+  <a s=135>ANTS_TAC</a> <a s=53>THENL</a>
+   [<a s=99>ASM_MESON_TAC</a>[<a s=110>GALOIS_IMP_FIELD_EXTENSION</a>; <a s=74>field_extension</a>];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a> <a s=150>MONO_EXISTS</a> <a s=15>THEN</a> <a s=94>X_GEN_TAC</a> <t>`E:B-&gt;bool`</t> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=27>FIRST_X_ASSUM</a>(<a s=33>SUBST1_TAC</a> <a s=25>o</a> <a s=34>SYM</a> <a s=25>o</a> <a s=90>check</a> (<k>fun</k> th -&gt;
+    <a s=151>is_eq</a>(<a s=91>concl</a> <a href="#L465">th</a>) &amp;&amp; <a s=152>rhs</a>(<a s=91>concl</a> <a href="#L465">th</a>) = <t>`s:B-&gt;bool`</t>)) <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a> <a s=153>SUBFIELD_GENERATED_MINIMAL</a> <a s=15>THEN</a>
+  <a s=99>ASM_MESON_TAC</a>[<a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>; <a s=154>UNION_SUBSET</a>; <a s=148>SUBSET_TRANS</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The finite Galois and finite abelian subextensions, and so the maximal    *)</c>
+<c>(* abelian extension, depend on the embedding of k only through its values.  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=155>FINITE_GALOIS_SUBFIELDS_EQ</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>f</v>:A-&gt;B) <v>f'</v> <v>k</v> <v>l</v>.
+        (<a s=3>!</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=51>ring_carrier</a> <v>k</v> <a s=12>==&gt;</a> <v>f'</v> <v>x</v> = <v>f</v> <v>x</v>)
+        <a s=12>==&gt;</a> <a s=7>finite_galois_subfields</a> (<v>k</v>,<v>l</v>) <v>f'</v> = <a s=7>finite_galois_subfields</a> (<v>k</v>,<v>l</v>)
+          <v>f</v>`</t>,
+  <a s=52>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a>(<v>f</v>:A-&gt;B) <v>f'</v> <v>k</v> <v>l</v> <v>e</v>.
+        (<a s=3>!</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=51>ring_carrier</a> <v>k</v> <a s=12>==&gt;</a> <v>f'</v> <v>x</v> = <v>f</v> <v>x</v>) <a s=5>/\</a>
+        <v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a> (<v>k</v>,<v>l</v>) <v>f</v>
+        <a s=12>==&gt;</a> <v>e</v> <a s=6>IN</a> <a s=7>finite_galois_subfields</a> (<v>k</v>,<v>l</v>) <v>f'</v>`</t>
+  <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=13>REPEAT</a> <a s=71>GEN_TAC</a> <a s=15>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>] <a s=15>THEN</a>
+    <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+    <a s=52>SUBGOAL_THEN</a> <t>`<a s=70>IMAGE</a> (f':A-&gt;B) (<a s=51>ring_carrier</a> k) = <a s=70>IMAGE</a> f (<a s=51>ring_carrier</a> k)`</t>
+    <a s=109>ASSUME_TAC</a> <a s=53>THENL</a> [<a s=58>ASM</a> <a s=59>SET_TAC</a>[]; <a s=19>ASM_REWRITE_TAC</a>[]] <a s=15>THEN</a>
+    <a s=52>SUBGOAL_THEN</a>
+     <t>`<a s=156>algebraic_extension</a>(k,<a s=10>subfield_generated</a> l e) (f:A-&gt;B) <a s=5>/\</a>
+      <a s=156>algebraic_extension</a>(k,<a s=10>subfield_generated</a> l e) (f':A-&gt;B)`</t>
+    <a s=73>STRIP_ASSUME_TAC</a> <a s=53>THENL</a>
+     [<a s=61>MATCH_MP_TAC</a>(<m c=1>TAUT</m> <t>`p <a s=5>/\</a> (p <a s=12>==&gt;</a> q) <a s=12>==&gt;</a> p <a s=5>/\</a> q`</t>) <a s=15>THEN</a> <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+       [<a s=159>ASM_SMT_TAC</a>[<a s=160>galois_extension</a>; <a s=161>normal_extension</a>]; <a s=104>DISCH_TAC</a>] <a s=15>THEN</a>
+      <a s=61>MATCH_MP_TAC</a> <a s=162>ALGEBRAIC_EXTENSION_EQ</a> <a s=15>THEN</a> <a s=96>EXISTS_TAC</a> <t>`f:A-&gt;B`</t> <a s=15>THEN</a>
+      <a s=19>ASM_REWRITE_TAC</a>[];
+      <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+    <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+     [<a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`f:A-&gt;B`</t>; <t>`f':A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`k:A ring`</t>;
+                     <t>`<a s=10>subfield_generated</a> l (e:B-&gt;bool)`</t>]
+        <a s=163>FINITE_EXTENSION_EQ_IMAGE</a>) <a s=15>THEN</a>
+      <a s=159>ASM_SMT_TAC</a>[<a s=164>ALGEBRAIC_EXTENSION_ALT</a>];
+      <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`f:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`<a s=10>subfield_generated</a> l (e:B-&gt;bool)`</t>]
+        <a s=165>GALOIS_EXTENSION_EQ_FIXED_FIELD</a>) <a s=15>THEN</a>
+      <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`f':A-&gt;B`</t>; <t>`k:A ring`</t>;
+                     <t>`<a s=10>subfield_generated</a> l (e:B-&gt;bool)`</t>]
+        <a s=165>GALOIS_EXTENSION_EQ_FIXED_FIELD</a>) <a s=15>THEN</a>
+      <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`f':A-&gt;B`</t>; <t>`f:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`k:A ring`</t>;
+                     <t>`<a s=10>subfield_generated</a> l (e:B-&gt;bool)`</t>]
+        <a s=166>GALOIS_GROUP_EQ_IMAGE</a>) <a s=15>THEN</a>
+      <a s=32>ASM_SIMP_TAC</a>[]];
+    <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=167>EXTENSION</a>] <a s=15>THEN</a>
+    <a s=99>ASM_MESON_TAC</a>[]]);;
+
+<k>let</k> <d s=168>ABELIAN_GALOIS_SUBFIELDS_EQ</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>f</v>:A-&gt;B) <v>f'</v> <v>k</v> <v>l</v>.
+        (<a s=3>!</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=51>ring_carrier</a> <v>k</v> <a s=12>==&gt;</a> <v>f'</v> <v>x</v> = <v>f</v> <v>x</v>)
+        <a s=12>==&gt;</a> <a s=65>abelian_galois_subfields</a> (<v>k</v>,<v>l</v>) <v>f'</v> = <a s=65>abelian_galois_subfields</a> (<v>k</v>,<v>l</v>)
+          <v>f</v>`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=62>abelian_galois_subfields</a>] <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=155>FINITE_GALOIS_SUBFIELDS_EQ</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>e</v>. <a s=9>galois_group</a>(k,<a s=10>subfield_generated</a> l <v>e</v>) (f':A-&gt;B) =
+        <a s=9>galois_group</a>(k,<a s=10>subfield_generated</a> l <v>e</v>) f`</t>
+  (<k>fun</k> th -&gt; <a s=35>REWRITE_TAC</a>[<a href="#L526">th</a>]) <a s=15>THEN</a>
+  <a s=71>GEN_TAC</a> <a s=15>THEN</a> <a s=61>MATCH_MP_TAC</a> <a s=166>GALOIS_GROUP_EQ_IMAGE</a> <a s=15>THEN</a> <a s=58>ASM</a> <a s=59>SET_TAC</a>[]);;
+
+<k>let</k> <d s=169>MAXIMAL_ABELIAN_SUBFIELD_EQ</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>f</v>:A-&gt;B) <v>f'</v> <v>k</v> <v>l</v>.
+        (<a s=3>!</a><v>x</v>. <v>x</v> <a s=6>IN</a> <a s=51>ring_carrier</a> <v>k</v> <a s=12>==&gt;</a> <v>f'</v> <v>x</v> = <v>f</v> <v>x</v>)
+        <a s=12>==&gt;</a> <a s=106>maximal_abelian_subfield</a> (<v>k</v>,<v>l</v>) <v>f'</v> = <a s=106>maximal_abelian_subfield</a> (<v>k</v>,<v>l</v>)
+          <v>f</v>`</t>,
+  <a s=111>SIMP_TAC</a>[<a s=105>maximal_abelian_subfield</a>; <a s=168>ABELIAN_GALOIS_SUBFIELDS_EQ</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Transport along an isomorphism h of the top field: subfields, the finite  *)</c>
+<c>(* abelian subextensions (both ways) and the maximal abelian extension.      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=170>SUBFIELD_GENERATED_TRANSPORT_ISOMORPHISMS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>c</v>:B ring) (<v>c'</v>:C ring) <v>h</v> <v>h'</v> <v>s</v>.
+        <a s=50>field</a> <v>c</v> <a s=5>/\</a> <a s=171>ring_isomorphisms</a>(<v>c</v>,<v>c'</v>) (<v>h</v>,<v>h'</v>) <a s=5>/\</a> <v>s</v> <a s=41>subfield_of</a> <v>c</v>
+        <a s=12>==&gt;</a> <a s=70>IMAGE</a> <v>h</v> <v>s</v> <a s=41>subfield_of</a> <v>c'</v> <a s=5>/\</a>
+            <a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> <v>c</v> <v>s</v>) = <v>s</v> <a s=5>/\</a>
+            <a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> <v>c'</v> (<a s=70>IMAGE</a> <v>h</v> <v>s</v>)) = <a s=70>IMAGE</a> <v>h</v> <v>s</v> <a s=5>/\</a>
+            <a s=171>ring_isomorphisms</a> (<a s=10>subfield_generated</a> <v>c</v> <v>s</v>,
+                               <a s=10>subfield_generated</a> <v>c'</v> (<a s=70>IMAGE</a> <v>h</v> <v>s</v>)) (<v>h</v>,<v>h'</v>)`</t>,
+  <a s=13>REPEAT</a> <a s=71>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`<a s=70>IMAGE</a> (h:B-&gt;C) s <a s=41>subfield_of</a> c'`</t> <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=61>MATCH_MP_TAC</a> <a s=172>SUBFIELD_OF_MONOMORPHIC_IMAGE</a> <a s=15>THEN</a>
+    <a s=99>ASM_MESON_TAC</a>[<a s=173>RING_ISOMORPHISMS_IMP_ISOMORPHISM</a>;
+                  <a s=174>RING_ISOMORPHISM_IMP_MONOMORPHISM</a>];
+    <a s=32>ASM_SIMP_TAC</a>[<a s=83>CARRIER_SUBFIELD_GENERATED_SUBFIELD</a>]] <a s=15>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=73>STRIP_ASSUME_TAC</a> <a s=25>o</a> <a s=28>GEN_REWRITE_RULE</a> <a s=29>I</a> [<a s=175>ring_isomorphisms</a>]) <a s=15>THEN</a>
+  <a s=176>ONCE_REWRITE_TAC</a>[<a s=113>GSYM</a> <a s=177>SUBRING_GENERATED_BY_SUBFIELD_GENERATED</a>] <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a> <a s=178>RING_ISOMORPHISMS_BETWEEN_SUBRINGS</a> <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=83>CARRIER_SUBFIELD_GENERATED_SUBFIELD</a>; <a s=77>SUBSET_REFL</a>] <a s=15>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=22>SUBSET</a>; <a s=23>FORALL_IN_IMAGE</a>] <a s=15>THEN</a> <a s=94>X_GEN_TAC</a> <t>`y:B`</t> <a s=15>THEN</a>
+  <a s=104>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`(y:B) <a s=6>IN</a> <a s=51>ring_carrier</a> c`</t> (<k>fun</k> th -&gt; <a s=32>ASM_SIMP_TAC</a>[<a href="#L561">th</a>]) <a s=15>THEN</a>
+  <a s=99>ASM_MESON_TAC</a>[<a s=89>SUBFIELD_OF_IMP_SUBSET</a>; <a s=22>SUBSET</a>]);;
+
+<k>let</k> <d s=179>ABELIAN_GALOIS_SUBFIELDS_TRANSPORT</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>k</v>:A ring) (<v>c</v>:B ring) (<v>c'</v>:C ring) <v>j</v> <v>h</v> <v>h'</v> <v>e</v>.
+        <a s=50>field</a> <v>c</v> <a s=5>/\</a> <a s=171>ring_isomorphisms</a>(<v>c</v>,<v>c'</v>) (<v>h</v>,<v>h'</v>) <a s=5>/\</a>
+        <v>e</v> <a s=6>IN</a> <a s=65>abelian_galois_subfields</a> (<v>k</v>,<v>c</v>) <v>j</v>
+        <a s=12>==&gt;</a> <a s=70>IMAGE</a> <v>h</v> <v>e</v> <a s=6>IN</a> <a s=65>abelian_galois_subfields</a> (<v>k</v>,<v>c'</v>) (<v>h</v> <a s=180>o</a> <v>j</v>)`</t>,
+  <a s=13>REPEAT</a> <a s=71>GEN_TAC</a> <a s=15>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>] <a s=15>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=159>ASM_SMT_TAC</a>[<a s=181>FINITE_GALOIS_SUBFIELDS_TRANSPORT</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`<a s=50>field</a>(c':C ring) <a s=5>/\</a> <a s=182>ring_homomorphism</a>(c:B ring,c') h`</t>
+  <a s=73>STRIP_ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+     [<a s=52>SUBGOAL_THEN</a> <t>`(c:B ring) <a s=183>isomorphic_ring</a> (c':C ring)`</t> <a s=16>MP_TAC</a> <a s=53>THENL</a>
+       [<a s=35>REWRITE_TAC</a>[<a s=184>isomorphic_ring</a>] <a s=15>THEN</a>
+        <a s=99>ASM_MESON_TAC</a>[<a s=173>RING_ISOMORPHISMS_IMP_ISOMORPHISM</a>];
+        <a s=24>DISCH_THEN</a>(<k>fun</k> th -&gt;
+          <a s=99>ASM_MESON_TAC</a>[<a s=88>MATCH_MP</a> <a s=185>ISOMORPHIC_RING_FIELDNESS</a> <a href="#L578">th</a>])];
+      <a s=159>ASM_SMT_TAC</a>[<a s=175>ring_isomorphisms</a>]];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=27>FIRST_X_ASSUM</a>(<a s=73>STRIP_ASSUME_TAC</a> <a s=25>o</a> <a s=28>GEN_REWRITE_RULE</a> <a s=29>I</a>
+    [<a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>]) <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`j:A-&gt;B`</t>; <t>`h:B-&gt;C`</t>; <t>`k:A ring`</t>;
+                 <t>`<a s=10>subfield_generated</a> c (e:B-&gt;bool)`</t>; <t>`c':C ring`</t>]
+    <a s=186>GALOIS_EXTENSION_HOMOMORPHIC_IMAGE</a>) <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=187>RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED</a>;
+               <a s=83>CARRIER_SUBFIELD_GENERATED_SUBFIELD</a>] <a s=15>THEN</a>
+  <a s=24>DISCH_THEN</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=88>MATCH_MP</a> <a s=142>ISOMORPHIC_GROUP_ABELIANNESS</a> <a s=25>o</a> <a s=188>CONJUNCT2</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[]);;
+
+<k>let</k> <d s=189>ABELIAN_GALOIS_SUBFIELDS_TRANSPORT_INV</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>k</v>:A ring) (<v>c</v>:B ring) (<v>c'</v>:C ring) <v>j</v> <v>h</v> <v>h'</v> <v>e'</v>.
+        <a s=69>field_extension</a>(<v>k</v>,<v>c</v>) <v>j</v> <a s=5>/\</a> <a s=171>ring_isomorphisms</a>(<v>c</v>,<v>c'</v>) (<v>h</v>,<v>h'</v>) <a s=5>/\</a>
+        <v>e'</v> <a s=6>IN</a> <a s=65>abelian_galois_subfields</a> (<v>k</v>,<v>c'</v>) (<v>h</v> <a s=180>o</a> <v>j</v>)
+        <a s=12>==&gt;</a> <a s=70>IMAGE</a> <v>h'</v> <v>e'</v> <a s=6>IN</a> <a s=65>abelian_galois_subfields</a> (<v>k</v>,<v>c</v>) <v>j</v> <a s=5>/\</a>
+            <a s=70>IMAGE</a> <v>h</v> (<a s=70>IMAGE</a> <v>h'</v> <v>e'</v>) = <v>e'</v>`</t>,
+  <a s=13>REPEAT</a> <a s=71>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`<a s=50>field</a>(c':C ring)`</t> <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=52>SUBGOAL_THEN</a> <t>`(c:B ring) <a s=183>isomorphic_ring</a> (c':C ring)`</t> <a s=16>MP_TAC</a> <a s=53>THENL</a>
+     [<a s=35>REWRITE_TAC</a>[<a s=184>isomorphic_ring</a>] <a s=15>THEN</a>
+      <a s=99>ASM_MESON_TAC</a>[<a s=173>RING_ISOMORPHISMS_IMP_ISOMORPHISM</a>];
+      <a s=24>DISCH_THEN</a>(<k>fun</k> th -&gt;
+        <a s=99>ASM_MESON_TAC</a>[<a s=74>field_extension</a>; <a s=88>MATCH_MP</a> <a s=185>ISOMORPHIC_RING_FIELDNESS</a>
+          <a href="#L603">th</a>])];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=72>FIRST_ASSUM</a>(<a s=16>MP_TAC</a> <a s=25>o</a> <a s=28>GEN_REWRITE_RULE</a> <a s=29>I</a> [<a s=175>ring_isomorphisms</a>] <a s=25>o</a>
+    <a s=90>check</a> (<k>fun</k> th -&gt; <k>try</k> fst(<a s=190>dest_const</a>(fst(<a s=191>strip_comb</a>(<a s=91>concl</a> <a href="#L608">th</a>)))) =
+                         <g>"ring_isomorphisms"</g> <k>with</k> Failure _ -&gt; <k>false</k>)) <a s=15>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=55>ALL_TAC</a>;
+    <a s=52>SUBGOAL_THEN</a> <t>`(e':C-&gt;bool) <a s=42>SUBSET</a> <a s=51>ring_carrier</a> c'`</t> <a s=16>MP_TAC</a> <a s=53>THENL</a>
+     [<a s=92>UNDISCH_TAC</a>
+       <t>`(e':C-&gt;bool) <a s=6>IN</a> <a s=65>abelian_galois_subfields</a> (k:A ring,c') ((h:B-&gt;C) <a s=180>o</a> j)`</t>
+         <a s=15>THEN</a>
+      <a s=111>SIMP_TAC</a>[<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>; <a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>;
+               <a s=89>SUBFIELD_OF_IMP_SUBSET</a>];
+      <a s=35>REWRITE_TAC</a>[<a s=22>SUBSET</a>] <a s=15>THEN</a> <a s=104>DISCH_TAC</a> <a s=15>THEN</a> <a s=192>CONV_TAC</a> <a s=193>SYM_CONV</a> <a s=15>THEN</a>
+      <a s=61>MATCH_MP_TAC</a>(<a s=47>SET_RULE</a>
+       <t>`(<a s=3>!</a><v>y</v>:C. <v>y</v> <a s=6>IN</a> s <a s=12>==&gt;</a> (f:B-&gt;C)((g:C-&gt;B) <v>y</v>) = <v>y</v>)
+        <a s=12>==&gt;</a> s = <a s=70>IMAGE</a> f (<a s=70>IMAGE</a> g s)`</t>) <a s=15>THEN</a>
+      <a s=32>ASM_SIMP_TAC</a>[]]] <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`k:A ring`</t>; <t>`c':C ring`</t>; <t>`c:B ring`</t>; <t>`(h:B-&gt;C) <a s=180>o</a> (j:A-&gt;B)`</t>;
+                 <t>`h':C-&gt;B`</t>; <t>`h:B-&gt;C`</t>; <t>`e':C-&gt;bool`</t>]
+    <a s=179>ABELIAN_GALOIS_SUBFIELDS_TRANSPORT</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=135>ANTS_TAC</a> <a s=53>THENL</a>
+   [<a s=159>ASM_SMT_TAC</a>[<a s=194>RING_ISOMORPHISMS_SYM</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a> <a s=195>EQ_IMP</a> <a s=15>THEN</a> <a s=57>AP_TERM_TAC</a> <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a> <a s=168>ABELIAN_GALOIS_SUBFIELDS_EQ</a> <a s=15>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=39>o_THM</a>] <a s=15>THEN</a> <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=27>FIRST_X_ASSUM</a> <a s=61>MATCH_MP_TAC</a> <a s=15>THEN</a>
+  <a s=159>ASM_SMT_TAC</a>[<a s=74>field_extension</a>; <a s=76>RING_MONOMORPHISM_IMP_HOMOMORPHISM</a>;
+                <a s=196>RING_HOMOMORPHISM_IN_CARRIER</a>]);;
+
+<k>let</k> <d s=197>MAXIMAL_ABELIAN_SUBFIELD_TRANSPORT</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>k</v>:A ring) (<v>c</v>:B ring) (<v>c'</v>:C ring) <v>j</v> <v>h</v> <v>h'</v>.
+        <a s=69>field_extension</a>(<v>k</v>,<v>c</v>) <v>j</v> <a s=5>/\</a> <a s=171>ring_isomorphisms</a>(<v>c</v>,<v>c'</v>) (<v>h</v>,<v>h'</v>)
+        <a s=12>==&gt;</a> <a s=70>IMAGE</a> <v>h</v> (<a s=106>maximal_abelian_subfield</a> (<v>k</v>,<v>c</v>) <v>j</v>) =
+            <a s=106>maximal_abelian_subfield</a> (<v>k</v>,<v>c'</v>) (<v>h</v> <a s=180>o</a> <v>j</v>)`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=105>maximal_abelian_subfield</a>; <a s=198>IMAGE_UNIONS</a>] <a s=15>THEN</a> <a s=57>AP_TERM_TAC</a> <a s=15>THEN</a>
+  <a s=61>MATCH_MP_TAC</a> <a s=199>SUBSET_ANTISYM</a> <a s=15>THEN</a> <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=35>REWRITE_TAC</a>[<a s=22>SUBSET</a>; <a s=23>FORALL_IN_IMAGE</a>] <a s=15>THEN</a>
+    <a s=159>ASM_SMT_TAC</a>[<a s=179>ABELIAN_GALOIS_SUBFIELDS_TRANSPORT</a>; <a s=74>field_extension</a>];
+    <a s=35>REWRITE_TAC</a>[<a s=22>SUBSET</a>; <a s=200>IN_IMAGE</a>] <a s=15>THEN</a>
+    <a s=99>ASM_MESON_TAC</a>[<a s=189>ABELIAN_GALOIS_SUBFIELDS_TRANSPORT_INV</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Kummer extensions: when k has n n-th roots of unity, adjoining an n-th    *)</c>
+<c>(* root of an element of k gives a finite abelian subextension.              *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=201>KUMMER_ROOT_ABELIAN_GALOIS_SUBFIELDS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>k</v>:A ring) (<v>c</v>:B ring) <v>j</v> <v>n</v> <v>y</v>.
+        <a s=4>galois_extension</a>(<v>k</v>,<v>c</v>) <v>j</v> <a s=5>/\</a>
+        {x | x <a s=6>IN</a> <a s=51>ring_carrier</a> <v>k</v> <a s=5>/\</a> <a s=202>ring_pow</a> <v>k</v> x <v>n</v> = <a s=203>ring_1</a> <v>k</v>} <a s=204>HAS_SIZE</a> <v>n</v> <a s=5>/\</a>
+        <v>y</v> <a s=6>IN</a> <a s=51>ring_carrier</a> <v>c</v> <a s=5>/\</a> <a s=202>ring_pow</a> <v>c</v> <v>y</v> <v>n</v> <a s=6>IN</a> <a s=70>IMAGE</a> <v>j</v> (<a s=51>ring_carrier</a> <v>k</v>)
+        <a s=12>==&gt;</a> <a s=51>ring_carrier</a>
+              (<a s=10>subfield_generated</a> <v>c</v> (<v>y</v> <a s=205>INSERT</a> <a s=70>IMAGE</a> <v>j</v> (<a s=51>ring_carrier</a> <v>k</v>))) <a s=6>IN</a>
+            <a s=65>abelian_galois_subfields</a>(<v>k</v>,<v>c</v>) <v>j</v>`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`<a s=69>field_extension</a>(k:A ring,c:B ring) j <a s=5>/\</a> <a s=50>field</a> c`</t>
+  <a s=73>STRIP_ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=99>ASM_MESON_TAC</a>[<a s=110>GALOIS_IMP_FIELD_EXTENSION</a>; <a s=74>field_extension</a>]; <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=129>ABBREV_TAC</a> <t>`s = (y:B) <a s=205>INSERT</a> <a s=70>IMAGE</a> (j:A-&gt;B) (<a s=51>ring_carrier</a> k)`</t> <a s=15>THEN</a>
+  <a s=52>SUBGOAL_THEN</a> <t>`(s:B-&gt;bool) <a s=42>SUBSET</a> <a s=51>ring_carrier</a> c`</t> <a s=109>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=136>EXPAND_TAC</a> <g>"s"</g> <a s=15>THEN</a>
+    <a s=35>REWRITE_TAC</a>[<a s=206>INSERT_SUBSET</a>; <a s=22>SUBSET</a>; <a s=23>FORALL_IN_IMAGE</a>] <a s=15>THEN</a>
+    <a s=159>ASM_SMT_TAC</a>[<a s=74>field_extension</a>; <a s=76>RING_MONOMORPHISM_IMP_HOMOMORPHISM</a>;
+                  <a s=196>RING_HOMOMORPHISM_IN_CARRIER</a>];
+    <a s=55>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`j:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`<a s=10>subfield_generated</a> c (s:B-&gt;bool)`</t>;
+                 <t>`y:B`</t>; <t>`n:num`</t>] <a s=207>KUMMER_EXTENSION_ABELIAN</a>) <a s=15>THEN</a>
+  <a s=135>ANTS_TAC</a> <a s=53>THENL</a>
+   [<a s=19>ASM_REWRITE_TAC</a>[<a s=208>RING_POW_SUBFIELD_GENERATED</a>;
+                    <a s=98>SUBFIELD_GENERATED_IDEMPOT</a>] <a s=15>THEN</a>
+    <a s=78>CONJ_TAC</a> <a s=53>THENL</a>
+     [<a s=61>MATCH_MP_TAC</a> <a s=209>FIELD_EXTENSION_INTO_SUBFIELD_GENERATED</a> <a s=15>THEN</a>
+      <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=136>EXPAND_TAC</a> <g>"s"</g> <a s=15>THEN</a> <a s=59>SET_TAC</a>[];
+      <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`c:B ring`</t>; <t>`s:B-&gt;bool`</t>]
+        <a s=87>SUBFIELD_GENERATED_SUBSET_CARRIER</a>) <a s=15>THEN</a>
+      <a s=136>EXPAND_TAC</a> <g>"s"</g> <a s=15>THEN</a> <a s=58>ASM</a> <a s=59>SET_TAC</a>[]];
+    <a s=14>STRIP_TAC</a>] <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[<a s=66>IN_ABELIAN_GALOIS_SUBFIELDS</a>; <a s=43>IN_FINITE_GALOIS_SUBFIELDS</a>;
+                  <a s=54>SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED</a>] <a s=15>THEN</a>
+  <a s=32>ASM_SIMP_TAC</a>[<a s=56>SUBFIELD_SUBFIELD_GENERATED</a>] <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`c:B ring`</t>; <t>`s:B-&gt;bool`</t>]
+    <a s=87>SUBFIELD_GENERATED_SUBSET_CARRIER</a>) <a s=15>THEN</a>
+  <a s=92>UNDISCH_TAC</a> <t>`(s:B-&gt;bool) <a s=42>SUBSET</a> <a s=51>ring_carrier</a> c`</t> <a s=15>THEN</a>
+  <a s=92>UNDISCH_TAC</a> <t>`(y:B) <a s=205>INSERT</a> <a s=70>IMAGE</a> (j:A-&gt;B) (<a s=51>ring_carrier</a> k) = s`</t> <a s=15>THEN</a>
+  <a s=59>SET_TAC</a>[]);;
+
+<k>let</k> <d s=210>KUMMER_ROOT_IN_MAXIMAL_ABELIAN_SUBFIELD</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>k</v>:A ring) (<v>c</v>:B ring) <v>j</v> <v>n</v> <v>y</v>.
+        <a s=4>galois_extension</a>(<v>k</v>,<v>c</v>) <v>j</v> <a s=5>/\</a>
+        {x | x <a s=6>IN</a> <a s=51>ring_carrier</a> <v>k</v> <a s=5>/\</a> <a s=202>ring_pow</a> <v>k</v> x <v>n</v> = <a s=203>ring_1</a> <v>k</v>} <a s=204>HAS_SIZE</a> <v>n</v> <a s=5>/\</a>
+        <v>y</v> <a s=6>IN</a> <a s=51>ring_carrier</a> <v>c</v> <a s=5>/\</a> <a s=202>ring_pow</a> <v>c</v> <v>y</v> <v>n</v> <a s=6>IN</a> <a s=70>IMAGE</a> <v>j</v> (<a s=51>ring_carrier</a> <v>k</v>)
+        <a s=12>==&gt;</a> <v>y</v> <a s=6>IN</a> <a s=106>maximal_abelian_subfield</a>(<v>k</v>,<v>c</v>) <v>j</v>`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=16>MP_TAC</a>(<a s=17>ISPECL</a> [<t>`k:A ring`</t>; <t>`c:B ring`</t>; <t>`j:A-&gt;B`</t>; <t>`n:num`</t>; <t>`y:B`</t>]
+    <a s=201>KUMMER_ROOT_ABELIAN_GALOIS_SUBFIELDS</a>) <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[<a s=105>maximal_abelian_subfield</a>; <a s=116>IN_UNIONS</a>] <a s=15>THEN</a> <a s=104>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=96>EXISTS_TAC</a> <t>`<a s=51>ring_carrier</a>(<a s=10>subfield_generated</a> c
+               ((y:B) <a s=205>INSERT</a> <a s=70>IMAGE</a> (j:A-&gt;B) (<a s=51>ring_carrier</a> k)))`</t> <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=61>MATCH_MP_TAC</a> <a s=211>SUBFIELD_GENERATED_INC_GEN</a> <a s=15>THEN</a>
+  <a s=19>ASM_REWRITE_TAC</a>[<a s=212>IN_INSERT</a>]);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[18,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2955,"../../hol-light/Library/galois.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[2991,"../../hol-light/Multivariate/infinite_galois.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[3026,"../../hol-light/class.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3058,"../../hol-light/pair.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3053,"../../hol-light/meson.ml.html"],[2964,"../../hol-light/Library/permutations.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[3070,"../../hol-light/smt.ml.html"],[3018,"../../hol-light/basics.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,40,0],[2,907,115],[3,244,70],[4,660,264],[3,98,68],[5,39,680],[4,3264,266],[6,640,1474],[4,24,263],[7,294,694],[6,30,1464],[3,159,69],[2,183,16],[2,688,89],[2,134,8],[2,446,58],[3,294,36],[8,690,18],[9,675,59],[6,3355,332],[6,3340,330],[5,116,15],[5,253,45],[2,639,79],[10,28,7],[3,124,13],[2,698,91],[9,640,44],[10,20,3],[6,639,95],[3,263,32],[9,738,76],[2,404,53],[11,66,7],[9,666,55],[4,28,1],[10,24,5],[11,62,6],[12,24,2],[1,69,1],[7,17,693],[5,117,692],[4,3269,107],[7,642,65],[13,165,18],[7,730,70],[5,350,55],[5,97,688],[1,80,2],[14,5369,2704],[14,45,2673],[2,705,92],[2,134,9],[7,573,58],[2,177,14],[7,477,44],[2,392,50],[2,319,43],[5,334,54],[1,95,3],[2,582,73],[1,112,4],[15,575,19],[16,150,27],[1,113,22],[1,117,5],[5,63,4],[1,124,6],[7,1586,695],[5,145,698],[2,518,65],[2,273,38],[2,671,85],[7,1585,124],[7,1726,143],[14,6551,678],[5,402,64],[2,538,67],[7,4266,248],[4,684,36],[6,644,96],[4,249,20],[7,349,30],[1,142,7],[5,91,686],[4,3088,103],[7,461,42],[15,501,17],[7,24,2],[10,95,20],[17,492,52],[2,458,60],[2,192,19],[2,472,62],[4,1247,56],[2,474,64],[7,503,48],[7,663,68],[18,979,70],[6,41,7],[10,67,15],[3,152,16],[5,241,43],[2,432,57],[1,200,8],[1,201,23],[5,94,687],[1,204,9],[2,249,32],[4,675,34],[9,732,73],[7,99,11],[11,373,43],[5,374,59],[3,326,71],[5,186,32],[4,3419,112],[13,35,3],[2,642,80],[3,163,19],[17,541,57],[3,249,31],[10,93,19],[15,165,10],[19,7,0],[4,3277,108],[6,4628,467],[1,334,10],[9,748,79],[1,376,11],[4,809,265],[6,20012,1522],[12,22,18],[4,1611,67],[2,762,100],[9,766,80],[6,20022,1373],[6,7537,1504],[6,20046,1376],[4,2200,83],[7,4337,251],[6,5122,514],[6,20071,1377],[1,440,12],[7,4209,701],[7,4707,272],[4,3390,111],[5,398,63],[4,3345,109],[20,366,63],[17,652,71],[11,26,2],[7,403,36],[5,513,89],[1,475,13],[7,4826,706],[13,171,19],[13,371,52],[21,1875,62],[4,659,30],[7,11206,513],[7,5091,297],[7,4351,252],[7,5064,294],[4,1174,54],[4,239,19],[5,45,1],[1,516,14],[1,529,15],[1,541,16],[14,6165,2709],[7,797,77],[14,6240,648],[14,7018,736],[14,6164,637],[9,670,57],[7,449,41],[14,7080,743],[1,564,17],[12,19,17],[4,9034,235],[14,6139,2705],[14,7306,2712],[14,7305,764],[14,8063,837],[4,1500,60],[7,1073,101],[3,136,14],[1,592,18],[17,282,29],[22,106,12],[2,350,46],[11,333,39],[14,6235,647],[20,129,21],[14,6282,652],[1,635,19],[5,1049,196],[5,406,65],[5,225,39],[1,653,20],[14,718,2684],[14,53,2675],[5,2119,707],[5,81,684],[5,742,133],[4,6502,194],[7,894,81],[7,1700,141],[1,693,21],[7,610,62],[5,202,36]];window.HOLDOC_SETS=[[63,64],[157,158]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

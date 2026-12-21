@@ -1,0 +1,1 @@
+HOLDOC.defs(2492,[["value","modcurve_x0curveover_saved_interface","","FLT/modcurve_x0curveover.ml:211"],["theorem","X0_FUNCTION_FIELD_CURVE_OVER_PERFECT","|- !(k:A ring) n.\n        perfect_field k /\\ ~(n = 0)\n        ==> curve_over (k,x0_function_field k n) (laurent_const k)","FLT/modcurve_x0curveover.ml:220"]]);

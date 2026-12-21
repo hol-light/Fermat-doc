@@ -1,0 +1,1 @@
+HOLDOC.defs(1199,[["value","GAMMA0_SLASH_QCOEFF_RATIONAL","","FLT/mf_ratslash.ml:61"],["value","GAMMA1_INTEGRAL_QEXP_CMUL_OF_RATIONAL_QCOEFF","","FLT/mf_ratslash.ml:62"],["value","GAMMA0_SLASH_INTEGRAL_QEXP_CMUL","","FLT/mf_ratslash.ml:63"]]);

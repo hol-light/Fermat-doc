@@ -1,0 +1,1 @@
+HOLDOC.defs(2729,[["value","valuationtr26_saved_interface","","FLT/valuationtr26.ml:15"],["theorem","ALGEBRAIC_EXTENSION_FROM_PRIME_SUBFIELD","|- !(j:A->B) k q.\n        field_extension(k,q) j /\\\n        algebraic_extension(subfield_generated q {},q) I\n        ==> algebraic_extension(k,q) j","FLT/valuationtr26.ml:20"]]);

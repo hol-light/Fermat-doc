@@ -1,0 +1,1 @@
+HOLDOC.defs(886,[["theorem","VRING_DVR","|- !(r:A ring) (m:A->bool).\n     DVR r /\\ maximal_ideal r m /\\ adically_complete r m\n     ==> ?nu. vring r nu /\\ !n. vfilt r nu n = ideal_pow r m n","FLT/iaring.ml:20"]]);

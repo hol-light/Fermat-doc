@@ -1,0 +1,1 @@
+HOLDOC.defs(2345,[["value","modcurve_jinvadjoin_saved_interface","","FLT/modcurve_jinvadjoin.ml:11"],["theorem","RAT_LOCALIZED_AT_VALUATION_SUBRING","|- !p. prime p\n       ==> valuation_subring rational_field\n            (rat_localized_at rational_field p)","FLT/modcurve_jinvadjoin.ml:213"]]);

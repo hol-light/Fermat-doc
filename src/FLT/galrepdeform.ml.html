@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/galrepdeform.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/galrepdeform.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/galrepdeform.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (5)</summary><ul class="outline"><li class="k-theorem"><a href="#L47" title="MODULE_DET_MATRIX_ACTION">MODULE_DET_MATRIX_ACTION</a></li>
+<li class="k-theorem"><a href="#L112" title="FIXED_DETERMINANT_MATRIX_ACTION">FIXED_DETERMINANT_MATRIX_ACTION</a></li>
+<li class="k-theorem"><a href="#L147" title="GALOIS_REP_DET_CYCLOTOMIC_IMP_FIXED_DETERMINANT">GALOIS_REP_DET_CYCLOTOMIC_IMP_FIXED_DETERMINANT</a></li>
+<li class="k-theorem"><a href="#L232" title="GALOIS_REP_DET_CYCLOTOMIC_FIXED_DETERMINANT_QUOTIENTS">GALOIS_REP_DET_CYCLOTOMIC_FIXED_DETERMINANT_QUOTIENTS</a></li>
+<li class="k-theorem"><a href="#L309" title="LADIC_CYCLOTOMIC_CHARACTER_CONGRUENCE">LADIC_CYCLOTOMIC_CHARACTER_CONGRUENCE</a></li></ul></details>
+<details open><summary>Loads (2)</summary><ul><li><a href="galrep.ml.html">FLT/galrep.ml</a></li><li><a href="deformationdet.ml.html">FLT/deformationdet.ml</a></li></ul></details>
+<details><summary>Loaded by (4)</summary><ul><li><a href="levelbounds.ml.html">FLT/levelbounds.ml</a></li><li><a href="ml_rt_type.ml.html">FLT/ml_rt_type.ml</a></li><li><a href="twpresentation.ml.html">FLT/twpresentation.ml</a></li><li><a href="twprimes.ml.html">FLT/twprimes.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="417"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Galois representations and deformation conditions: bridges between        *)</c>
+<c>(* galrep.ml's notions and the deformation conditions (deformationdet.ml,    *)</c>
+<c>(* defcondition.ml), so that the deformation theory cites galrep's           *)</c>
+<c>(* predicates through its existing interface and no parallel notion appears. *)</c>
+<c>(* A matrix representation r: G -&gt; GL_N(a) acts on the free module a^N by    *)</c>
+<c>(* matrix_action a r (matrixdeformations.ml), and the determinant of that    *)</c>
+<c>(* action is the matrix determinant (MODULE_DET_MATRIX_ACTION), so           *)</c>
+<c>(* fixed_determinant G N delta (a,h,p) (matrix_action a r), det = h o delta, *)</c>
+<c>(* is the matrix statement (FIXED_DETERMINANT_MATRIX_ACTION). For a Galois   *)</c>
+<c>(* group G = galois_group(k,l) h and a character delta into a ring l0 that   *)</c>
+<c>(* is cyclotomic (delta(g) - b is in (p^n) whenever g acts on the p^n-th     *)</c>
+<c>(* roots of unity of l as x |-&gt; x^b), a fixed determinant h o delta makes    *)</c>
+<c>(* r's determinant cyclotomic in the sense of galrep's                       *)</c>
+<c>(* galois_rep_det_cyclotomic                                                 *)</c>
+<c>(* (FIXED_DETERMINANT_IMP_GALOIS_REP_DET_CYCLOTOMIC), and conversely when p  *)</c>
+<c>(* is nilpotent in a and l is a domain with elements of every order p^n      *)</c>
+<c>(* (GALOIS_REP_DET_CYCLOTOMIC_IMP_FIXED_DETERMINANT: both det r(g) and       *)</c>
+<c>(* h(delta g) are chi_{p^N}(g) for p^N = 0). For an adic representation this *)</c>
+<c>(* is the fixed determinant of every finite-level reduction mod j^(m+1),     *)</c>
+<c>(* with the structure map ring_coset a (j^(m+1)) o h                         *)</c>
+<c>(* (GALOIS_REP_DET_CYCLOTOMIC_FIXED_DETERMINANT_QUOTIENTS), and conversely   *)</c>
+<c>(* over a local Noetherian ring                                              *)</c>
+<c>(* (FIXED_DETERMINANT_QUOTIENTS_IMP_GALOIS_REP_DET_CYCLOTOMIC, by            *)</c>
+<c>(* GALOIS_REP_DET_CYCLOTOMIC_QUOTIENTS). The l-adic cyclotomic character is  *)</c>
+<c>(* such a delta into Z_p (LADIC_CYCLOTOMIC_CHARACTER_CONGRUENCE), so for a   *)</c>
+<c>(* Z_p-algebra a the finite-level reductions of an adic representation with  *)</c>
+<c>(* cyclotomic determinant have fixed determinant chi_p                       *)</c>
+<c>(* (LADIC_CYCLOTOMIC_CHARACTER_FIXED_DETERMINANT_QUOTIENTS),                 *)</c>
+<c>(* fixed_determinant with the cyclotomic character.                          *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 5 of the 8 theorems of this file are kept.    *)</c>
+
+<a s=0>needs</a> <a href="galrep.ml.html"><g>"FLT/galrep.ml"</g></a>;;
+<a s=0>needs</a> <a href="deformationdet.ml.html"><g>"FLT/deformationdet.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Determinants of matrix actions. The matrix of matrix_action a r g in the  *)</c>
+<c>(* standard basis of free_module a {i | i &lt; N} is the transpose of r(g) with *)</c>
+<c>(* indices shifted by one (MATRIX_ACTION_COMPONENT, RING_SUM_DELTA), so      *)</c>
+<c>(* MODULE_DET_FREE_MODULE, RING_DET_TRANSP and RING_DET_REINDEX give the     *)</c>
+<c>(* matrix determinant (MODULE_DET_MATRIX_ACTION), and fixed_determinant for  *)</c>
+<c>(* matrix_action a r is the condition det r(g) = h(delta g) on G             *)</c>
+<c>(* (FIXED_DETERMINANT_MATRIX_ACTION).                                        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=1>MODULE_DET_MATRIX_ACTION</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>a</v>:A ring) (<v>G</v>:H group) (<v>r</v>:H-&gt;A^N^N) <v>g</v>.
+        <a s=4>~</a>(<a s=5>ring_1</a> <v>a</v> = <a s=6>ring_0</a> <v>a</v>) <a s=7>/\</a>
+        <a s=8>group_homomorphism</a>(<v>G</v>,<a s=9>general_linear_group</a> <v>a</v>) <v>r</v> <a s=7>/\</a>
+        <v>g</v> <a s=10>IN</a> <a s=11>group_carrier</a> <v>G</v>
+        <a s=12>==&gt;</a> <a s=13>module_det</a> <v>a</v> (<a s=14>free_module</a> <v>a</v> {i | i <m c=0>&lt;</m> <a s=18>dimindex</a>(:N)})
+              (<m c=1>matrix_action</m> <v>a</v> <v>r</v> <v>g</v>) =
+            <a s=21>ring_matrix_det</a> <v>a</v> (<v>r</v> <v>g</v>)`</t>,
+  <a s=22>REPEAT</a> <a s=23>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=26>ring_matrix</a> a ((r:H-&gt;A^N^N) g)`</t> <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=29>ASM_MESON_TAC</a>[<a s=30>GENERAL_LINEAR_GROUP_HOMOMORPHISM_RING_MATRIX</a>]; <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=32>module_homomorphism</a> a
+     (<a s=14>free_module</a> a {i | i <m c=0>&lt;</m> <a s=18>dimindex</a>(:N)},
+      <a s=14>free_module</a> a {i | i <m c=0>&lt;</m> <a s=18>dimindex</a>(:N)})
+     (<m c=1>matrix_action</m> (a:A ring) (r:H-&gt;A^N^N) g)`</t>
+  <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=33>FIRST_ASSUM</a>(<a s=34>MP_TAC</a> <a s=35>o</a> <a s=36>MATCH_MP</a> <a s=37>GROUP_MODULE_MATRIX_ACTION</a>) <a s=24>THEN</a>
+    <a s=38>REWRITE_TAC</a>[<a s=39>group_module</a>] <a s=24>THEN</a> <a s=29>ASM_MESON_TAC</a>[];
+    <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=40>ASM_SIMP_TAC</a>[<a s=41>MODULE_DET_FREE_MODULE</a>; <a s=42>FINITE_NUMSEG_LT</a>] <a s=24>THEN</a>
+  <a s=43>MATCH_MP_TAC</a> <a s=44>EQ_TRANS</a> <a s=24>THEN</a>
+  <a s=45>EXISTS_TAC</a> <t>`<a s=46>ring_det</a> a {i | i <m c=0>&lt;</m> <a s=18>dimindex</a>(:N)}
+                (\<v>i</v> <v>j</v>. ((r:H-&gt;A^N^N) g)<a s=47>$</a>(<v>j</v> <m c=2>+</m> 1)<a s=47>$</a>(<v>i</v> <m c=2>+</m> 1))`</t> <a s=24>THEN</a>
+  <a s=51>CONJ_TAC</a> <a s=28>THENL</a>
+   [<a s=43>MATCH_MP_TAC</a> <a s=52>RING_DET_EQ</a> <a s=24>THEN</a> <a s=38>REWRITE_TAC</a>[<a s=53>IN_ELIM_THM</a>] <a s=24>THEN</a>
+    <a s=54>MAP_EVERY</a> <a s=55>X_GEN_TAC</a> [<t>`i:num`</t>; <t>`j:num`</t>] <a s=24>THEN</a> <a s=23>STRIP_TAC</a> <a s=24>THEN</a>
+    <a s=40>ASM_SIMP_TAC</a>[<a s=56>MATRIX_ACTION_COMPONENT</a>] <a s=24>THEN</a>
+    <a s=38>REWRITE_TAC</a>[<a s=57>free_module_basis</a>; <a s=58>RESTRICTION</a>; <a s=53>IN_ELIM_THM</a>] <a s=24>THEN</a>
+    <a s=25>SUBGOAL_THEN</a> <t>`((r:H-&gt;A^N^N) g)<a s=47>$</a>(j <m c=2>+</m> 1)<a s=47>$</a>(i <m c=2>+</m> 1) <a s=10>IN</a> <a s=59>ring_carrier</a> a`</t>
+    <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+     [<a s=60>UNDISCH_TAC</a> <t>`<a s=26>ring_matrix</a> a ((r:H-&gt;A^N^N) g)`</t> <a s=24>THEN</a>
+      <a s=38>REWRITE_TAC</a>[<a s=61>ring_matrix</a>] <a s=24>THEN</a> <a s=62>DISCH_THEN</a> <a s=43>MATCH_MP_TAC</a> <a s=24>THEN</a>
+      <a s=63>ASM_ARITH_TAC</a>;
+      <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+    <a s=43>MATCH_MP_TAC</a> <a s=44>EQ_TRANS</a> <a s=24>THEN</a>
+    <a s=45>EXISTS_TAC</a> <t>`<a s=64>ring_sum</a> a (1<a s=65>..</a><a s=18>dimindex</a>(:N))
+                  (\<v>l</v>. if <v>l</v> = i <m c=2>+</m> 1 then ((r:H-&gt;A^N^N) g)<a s=47>$</a>(j <m c=2>+</m> 1)<a s=47>$</a>(i <m c=2>+</m> 1)
+                       else <a s=6>ring_0</a> a)`</t> <a s=24>THEN</a>
+    <a s=51>CONJ_TAC</a> <a s=28>THENL</a>
+     [<a s=43>MATCH_MP_TAC</a> <a s=66>RING_SUM_EQ</a> <a s=24>THEN</a> <a s=55>X_GEN_TAC</a> <t>`l:num`</t> <a s=24>THEN</a>
+      <a s=38>REWRITE_TAC</a>[<a s=67>IN_NUMSEG</a>] <a s=24>THEN</a> <a s=23>STRIP_TAC</a> <a s=24>THEN</a>
+      <a s=25>SUBGOAL_THEN</a> <t>`l <m c=3>-</m> 1 <m c=0>&lt;</m> <a s=18>dimindex</a>(:N) <a s=7>/\</a> (l <m c=3>-</m> 1 = i &lt;=&gt; l = i <m c=2>+</m> 1)`</t>
+      (<k>fun</k> th -&gt; <a s=38>REWRITE_TAC</a>[<a href="#L90">th</a>]) <a s=28>THENL</a> [<a s=63>ASM_ARITH_TAC</a>; <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+      <a s=72>COND_CASES_TAC</a> <a s=24>THEN</a> <a s=40>ASM_SIMP_TAC</a>[<a s=73>RING_MUL_RID</a>] <a s=24>THEN</a>
+      <a s=43>MATCH_MP_TAC</a> <a s=74>RING_MUL_RZERO</a> <a s=24>THEN</a>
+      <a s=60>UNDISCH_TAC</a> <t>`<a s=26>ring_matrix</a> a ((r:H-&gt;A^N^N) g)`</t> <a s=24>THEN</a>
+      <a s=38>REWRITE_TAC</a>[<a s=61>ring_matrix</a>] <a s=24>THEN</a> <a s=62>DISCH_THEN</a> <a s=43>MATCH_MP_TAC</a> <a s=24>THEN</a>
+      <a s=63>ASM_ARITH_TAC</a>;
+      <a s=75>ASM_REWRITE_TAC</a>[<a s=76>RING_SUM_DELTA</a>; <a s=67>IN_NUMSEG</a>] <a s=24>THEN</a>
+      <a s=72>COND_CASES_TAC</a> <a s=24>THEN</a> <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=63>ASM_ARITH_TAC</a>];
+    <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`a:A ring`</t>; <t>`{i:num | i <m c=0>&lt;</m> <a s=18>dimindex</a>(:N)}`</t>;
+                 <t>`\<v>i</v> <v>j</v>. ((r:H-&gt;A^N^N) g)<a s=47>$</a>(<v>i</v> <m c=2>+</m> 1)<a s=47>$</a>(<v>j</v> <m c=2>+</m> 1)`</t>] <a s=78>RING_DET_TRANSP</a>) <a s=24>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=42>FINITE_NUMSEG_LT</a>] <a s=24>THEN</a> <a s=62>DISCH_THEN</a> <a s=79>SUBST1_TAC</a> <a s=24>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=80>ring_matrix_det</a>] <a s=24>THEN</a>
+  <a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`a:A ring`</t>; <t>`\<v>i</v>:num. <v>i</v> <m c=2>+</m> 1`</t>; <t>`{i:num | i <m c=0>&lt;</m> <a s=18>dimindex</a>(:N)}`</t>;
+                 <t>`\<v>i</v> <v>j</v>. ((r:H-&gt;A^N^N) g)<a s=47>$</a><v>i</v><a s=47>$</a><v>j</v>`</t>] <a s=81>RING_DET_REINDEX</a>) <a s=24>THEN</a>
+  <a s=82>ANTS_TAC</a> <a s=28>THENL</a> [<a s=38>REWRITE_TAC</a>[<a s=42>FINITE_NUMSEG_LT</a>] <a s=24>THEN</a> <a s=83>ARITH_TAC</a>; <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=62>DISCH_THEN</a>(<a s=79>SUBST1_TAC</a> <a s=35>o</a> <a s=84>SYM</a> <a s=35>o</a> <a s=85>BETA_RULE</a>) <a s=24>THEN</a> <a s=86>AP_THM_TAC</a> <a s=24>THEN</a> <a s=87>AP_TERM_TAC</a> <a s=24>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=88>EXTENSION</a>; <a s=89>IN_IMAGE</a>; <a s=53>IN_ELIM_THM</a>; <a s=67>IN_NUMSEG</a>] <a s=24>THEN</a>
+  <a s=55>X_GEN_TAC</a> <t>`x:num`</t> <a s=24>THEN</a> <a s=90>EQ_TAC</a> <a s=28>THENL</a>
+   [<a s=62>DISCH_THEN</a>(<a s=91>X_CHOOSE_THEN</a> <t>`y:num`</t> <a s=92>STRIP_ASSUME_TAC</a>) <a s=24>THEN</a> <a s=63>ASM_ARITH_TAC</a>;
+    <a s=23>STRIP_TAC</a> <a s=24>THEN</a> <a s=45>EXISTS_TAC</a> <t>`x <m c=3>-</m> 1`</t> <a s=24>THEN</a> <a s=63>ASM_ARITH_TAC</a>]);;
+
+<k>let</k> <d s=93>FIXED_DETERMINANT_MATRIX_ACTION</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>G</v>:H group) (<v>delta</v>:H-&gt;L) (<v>a</v>:A ring) (<v>h</v>:L-&gt;A) (<v>p</v>:A-&gt;K) (<v>r</v>:H-&gt;A^N^N).
+        <a s=4>~</a>(<a s=5>ring_1</a> <v>a</v> = <a s=6>ring_0</a> <v>a</v>) <a s=7>/\</a>
+        <a s=8>group_homomorphism</a>(<v>G</v>,<a s=9>general_linear_group</a> <v>a</v>) <v>r</v>
+        <a s=12>==&gt;</a> (<a s=94>fixed_determinant</a> <v>G</v> (<a s=18>dimindex</a>(:N)) <v>delta</v> (<v>a</v>,<v>h</v>,<v>p</v>)
+               (<m c=1>matrix_action</m> <v>a</v> <v>r</v>) &lt;=&gt;
+             <a s=3>!</a><v>g</v>. <v>g</v> <a s=10>IN</a> <a s=11>group_carrier</a> <v>G</v>
+                 <a s=12>==&gt;</a> <a s=21>ring_matrix_det</a> <v>a</v> (<v>r</v> <v>g</v>) = <v>h</v>(<v>delta</v> <v>g</v>))`</t>,
+  <a s=22>REPEAT</a> <a s=23>STRIP_TAC</a> <a s=24>THEN</a> <a s=38>REWRITE_TAC</a>[<a s=95>fixed_determinant</a>] <a s=24>THEN</a>
+  <a s=90>EQ_TAC</a> <a s=24>THEN</a> <a s=96>DISCH_TAC</a> <a s=24>THEN</a> <a s=55>X_GEN_TAC</a> <t>`g:H`</t> <a s=24>THEN</a> <a s=96>DISCH_TAC</a> <a s=24>THEN</a>
+  <a s=97>FIRST_X_ASSUM</a>(<a s=34>MP_TAC</a> <a s=35>o</a> <a s=98>SPEC</a> <t>`g:H`</t>) <a s=24>THEN</a>
+  <a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`a:A ring`</t>; <t>`G:H group`</t>; <t>`r:H-&gt;A^N^N`</t>; <t>`g:H`</t>]
+    <a s=1>MODULE_DET_MATRIX_ACTION</a>) <a s=24>THEN</a>
+  <a s=40>ASM_SIMP_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Fixed cyclotomic determinant against galois_rep_det_cyclotomic. delta is  *)</c>
+<c>(* cyclotomic in l0 when delta(g) - b is in the ideal (p^n) of l0 whenever g *)</c>
+<c>(* acts on the p^n-th roots of unity of l as x |-&gt; x^b, as the l-adic        *)</c>
+<c>(* cyclotomic character does in Z_p. If det r = h o delta then det r(g) - b  *)</c>
+<c>(* = h(delta(g) - b) lies in (p^n) of a                                      *)</c>
+<c>(* (FIXED_DETERMINANT_IMP_GALOIS_REP_DET_CYCLOTOMIC,                         *)</c>
+<c>(* RING_DIVIDES_HOMOMORPHIC_IMAGE). If p^N = 0 in a, take b = chi_{p^N}(g)   *)</c>
+<c>(* (CYCLOTOMIC_CHARACTER): det r(g) - b and h(delta g) - b both lie in (p^N) *)</c>
+<c>(* = {0} (GALOIS_REP_DET_CYCLOTOMIC_IMP_FIXED_DETERMINANT). An adic          *)</c>
+<c>(* representation with cyclotomic determinant has reductions mod j^(m+1)     *)</c>
+<c>(* with cyclotomic determinant (GALOIS_REP_DET_CYCLOTOMIC_BASE_CHANGE), in   *)</c>
+<c>(* which p is nilpotent, so every finite-level reduction has fixed           *)</c>
+<c>(* determinant ring_coset o h o delta                                        *)</c>
+<c>(* (GALOIS_REP_DET_CYCLOTOMIC_FIXED_DETERMINANT_QUOTIENTS, the form at each  *)</c>
+<c>(* Artinian quotient); conversely fixed determinants at all reductions give  *)</c>
+<c>(* a cyclotomic determinant over a local Noetherian ring                     *)</c>
+<c>(* (FIXED_DETERMINANT_QUOTIENTS_IMP_GALOIS_REP_DET_CYCLOTOMIC).              *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=99>GALOIS_REP_DET_CYCLOTOMIC_IMP_FIXED_DETERMINANT</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>k</v>:A ring) (<v>l</v>:B ring) (<v>h</v>:A-&gt;B) (<v>l0</v>:L ring) (<v>delta</v>:(B-&gt;B)-&gt;L)
+    (<v>a</v>:R ring) <v>j</v> (<v>hh</v>:L-&gt;R) (<v>pr</v>:R-&gt;K) (<v>r</v>:(B-&gt;B)-&gt;R^N^N) <v>p</v>.
+        <a s=100>integral_domain</a> <v>l</v> <a s=7>/\</a> <a s=101>prime</a> <v>p</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>n</v>. <a s=102>?</a><v>z</v>. <v>z</v> <a s=10>IN</a> <a s=59>ring_carrier</a> <v>l</v> <a s=7>/\</a> ring_order <v>l</v> <v>z</v> = <v>p</v> <a s=103>EXP</a> <v>n</v>) <a s=7>/\</a>
+        <a s=4>~</a>(<a s=5>ring_1</a> <v>a</v> = <a s=6>ring_0</a> <v>a</v>) <a s=7>/\</a> <a s=104>ring_homomorphism</a>(<v>l0</v>,<v>a</v>) <v>hh</v> <a s=7>/\</a>
+        (<a s=102>?</a><v>N</v>. <a s=105>ring_pow</a> <v>a</v> (<a s=106>ring_of_num</a> <v>a</v> <v>p</v>) <v>N</v> = <a s=6>ring_0</a> <v>a</v>) <a s=7>/\</a>
+        <a s=8>group_homomorphism</a>(<a s=107>galois_group</a>(<v>k</v>,<v>l</v>) <v>h</v>,<a s=9>general_linear_group</a> <v>a</v>) <v>r</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>g</v>. <v>g</v> <a s=10>IN</a> <a s=11>group_carrier</a>(<a s=107>galois_group</a>(<v>k</v>,<v>l</v>) <v>h</v>)
+             <a s=12>==&gt;</a> <v>delta</v> <v>g</v> <a s=10>IN</a> <a s=59>ring_carrier</a> <v>l0</v>) <a s=7>/\</a>
+        (<a s=3>!</a><v>n</v> <v>g</v> <v>b</v>. <v>g</v> <a s=10>IN</a> <a s=11>group_carrier</a>(<a s=107>galois_group</a>(<v>k</v>,<v>l</v>) <v>h</v>) <a s=7>/\</a>
+                 (<a s=3>!</a><v>x</v>. <v>x</v> <a s=10>IN</a> <a s=59>ring_carrier</a> <v>l</v> <a s=7>/\</a>
+                      <a s=105>ring_pow</a> <v>l</v> <v>x</v> (<v>p</v> <a s=103>EXP</a> <v>n</v>) = <a s=5>ring_1</a> <v>l</v>
+                      <a s=12>==&gt;</a> <v>g</v> <v>x</v> = <a s=105>ring_pow</a> <v>l</v> <v>x</v> <v>b</v>)
+                 <a s=12>==&gt;</a> <a s=108>ring_sub</a> <v>l0</v> (<v>delta</v> <v>g</v>) (<a s=106>ring_of_num</a> <v>l0</v> <v>b</v>) <a s=10>IN</a>
+                     <a s=109>ideal_generated</a> <v>l0</v> {<a s=106>ring_of_num</a> <v>l0</v> (<v>p</v> <a s=103>EXP</a> <v>n</v>)}) <a s=7>/\</a>
+        <a s=110>galois_rep_det_cyclotomic</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>a</v> <v>j</v> <v>r</v> <v>p</v>
+        <a s=12>==&gt;</a> <a s=94>fixed_determinant</a> (<a s=107>galois_group</a>(<v>k</v>,<v>l</v>) <v>h</v>) (<a s=18>dimindex</a>(:N)) <v>delta</v>
+              (<v>a</v>,<v>hh</v>,<v>pr</v>) (<m c=1>matrix_action</m> <v>a</v> <v>r</v>)`</t>,
+  <a s=22>REPEAT</a> <a s=111>GEN_TAC</a> <a s=24>THEN</a> <a s=23>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=40>ASM_SIMP_TAC</a>[<a s=93>FIXED_DETERMINANT_MATRIX_ACTION</a>] <a s=24>THEN</a>
+  <a s=55>X_GEN_TAC</a> <t>`g:B-&gt;B`</t> <a s=24>THEN</a> <a s=96>DISCH_TAC</a> <a s=24>THEN</a>
+  <a s=97>FIRST_X_ASSUM</a>(<a s=91>X_CHOOSE_THEN</a> <t>`z:B`</t> <a s=92>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=98>SPEC</a> <t>`N:num`</t> <a s=35>o</a>
+    <a s=112>check</a> (<k>fun</k> th -&gt; <a s=113>is_forall</a>(<a s=114>concl</a> <a href="#L170">th</a>) &amp;&amp;
+      <a s=115>can</a> (<a s=116>find_term</a> ((=) <t>`ring_order:B ring-&gt;B-&gt;num`</t>)) (<a s=114>concl</a> <a href="#L170">th</a>))) <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=4>~</a>(p <a s=103>EXP</a> N = 0)`</t> <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=38>REWRITE_TAC</a>[<a s=117>EXP_EQ_0</a>] <a s=24>THEN</a> <a s=118>ASM_SMT_TAC</a>[<a s=119>PRIME_IMP_NZ</a>]; <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`l:B ring`</t>; <t>`p <a s=103>EXP</a> N`</t>; <t>`z:B`</t>; <t>`g:B-&gt;B`</t>]
+    <a s=120>CYCLOTOMIC_CHARACTER</a>) <a s=24>THEN</a>
+  <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=82>ANTS_TAC</a> <a s=28>THENL</a> [<a s=118>ASM_SMT_TAC</a>[<a s=121>GALOIS_GROUP_RING_AUTOMORPHISM</a>]; <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=62>DISCH_THEN</a>(<a s=27>ASSUME_TAC</a> <a s=35>o</a> <a s=122>CONJUNCT2</a>) <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=109>ideal_generated</a> a {<a s=106>ring_of_num</a> a (p <a s=103>EXP</a> N)} = {<a s=6>ring_0</a>(a:R ring)}`</t>
+  <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=75>ASM_REWRITE_TAC</a>[<a s=123>RING_OF_NUM_EXP</a>; <a s=124>IDEAL_GENERATED_0</a>]; <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=43>MATCH_MP_TAC</a> <a s=44>EQ_TRANS</a> <a s=24>THEN</a>
+  <a s=45>EXISTS_TAC</a> <t>`<a s=106>ring_of_num</a> (a:R ring)
+                (<a s=125>num_of_int</a>(<a s=126>cyclotomic_character</a> l (p <a s=103>EXP</a> N) (g:B-&gt;B)))`</t> <a s=24>THEN</a>
+  <a s=51>CONJ_TAC</a> <a s=28>THENL</a>
+   [<a s=60>UNDISCH_TAC</a>
+     <t>`<a s=110>galois_rep_det_cyclotomic</a> (k:A ring,l:B ring) (h:A-&gt;B) a j
+        (r:(B-&gt;B)-&gt;R^N^N) p`</t> <a s=24>THEN</a>
+    <a s=38>REWRITE_TAC</a>[<a s=127>galois_rep_det_cyclotomic</a>] <a s=24>THEN</a>
+    <a s=62>DISCH_THEN</a>(<a s=34>MP_TAC</a> <a s=35>o</a> <a s=128>SPECL</a>
+     [<t>`N:num`</t>; <t>`g:B-&gt;B`</t>;
+      <t>`<a s=125>num_of_int</a>(<a s=126>cyclotomic_character</a> l (p <a s=103>EXP</a> N) (g:B-&gt;B))`</t>] <a s=35>o</a> <a s=122>CONJUNCT2</a>) <a s=24>THEN</a>
+    <a s=75>ASM_REWRITE_TAC</a>[<a s=129>IN_SING</a>] <a s=24>THEN</a>
+    <a s=130>SIMP_TAC</a>[<a s=131>RING_SUB_EQ_0</a>; <a s=132>RING_MATRIX_DET</a>; <a s=133>RING_OF_NUM</a>];
+    <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=97>FIRST_X_ASSUM</a>(<a s=34>MP_TAC</a> <a s=35>o</a> <a s=128>SPECL</a>
+   [<t>`N:num`</t>; <t>`g:B-&gt;B`</t>;
+    <t>`<a s=125>num_of_int</a>(<a s=126>cyclotomic_character</a> l (p <a s=103>EXP</a> N) (g:B-&gt;B))`</t>] <a s=35>o</a>
+    <a s=112>check</a> (<k>fun</k> th -&gt; <a s=113>is_forall</a>(<a s=114>concl</a> <a href="#L200">th</a>) &amp;&amp;
+      <a s=115>can</a> (<a s=116>find_term</a> ((=) <t>`delta:(B-&gt;B)-&gt;L`</t>)) (<a s=114>concl</a> <a href="#L200">th</a>) &amp;&amp;
+      <a s=115>can</a> (<a s=116>find_term</a> ((=) <t>`<a s=109>ideal_generated</a>:L ring-&gt;(L-&gt;bool)-&gt;L-&gt;bool`</t>))
+          (<a s=114>concl</a> <a href="#L200">th</a>))) <a s=24>THEN</a>
+  <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=96>DISCH_TAC</a> <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`(hh:L-&gt;R) (delta(g:B-&gt;B)) <a s=10>IN</a> <a s=59>ring_carrier</a> a`</t> <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=118>ASM_SMT_TAC</a>[<a s=134>RING_HOMOMORPHISM_IN_CARRIER</a>]; <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=108>ring_sub</a> a ((hh:L-&gt;R) (delta(g:B-&gt;B)))
+      (<a s=106>ring_of_num</a> a (<a s=125>num_of_int</a>(<a s=126>cyclotomic_character</a> l (p <a s=103>EXP</a> N) g))) =
+    <a s=6>ring_0</a> a`</t>
+  <a s=34>MP_TAC</a> <a s=28>THENL</a>
+   [<a s=38>REWRITE_TAC</a>[<a s=135>GSYM</a> <a s=129>IN_SING</a>] <a s=24>THEN</a>
+    <a s=97>FIRST_X_ASSUM</a>((<k>fun</k> th -&gt; <a s=136>GEN_REWRITE_TAC</a> <a s=137>RAND_CONV</a> [<a s=84>SYM</a> <a href="#L213">th</a>]) <a s=35>o</a>
+      <a s=112>check</a> (<k>fun</k> th -&gt; <a s=138>is_eq</a>(<a s=114>concl</a> <a href="#L214">th</a>) &amp;&amp;
+        <a s=115>can</a> (<a s=116>find_term</a> ((=) <t>`<a s=109>ideal_generated</a>:R ring-&gt;(R-&gt;bool)-&gt;R-&gt;bool`</t>))
+            (<a s=139>lhs</a>(<a s=114>concl</a> <a href="#L214">th</a>)))) <a s=24>THEN</a>
+    <a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`l0:L ring`</t>; <t>`a:R ring`</t>; <t>`hh:L-&gt;R`</t>]
+      <a s=140>RING_HOMOMORPHISM_RING_OF_NUM</a>) <a s=24>THEN</a>
+    <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=62>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=38>REWRITE_TAC</a>[<a s=135>GSYM</a> <a href="#L219">th</a>]) <a s=24>THEN</a>
+    <a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`l0:L ring`</t>; <t>`a:R ring`</t>; <t>`hh:L-&gt;R`</t>]
+      <a s=141>RING_HOMOMORPHISM_SUB</a>) <a s=24>THEN</a>
+    <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+    <a s=62>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=40>ASM_SIMP_TAC</a>[<a s=135>GSYM</a> <a href="#L223">th</a>; <a s=133>RING_OF_NUM</a>]) <a s=24>THEN</a>
+    <a s=43>MATCH_MP_TAC</a> <a s=142>IN_IDEAL_GENERATED_SING</a> <a s=24>THEN</a>
+    <a s=43>MATCH_MP_TAC</a> <a s=143>RING_DIVIDES_HOMOMORPHIC_IMAGE</a> <a s=24>THEN</a>
+    <a s=45>EXISTS_TAC</a> <t>`l0:L ring`</t> <a s=24>THEN</a> <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+    <a s=144>W</a>(<a s=34>MP_TAC</a> <a s=35>o</a> <a s=145>PART_MATCH</a> (<a s=146>rand</a> <a s=35>o</a> <a s=146>rand</a>) <a s=147>IN_IDEAL_GENERATED_SING_EQ</a> <a s=35>o</a> snd) <a s=24>THEN</a>
+    <a s=38>REWRITE_TAC</a>[<a s=133>RING_OF_NUM</a>] <a s=24>THEN</a> <a s=62>DISCH_THEN</a>(<a s=79>SUBST1_TAC</a> <a s=35>o</a> <a s=84>SYM</a>) <a s=24>THEN</a>
+    <a s=75>ASM_REWRITE_TAC</a>[];
+    <a s=40>ASM_SIMP_TAC</a>[<a s=131>RING_SUB_EQ_0</a>; <a s=133>RING_OF_NUM</a>] <a s=24>THEN</a> <a s=148>MESON_TAC</a>[]]);;
+
+<k>let</k> <d s=149>GALOIS_REP_DET_CYCLOTOMIC_FIXED_DETERMINANT_QUOTIENTS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>k</v>:A ring) (<v>l</v>:B ring) (<v>h</v>:A-&gt;B) (<v>l0</v>:L ring) (<v>delta</v>:(B-&gt;B)-&gt;L)
+    (<v>a</v>:R ring) <v>j</v> (<v>hh</v>:L-&gt;R) (<v>pr</v>:(R-&gt;bool)-&gt;K) (<v>r</v>:(B-&gt;B)-&gt;R^N^N) <v>p</v>.
+        <a s=100>integral_domain</a> <v>l</v> <a s=7>/\</a> <a s=101>prime</a> <v>p</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>n</v>. <a s=102>?</a><v>z</v>. <v>z</v> <a s=10>IN</a> <a s=59>ring_carrier</a> <v>l</v> <a s=7>/\</a> ring_order <v>l</v> <v>z</v> = <v>p</v> <a s=103>EXP</a> <v>n</v>) <a s=7>/\</a>
+        <a s=104>ring_homomorphism</a>(<v>l0</v>,<v>a</v>) <v>hh</v> <a s=7>/\</a> <a s=150>proper_ideal</a> <v>a</v> <v>j</v> <a s=7>/\</a>
+        <a s=8>group_homomorphism</a>(<a s=107>galois_group</a>(<v>k</v>,<v>l</v>) <v>h</v>,<a s=9>general_linear_group</a> <v>a</v>) <v>r</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>g</v>. <v>g</v> <a s=10>IN</a> <a s=11>group_carrier</a>(<a s=107>galois_group</a>(<v>k</v>,<v>l</v>) <v>h</v>)
+             <a s=12>==&gt;</a> <v>delta</v> <v>g</v> <a s=10>IN</a> <a s=59>ring_carrier</a> <v>l0</v>) <a s=7>/\</a>
+        (<a s=3>!</a><v>n</v> <v>g</v> <v>b</v>. <v>g</v> <a s=10>IN</a> <a s=11>group_carrier</a>(<a s=107>galois_group</a>(<v>k</v>,<v>l</v>) <v>h</v>) <a s=7>/\</a>
+                 (<a s=3>!</a><v>x</v>. <v>x</v> <a s=10>IN</a> <a s=59>ring_carrier</a> <v>l</v> <a s=7>/\</a>
+                      <a s=105>ring_pow</a> <v>l</v> <v>x</v> (<v>p</v> <a s=103>EXP</a> <v>n</v>) = <a s=5>ring_1</a> <v>l</v>
+                      <a s=12>==&gt;</a> <v>g</v> <v>x</v> = <a s=105>ring_pow</a> <v>l</v> <v>x</v> <v>b</v>)
+                 <a s=12>==&gt;</a> <a s=108>ring_sub</a> <v>l0</v> (<v>delta</v> <v>g</v>) (<a s=106>ring_of_num</a> <v>l0</v> <v>b</v>) <a s=10>IN</a>
+                     <a s=109>ideal_generated</a> <v>l0</v> {<a s=106>ring_of_num</a> <v>l0</v> (<v>p</v> <a s=103>EXP</a> <v>n</v>)}) <a s=7>/\</a>
+        <a s=110>galois_rep_det_cyclotomic</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>a</v> <v>j</v> <v>r</v> <v>p</v>
+        <a s=12>==&gt;</a> <a s=3>!</a><v>m</v>. <a s=94>fixed_determinant</a> (<a s=107>galois_group</a>(<v>k</v>,<v>l</v>) <v>h</v>) (<a s=18>dimindex</a>(:N)) <v>delta</v>
+                  (<a s=151>quotient_ring</a> <v>a</v> (<a s=152>ideal_pow</a> <v>a</v> <v>j</v> (<v>m</v> <m c=2>+</m> 1)),
+                   <a s=153>ring_coset</a> <v>a</v> (<a s=152>ideal_pow</a> <v>a</v> <v>j</v> (<v>m</v> <m c=2>+</m> 1)) <a s=154>o</a> <v>hh</v>,<v>pr</v>)
+                  (<m c=1>matrix_action</m> (<a s=151>quotient_ring</a> <v>a</v> (<a s=152>ideal_pow</a> <v>a</v> <v>j</v> (<v>m</v> <m c=2>+</m> 1)))
+                     (\<v>g</v>. <a s=155>ring_matrix_map</a>
+                            (<a s=153>ring_coset</a> <v>a</v> (<a s=152>ideal_pow</a> <v>a</v> <v>j</v> (<v>m</v> <m c=2>+</m> 1))) (<v>r</v> <v>g</v>)))`</t>,
+  <a s=22>REPEAT</a> <a s=111>GEN_TAC</a> <a s=24>THEN</a> <a s=23>STRIP_TAC</a> <a s=24>THEN</a> <a s=55>X_GEN_TAC</a> <t>`m:num`</t> <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=156>ring_ideal</a> a (j:R-&gt;bool) <a s=7>/\</a> j <a s=157>SUBSET</a> <a s=59>ring_carrier</a> a`</t>
+  <a s=92>STRIP_ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=118>ASM_SMT_TAC</a>[<a s=158>proper_ideal</a>; <a s=159>RING_IDEAL_IMP_SUBSET</a>]; <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=104>ring_homomorphism</a>(a,<a s=151>quotient_ring</a> a (<a s=152>ideal_pow</a> a j (m <m c=2>+</m> 1)))
+      (<a s=153>ring_coset</a> a (<a s=152>ideal_pow</a> a (j:R-&gt;bool) (m <m c=2>+</m> 1)))`</t>
+  <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=130>SIMP_TAC</a>[<a s=160>RING_HOMOMORPHISM_RING_COSET</a>; <a s=161>RING_IDEAL_IDEAL_POW</a>];
+    <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=43>MATCH_MP_TAC</a> <a s=99>GALOIS_REP_DET_CYCLOTOMIC_IMP_FIXED_DETERMINANT</a> <a s=24>THEN</a>
+  <a s=54>MAP_EVERY</a> <a s=45>EXISTS_TAC</a>
+   [<t>`l0:L ring`</t>;
+    <t>`<a s=162>IMAGE</a> (<a s=153>ring_coset</a> a (<a s=152>ideal_pow</a> a (j:R-&gt;bool) (m <m c=2>+</m> 1))) j`</t>; <t>`p:num`</t>] <a s=24>THEN</a>
+  <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=22>REPEAT</a> <a s=51>CONJ_TAC</a> <a s=28>THENL</a>
+   [<a s=40>ASM_SIMP_TAC</a>[<a s=163>QUOTIENT_RING_0</a>; <a s=164>QUOTIENT_RING_1</a>; <a s=161>RING_IDEAL_IDEAL_POW</a>] <a s=24>THEN</a>
+    <a s=40>ASM_SIMP_TAC</a>[<a s=165>RING_COSET_EQ_IDEAL</a>; <a s=161>RING_IDEAL_IDEAL_POW</a>; <a s=166>RING_1</a>] <a s=24>THEN</a>
+    <a s=96>DISCH_TAC</a> <a s=24>THEN</a>
+    <a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`a:R ring`</t>; <t>`j:R-&gt;bool`</t>; <t>`1`</t>; <t>`m <m c=2>+</m> 1`</t>]
+      <a s=167>IDEAL_POW_ANTIMONO</a>) <a s=24>THEN</a>
+    <a s=40>ASM_SIMP_TAC</a>[<a s=168>IDEAL_POW_1</a>; <a s=169>ARITH_RULE</a> <t>`1 <m c=4>&lt;=</m> m <m c=2>+</m> 1`</t>] <a s=24>THEN</a>
+    <a s=118>ASM_SMT_TAC</a>[<a s=173>PROPER_IDEAL</a>; <a s=174>SUBSET</a>];
+    <a s=43>MATCH_MP_TAC</a> <a s=175>RING_HOMOMORPHISM_COMPOSE</a> <a s=24>THEN</a>
+    <a s=45>EXISTS_TAC</a> <t>`a:R ring`</t> <a s=24>THEN</a> <a s=75>ASM_REWRITE_TAC</a>[];
+    <a s=45>EXISTS_TAC</a> <t>`m <m c=2>+</m> 1`</t> <a s=24>THEN</a>
+    <a s=33>FIRST_ASSUM</a>(<k>fun</k> th -&gt;
+      <a s=38>REWRITE_TAC</a>[<a s=135>GSYM</a>(<a s=36>MATCH_MP</a> <a s=140>RING_HOMOMORPHISM_RING_OF_NUM</a> <a href="#L279">th</a>)]) <a s=24>THEN</a>
+    <a s=33>FIRST_ASSUM</a>(<k>fun</k> th -&gt;
+      <a s=130>SIMP_TAC</a>[<a s=135>GSYM</a>(<a s=36>MATCH_MP</a> <a s=176>RING_HOMOMORPHISM_POW</a> <a href="#L281">th</a>); <a s=133>RING_OF_NUM</a>]) <a s=24>THEN</a>
+    <a s=40>ASM_SIMP_TAC</a>[<a s=163>QUOTIENT_RING_0</a>; <a s=161>RING_IDEAL_IDEAL_POW</a>; <a s=165>RING_COSET_EQ_IDEAL</a>;
+                 <a s=177>RING_POW</a>; <a s=133>RING_OF_NUM</a>] <a s=24>THEN</a>
+    <a s=43>MATCH_MP_TAC</a> <a s=178>RING_POW_IN_IDEAL_POW</a> <a s=24>THEN</a>
+    <a s=60>UNDISCH_TAC</a>
+     <t>`<a s=110>galois_rep_det_cyclotomic</a> (k:A ring,l:B ring) (h:A-&gt;B) a j
+        (r:(B-&gt;B)-&gt;R^N^N) p`</t> <a s=24>THEN</a>
+    <a s=40>ASM_SIMP_TAC</a>[<a s=127>galois_rep_det_cyclotomic</a>];
+    <a s=43>MATCH_MP_TAC</a> <a s=179>GROUP_HOMOMORPHISM_MATRIX_MAP_COMPOSE</a> <a s=24>THEN</a>
+    <a s=45>EXISTS_TAC</a> <t>`a:R ring`</t> <a s=24>THEN</a> <a s=75>ASM_REWRITE_TAC</a>[];
+    <a s=43>MATCH_MP_TAC</a> <a s=180>GALOIS_REP_DET_CYCLOTOMIC_BASE_CHANGE</a> <a s=24>THEN</a>
+    <a s=54>MAP_EVERY</a> <a s=45>EXISTS_TAC</a> [<t>`a:R ring`</t>; <t>`j:R-&gt;bool`</t>] <a s=24>THEN</a>
+    <a s=75>ASM_REWRITE_TAC</a>[<a s=181>SUBSET_REFL</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The l-adic cyclotomic character as delta. If g acts on the p^n-th roots   *)</c>
+<c>(* of unity as x |-&gt; x^b, the n-th component of chi_p(g) - b in Z_p =        *)</c>
+<c>(* adic_completion_ring integer_ring (p) is the coset of chi_{p^n}(g) - b,   *)</c>
+<c>(* which is 0 (CYCLOTOMIC_CHARACTER, RING_POW_EQ_GEN), so chi_p(g) - b lies  *)</c>
+<c>(* in (p)^n = (p^n), the kernel of the n-th projection                       *)</c>
+<c>(* (LADIC_CYCLOTOMIC_CHARACTER_CONGRUENCE; IDEAL_POW_ADIC_COMPLETION_RING,   *)</c>
+<c>(* INTEGER_ADIC_COMPLETION, INTEGER_RING_IDEAL_POW). With l0 = Z_p and a     *)</c>
+<c>(* Z_p-algebra structure hh on a, every finite-level reduction of an adic    *)</c>
+<c>(* representation with cyclotomic determinant has fixed determinant chi_p    *)</c>
+<c>(* (LADIC_CYCLOTOMIC_CHARACTER_FIXED_DETERMINANT_QUOTIENTS).                 *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=182>LADIC_CYCLOTOMIC_CHARACTER_CONGRUENCE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>h</v>:B-&gt;A) <v>k'</v> (<v>k</v>:A ring) <v>p</v> <v>n</v> <v>g</v> <v>b</v>.
+        <a s=100>integral_domain</a> <v>k</v> <a s=7>/\</a> <a s=101>prime</a> <v>p</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>n</v>. <a s=102>?</a><v>z</v>. <v>z</v> <a s=10>IN</a> <a s=59>ring_carrier</a> <v>k</v> <a s=7>/\</a> ring_order <v>k</v> <v>z</v> = <v>p</v> <a s=103>EXP</a> <v>n</v>) <a s=7>/\</a>
+        <v>g</v> <a s=10>IN</a> <a s=11>group_carrier</a>(<a s=107>galois_group</a>(<v>k'</v>,<v>k</v>) <v>h</v>) <a s=7>/\</a>
+        (<a s=3>!</a><v>x</v>. <v>x</v> <a s=10>IN</a> <a s=59>ring_carrier</a> <v>k</v> <a s=7>/\</a> <a s=105>ring_pow</a> <v>k</v> <v>x</v> (<v>p</v> <a s=103>EXP</a> <v>n</v>) = <a s=5>ring_1</a> <v>k</v>
+             <a s=12>==&gt;</a> <v>g</v> <v>x</v> = <a s=105>ring_pow</a> <v>k</v> <v>x</v> <v>b</v>)
+        <a s=12>==&gt;</a> <a s=108>ring_sub</a> (<a s=183>padic_integer_ring</a> <v>p</v>) (<a s=184>ladic_cyclotomic_character</a> <v>k</v> <v>p</v> <v>g</v>)
+              (<a s=106>ring_of_num</a> (<a s=183>padic_integer_ring</a> <v>p</v>) <v>b</v>) <a s=10>IN</a>
+            <a s=109>ideal_generated</a> (<a s=183>padic_integer_ring</a> <v>p</v>)
+              {<a s=106>ring_of_num</a> (<a s=183>padic_integer_ring</a> <v>p</v>) (<v>p</v> <a s=103>EXP</a> <v>n</v>)}`</t>,
+  <a s=22>REPEAT</a> <a s=111>GEN_TAC</a> <a s=24>THEN</a> <a s=23>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=34>MP_TAC</a>(<a s=98>SPEC</a> <t>`p:num`</t> <a s=185>INTEGER_ADIC_COMPLETION</a>) <a s=24>THEN</a> <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=23>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=106>ring_of_num</a> (<a s=183>padic_integer_ring</a> p) (p <a s=103>EXP</a> n) =
+    <a s=105>ring_pow</a> (<a s=183>padic_integer_ring</a> p) (<a s=186>padic_integer_map</a> p (<m c=5>&amp;</m>p)) n`</t>
+  <a s=79>SUBST1_TAC</a> <a s=28>THENL</a>
+   [<a s=38>REWRITE_TAC</a>[<a s=123>RING_OF_NUM_EXP</a>] <a s=24>THEN</a> <a s=86>AP_THM_TAC</a> <a s=24>THEN</a> <a s=87>AP_TERM_TAC</a> <a s=24>THEN</a>
+    <a s=33>FIRST_ASSUM</a>(<a s=34>MP_TAC</a> <a s=35>o</a> <a s=36>MATCH_MP</a> <a s=189>RING_MONOMORPHISM_IMP_HOMOMORPHISM</a>) <a s=24>THEN</a>
+    <a s=62>DISCH_THEN</a>(<a s=34>MP_TAC</a> <a s=35>o</a> <a s=98>SPEC</a> <t>`p:num`</t> <a s=35>o</a>
+      <a s=36>MATCH_MP</a> <a s=140>RING_HOMOMORPHISM_RING_OF_NUM</a>) <a s=24>THEN</a>
+    <a s=38>REWRITE_TAC</a>[<a s=190>INTEGER_RING_OF_NUM</a>] <a s=24>THEN</a> <a s=148>MESON_TAC</a>[];
+    <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=186>padic_integer_map</a> p (<m c=5>&amp;</m>p) <a s=10>IN</a> <a s=59>ring_carrier</a>(<a s=183>padic_integer_ring</a> p)`</t>
+  <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=43>MATCH_MP_TAC</a> <a s=134>RING_HOMOMORPHISM_IN_CARRIER</a> <a s=24>THEN</a>
+    <a s=45>EXISTS_TAC</a> <t>`<a s=191>integer_ring</a>`</t> <a s=24>THEN</a>
+    <a s=40>ASM_SIMP_TAC</a>[<a s=189>RING_MONOMORPHISM_IMP_HOMOMORPHISM</a>; <a s=192>INTEGER_RING</a>; <a s=193>IN_UNIV</a>];
+    <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=40>ASM_SIMP_TAC</a>[<a s=135>GSYM</a> <a s=194>IDEAL_POW_PRINCIPAL</a>] <a s=24>THEN</a>
+  <a s=97>FIRST_X_ASSUM</a>(<a s=79>SUBST1_TAC</a> <a s=35>o</a> <a s=84>SYM</a> <a s=35>o</a> <a s=112>check</a> (<k>fun</k> th -&gt;
+    <a s=115>can</a> (<a s=195>term_match</a> []
+          <t>`<a s=109>ideal_generated</a> r (<a s=162>IMAGE</a> (f:int-&gt;num-&gt;int-&gt;bool) s) = t`</t>)
+        (<a s=114>concl</a> <a href="#L340">th</a>))) <a s=24>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=196>padic_integer_ring</a>; <a s=197>padic_integer_map</a>] <a s=24>THEN</a>
+  <a s=130>SIMP_TAC</a>[<a s=198>IDEAL_POW_ADIC_COMPLETION_RING</a>; <a s=199>PID_IMP_NOETHERIAN_RING</a>;
+           <a s=200>PID_INTEGER_RING</a>; <a s=201>RING_IDEAL_IDEAL_GENERATED</a>] <a s=24>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=53>IN_ELIM_THM</a>; <a s=135>GSYM</a> <a s=196>padic_integer_ring</a>] <a s=24>THEN</a>
+  <a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`h:B-&gt;A`</t>; <t>`k':B ring`</t>; <t>`k:A ring`</t>; <t>`p:num`</t>]
+    <a s=202>LADIC_CYCLOTOMIC_CHARACTER</a>) <a s=24>THEN</a>
+  <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=62>DISCH_THEN</a>(<a s=34>MP_TAC</a> <a s=35>o</a> <a s=203>CONJUNCT1</a>) <a s=24>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=204>group_homomorphism</a>; <a s=174>SUBSET</a>; <a s=205>FORALL_IN_IMAGE</a>; <a s=206>UNIT_GROUP</a>;
+              <a s=53>IN_ELIM_THM</a>] <a s=24>THEN</a>
+  <a s=62>DISCH_THEN</a>(<a s=34>MP_TAC</a> <a s=35>o</a> <a s=98>SPEC</a> <t>`g:A-&gt;A`</t> <a s=35>o</a> <a s=203>CONJUNCT1</a>) <a s=24>THEN</a> <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=62>DISCH_THEN</a>(<a s=27>ASSUME_TAC</a> <a s=35>o</a> <a s=36>MATCH_MP</a> <a s=207>RING_UNIT_IN_CARRIER</a>) <a s=24>THEN</a>
+  <a s=40>ASM_SIMP_TAC</a>[<a s=208>RING_SUB</a>; <a s=133>RING_OF_NUM</a>] <a s=24>THEN</a>
+  <a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`<a s=191>integer_ring</a>`</t>; <t>`<a s=109>ideal_generated</a> <a s=191>integer_ring</a> {<m c=5>&amp;</m>p:int}`</t>;
+                 <t>`n:num`</t>] <a s=209>RING_HOMOMORPHISM_ADIC_COMPLETION_COMPONENT</a>) <a s=24>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=135>GSYM</a> <a s=196>padic_integer_ring</a>] <a s=24>THEN</a> <a s=96>DISCH_TAC</a> <a s=24>THEN</a>
+  <a s=33>FIRST_ASSUM</a>(<k>fun</k> th -&gt;
+    <a s=40>ASM_SIMP_TAC</a>[<a s=210>REWRITE_RULE</a>[] (<a s=36>MATCH_MP</a> <a s=141>RING_HOMOMORPHISM_SUB</a> <a href="#L359">th</a>);
+                 <a s=133>RING_OF_NUM</a>]) <a s=24>THEN</a>
+  <a s=33>FIRST_ASSUM</a>(<k>fun</k> th -&gt;
+    <a s=38>REWRITE_TAC</a>[<a s=210>REWRITE_RULE</a>[]
+      (<a s=36>MATCH_MP</a> <a s=140>RING_HOMOMORPHISM_RING_OF_NUM</a> <a href="#L362">th</a>)]) <a s=24>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=211>ladic_cyclotomic_character</a>] <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`<a s=104>ring_homomorphism</a>(<a s=191>integer_ring</a>,
+      <a s=151>quotient_ring</a> <a s=191>integer_ring</a>
+       (<a s=152>ideal_pow</a> <a s=191>integer_ring</a> (<a s=109>ideal_generated</a> <a s=191>integer_ring</a> {<m c=5>&amp;</m>p}) n))
+     (<a s=153>ring_coset</a> <a s=191>integer_ring</a>
+       (<a s=152>ideal_pow</a> <a s=191>integer_ring</a> (<a s=109>ideal_generated</a> <a s=191>integer_ring</a> {<m c=5>&amp;</m>p:int}) n))`</t>
+  <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=130>SIMP_TAC</a>[<a s=160>RING_HOMOMORPHISM_RING_COSET</a>; <a s=161>RING_IDEAL_IDEAL_POW</a>;
+             <a s=201>RING_IDEAL_IDEAL_GENERATED</a>];
+    <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=33>FIRST_ASSUM</a>(<k>fun</k> th -&gt;
+    <a s=38>REWRITE_TAC</a>[<a s=135>GSYM</a>(<a s=36>MATCH_MP</a> <a s=140>RING_HOMOMORPHISM_RING_OF_NUM</a> <a href="#L376">th</a>)]) <a s=24>THEN</a>
+  <a s=33>FIRST_ASSUM</a>(<k>fun</k> th -&gt;
+    <a s=130>SIMP_TAC</a>[<a s=135>GSYM</a>(<a s=36>MATCH_MP</a> <a s=141>RING_HOMOMORPHISM_SUB</a> <a href="#L378">th</a>); <a s=192>INTEGER_RING</a>;
+             <a s=193>IN_UNIV</a>]) <a s=24>THEN</a>
+  <a s=130>SIMP_TAC</a>[<a s=165>RING_COSET_EQ_IDEAL</a>; <a s=161>RING_IDEAL_IDEAL_POW</a>;
+           <a s=201>RING_IDEAL_IDEAL_GENERATED</a>; <a s=192>INTEGER_RING</a>; <a s=193>IN_UNIV</a>] <a s=24>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=212>INTEGER_RING_IDEAL_POW</a>; <a s=213>INTEGER_RING_IDEAL_GENERATED_SING</a>;
+              <a s=53>IN_ELIM_THM</a>; <a s=190>INTEGER_RING_OF_NUM</a>; <a s=192>INTEGER_RING</a>] <a s=24>THEN</a>
+  <a s=97>FIRST_X_ASSUM</a>(<a s=91>X_CHOOSE_THEN</a> <t>`z:A`</t> <a s=92>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=98>SPEC</a> <t>`n:num`</t> <a s=35>o</a>
+    <a s=112>check</a> (<k>fun</k> th -&gt; <a s=113>is_forall</a>(<a s=114>concl</a> <a href="#L386">th</a>) &amp;&amp;
+      <a s=115>can</a> (<a s=116>find_term</a> ((=) <t>`ring_order:A ring-&gt;A-&gt;num`</t>)) (<a s=114>concl</a> <a href="#L386">th</a>))) <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<a s=4>~</a>(p <a s=103>EXP</a> n = 0)`</t> <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=38>REWRITE_TAC</a>[<a s=117>EXP_EQ_0</a>] <a s=24>THEN</a> <a s=118>ASM_SMT_TAC</a>[<a s=119>PRIME_IMP_NZ</a>]; <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`k:A ring`</t>; <t>`p <a s=103>EXP</a> n`</t>; <t>`z:A`</t>; <t>`g:A-&gt;A`</t>]
+    <a s=120>CYCLOTOMIC_CHARACTER</a>) <a s=24>THEN</a>
+  <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=82>ANTS_TAC</a> <a s=28>THENL</a> [<a s=118>ASM_SMT_TAC</a>[<a s=121>GALOIS_GROUP_RING_AUTOMORPHISM</a>]; <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=23>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a> <t>`<m c=5>&amp;</m>0 <m c=4>&lt;=</m> <a s=126>cyclotomic_character</a> k (p <a s=103>EXP</a> n) (g:A-&gt;A)`</t>
+  <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+   [<a s=60>UNDISCH_TAC</a>
+     <t>`<a s=126>cyclotomic_character</a> k (p <a s=103>EXP</a> n) (g:A-&gt;A) <a s=10>IN</a>
+      <a s=11>group_carrier</a>(<a s=214>unit_group</a>(<a s=215>integer_mod_ring</a>(p <a s=103>EXP</a> n)))`</t> <a s=24>THEN</a>
+    <a s=38>REWRITE_TAC</a>[<a s=206>UNIT_GROUP</a>; <a s=53>IN_ELIM_THM</a>] <a s=24>THEN</a>
+    <a s=62>DISCH_THEN</a>(<a s=34>MP_TAC</a> <a s=35>o</a> <a s=36>MATCH_MP</a> <a s=207>RING_UNIT_IN_CARRIER</a>) <a s=24>THEN</a>
+    <a s=40>ASM_SIMP_TAC</a>[<a s=216>INTEGER_MOD_RING</a>; <a s=217>LE_1</a>; <a s=53>IN_ELIM_THM</a>];
+    <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=25>SUBGOAL_THEN</a>
+   <t>`(<a s=125>num_of_int</a>(<a s=126>cyclotomic_character</a> k (p <a s=103>EXP</a> n) (g:A-&gt;A)) <a s=218>==</a> b)
+    (<m c=6>mod</m> (p <a s=103>EXP</a> n))`</t>
+  <a s=34>MP_TAC</a> <a s=28>THENL</a>
+   [<a s=34>MP_TAC</a>(<a s=77>ISPECL</a> [<t>`k:A ring`</t>; <t>`z:A`</t>;
+                   <t>`<a s=125>num_of_int</a>(<a s=126>cyclotomic_character</a> k (p <a s=103>EXP</a> n) (g:A-&gt;A))`</t>;
+                   <t>`b:num`</t>] <a s=221>RING_POW_EQ_GEN</a>) <a s=24>THEN</a>
+    <a s=75>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=62>DISCH_THEN</a>(<a s=79>SUBST1_TAC</a> <a s=35>o</a> <a s=84>SYM</a>) <a s=24>THEN</a>
+    <a s=25>SUBGOAL_THEN</a> <t>`<a s=105>ring_pow</a> k (z:A) (p <a s=103>EXP</a> n) = <a s=5>ring_1</a> k`</t> <a s=27>ASSUME_TAC</a> <a s=28>THENL</a>
+     [<a s=118>ASM_SMT_TAC</a>[<a s=222>RING_POW_RING_ORDER</a>]; <a s=118>ASM_SMT_TAC</a>[]];
+    <a s=31>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=40>ASM_SIMP_TAC</a>[<a s=223>num_congruent</a>; <a s=224>INT_OF_NUM_OF_INT</a>; <a s=135>GSYM</a> <a s=225>INT_OF_NUM_POW</a>] <a s=24>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=226>int_congruent</a>; <a s=227>ring_sub</a>; <a s=192>INTEGER_RING</a>; <a s=228>int_divides</a>] <a s=24>THEN</a>
+  <a s=43>MATCH_MP_TAC</a> <a s=229>MONO_EXISTS</a> <a s=24>THEN</a> <m c=7>INT_ARITH_TAC</m>);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[809,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2768,"../Library/linear_algebra.ml.html"],[2772,"../Library/modules.ml.html"],[3045,"../../hol-light/int.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3017,"../../hol-light/arith.ml.html"],[3025,"../../hol-light/cart.ml.html"],[1046,"matrixdeformations.ml.html"],[3053,"../../hol-light/meson.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3069,"../../hol-light/simp.ml.html"],[2764,"../Library/group_cohomology.ml.html"],[684,"deformationdet.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[2970,"../../hol-light/Library/ring_det.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[807,"galrep.ml.html"],[3047,"../../hol-light/iterate.ml.html"],[3026,"../../hol-light/class.ml.html"],[3030,"../../hol-light/equal.ml.html"],[2955,"../../hol-light/Library/galois.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3070,"../../hol-light/smt.ml.html"],[2966,"../../hol-light/Library/prime.ml.html"],[2853,"../../hol-light/ANT/cyclotomic_character.ml.html"],[2891,"../../hol-light/ANT/ideal_arith.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[984,"localfield.ml.html"],[966,"ladicchar.ml.html"],[24,"../Algebra/completion.ml.html"],[2971,"../../hol-light/Library/ring_groups.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,47,0],[2,907,115],[3,244,70],[3,429,74],[4,53,2675],[4,49,2674],[3,98,68],[5,3341,1487],[6,349,366],[7,39,680],[5,30,1464],[3,159,69],[8,7694,197],[9,2492,606],[10,78,565],[11,1767,256],[12,278,274],[13,15,106],[14,168,35],[8,9088,201],[6,90,364],[2,183,16],[2,688,89],[2,134,8],[2,705,92],[6,76,361],[2,249,32],[2,134,9],[15,979,70],[14,171,12],[2,177,14],[9,1093,597],[2,273,38],[2,446,58],[16,28,7],[17,501,17],[14,180,13],[18,666,55],[19,166,0],[18,738,76],[20,68,0],[7,3596,481],[2,582,73],[21,33,4],[2,474,64],[22,45,303],[13,116,107],[10,105,570],[12,49,270],[23,2659,1253],[2,538,67],[22,174,17],[7,63,4],[2,192,19],[2,472,62],[24,2628,57],[9,2638,193],[7,2975,410],[4,45,2673],[2,458,60],[6,75,0],[2,639,79],[10,2192,494],[4,859,2685],[25,19,341],[4,1139,148],[25,47,7],[10,122,571],[11,1764,255],[12,842,281],[23,2662,1254],[26,405,56],[4,174,25],[4,315,47],[18,675,59],[4,1150,149],[3,294,36],[22,190,19],[2,404,53],[6,89,3],[22,2356,82],[2,762,100],[10,2190,493],[27,66,7],[27,371,42],[2,396,51],[2,392,50],[7,45,1],[7,225,39],[2,451,59],[2,642,80],[2,671,85],[1,112,1],[20,689,23],[20,688,17],[2,432,57],[2,698,91],[3,249,31],[1,147,2],[4,5361,2703],[10,2621,590],[3,326,71],[12,219,272],[4,6139,2705],[4,718,2684],[4,504,2682],[28,24,263],[4,69,2679],[4,4567,2702],[24,4145,105],[2,518,65],[16,95,20],[29,330,42],[30,492,52],[16,93,19],[29,259,27],[12,222,35],[31,1875,62],[32,737,134],[33,70,1],[28,98,8],[3,136,14],[4,787,117],[4,4734,542],[10,2078,584],[33,65,10],[24,4144,80],[3,263,32],[7,221,38],[18,732,73],[4,360,54],[6,115,8],[4,512,77],[4,6282,652],[27,373,43],[18,662,53],[27,139,22],[30,652,71],[27,24,1],[4,6367,664],[4,6317,658],[4,4770,547],[4,7940,825],[16,26,6],[17,447,15],[30,410,41],[4,4765,546],[15,981,71],[1,232,3],[4,14429,2730],[4,10583,2719],[34,912,119],[4,9950,2718],[35,19,17],[6,439,368],[4,3847,2698],[7,117,692],[4,14428,1186],[4,3865,434],[4,10591,994],[34,945,52],[7,145,698],[4,10785,1002],[4,10790,1003],[4,10009,951],[4,96,11],[34,993,58],[34,933,50],[10,2159,492],[10,75,564],[12,274,273],[36,44795,2797],[4,14627,1225],[7,116,15],[4,6622,694],[4,6325,659],[4,721,107],[34,976,56],[14,891,30],[24,4231,82],[7,402,64],[1,309,4],[37,1331,28],[38,156,7],[37,1389,24],[37,1335,29],[10,87,568],[11,397,242],[4,6551,678],[4,22097,1625],[4,21986,2752],[4,21988,1608],[7,178,30],[34,1048,62],[17,165,10],[37,1330,17],[37,1334,18],[39,6037,112],[4,14542,1212],[4,22084,1622],[4,4576,522],[38,161,5],[3,124,13],[5,3340,330],[7,253,45],[40,114,10],[4,2254,230],[4,109,14],[39,5223,99],[18,644,46],[38,155,4],[38,65,0],[4,22154,1631],[40,111,45],[4,22170,2753],[4,22179,1634],[12,464,79],[10,1165,578],[10,1201,581],[10,2124,586],[4,38837,2509],[4,38765,2499],[10,2126,487],[10,2084,480],[10,522,243],[10,1203,378],[4,68,7],[10,1183,375],[21,366,63],[10,701,332],[10,2327,496]];window.HOLDOC_SETS=[[15,16,17],[19,20],[48,49,50],[68,69,70,71],[170,171,172],[187,188],[219,220],[230,231]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/cbd_descent_invariant.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/cbd_descent_invariant.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/cbd_descent_invariant.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (22)</summary><ul class="outline"><li class="k-value"><a href="#L97" title="cbd_descent_invariant_saved_tie">cbd_descent_invariant_saved_tie</a></li>
+<li class="k-value"><a href="#L129" title="cbd_descent_invariant_saved_interface">cbd_descent_invariant_saved_interface</a></li>
+<li class="k-theorem"><a href="#L144" title="GALOIS_GROUP_PRIME_DEGREE_GENERATOR_NONTRIVIAL">GALOIS_GROUP_PRIME_DEGREE_GENERATOR_NONTRIVIAL</a></li>
+<li class="k-theorem"><a href="#L168" title="GALOIS_GROUP_QUADRATIC_OVER_SUBFIELD">GALOIS_GROUP_QUADRATIC_OVER_SUBFIELD</a></li>
+<li class="k-theorem"><a href="#L206" title="NUMBER_FIELD_GALOIS_IMAGE_NONZERO_PRIME">NUMBER_FIELD_GALOIS_IMAGE_NONZERO_PRIME</a></li>
+<li class="k-theorem"><a href="#L227" title="HECKE_CHARACTER_TRANSPORT_INVARIANT">HECKE_CHARACTER_TRANSPORT_INVARIANT</a></li>
+<li class="k-theorem"><a href="#L317" title="AGREES_AWAY_FROM_FINITE_TRANS">AGREES_AWAY_FROM_FINITE_TRANS</a></li>
+<li class="k-value"><a href="#L344" title="d4_fv">d4_fv</a></li>
+<li class="k-value"><a href="#L351" title="D4_CHOOSE">D4_CHOOSE</a></li>
+<li class="k-value"><a href="#L357" title="D4_ASSUME">D4_ASSUME</a></li>
+<li class="k-value"><a href="#L363" title="D4_STEP">D4_STEP</a></li>
+<li class="k-value"><a href="#L373" title="D4_LT">D4_LT</a></li>
+<li class="k-value"><a href="#L379" title="d4_is_app">d4_is_app</a></li>
+<li class="k-value"><a href="#L386" title="d4_f">d4_f</a></li>
+<li class="k-theorem"><a href="#L395" title="D4_ARCH_ALGEBRA_ZERO_OFF">D4_ARCH_ALGEBRA_ZERO_OFF</a></li>
+<li class="k-theorem"><a href="#L415" title="D4_KTYPES_NO_REAL">D4_KTYPES_NO_REAL</a></li>
+<li class="k-theorem"><a href="#L423" title="D4_WEIGHT_TYPE_NO_REAL">D4_WEIGHT_TYPE_NO_REAL</a></li>
+<li class="k-theorem"><a href="#L433" title="D4_CYCLIC_NOT_I">D4_CYCLIC_NOT_I</a></li>
+<li class="k-theorem"><a href="#L448" title="CBD_TABLE_INVARIANT_I">CBD_TABLE_INVARIANT_I</a></li>
+<li class="k-theorem"><a href="#L493" title="CBD_CUSPIDAL_XI_INVARIANT">CBD_CUSPIDAL_XI_INVARIANT</a></li>
+<li class="k-theorem"><a href="#L558" title="D4_B2_FINITE">D4_B2_FINITE</a></li>
+<li class="k-theorem"><a href="#L615" title="D12_B2">D12_B2</a></li></ul></details>
+<details open><summary>Loads (10)</summary><ul><li><a href="cbd_defs.ml.html">FLT/cbd_defs.ml</a></li><li><a href="heckecharartin.ml.html">FLT/heckecharartin.ml</a></li><li><a href="cbd_tower.ml.html">FLT/cbd_tower.ml</a></li><li><a href="cbd_tower_join.ml.html">FLT/cbd_tower_join.ml</a></li><li><a href="cbd_ann_selberg.ml.html">FLT/cbd_ann_selberg.ml</a></li><li><a href="cbd_fib_conjugate.ml.html">FLT/cbd_fib_conjugate.ml</a></li><li><a href="cbd_fib_table.ml.html">FLT/cbd_fib_table.ml</a></li><li><a href="cbd_twist.ml.html">FLT/cbd_twist.ml</a></li><li><a href="cbd_fib_fibre.ml.html">FLT/cbd_fib_fibre.ml</a></li><li><a href="../Library/galois_lemmas.ml.html">Library/galois_lemmas.ml</a></li></ul></details>
+<details><summary>Loaded by (1)</summary><ul><li><a href="cbd_descent_star.ml.html">FLT/cbd_descent_star.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="812"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Langlands-Tunnell at 3, the descent of tables: the invariant twist of the *)</c>
+<c>(* table over K.                                                             *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   D12_B2   In the tower Q0 &lt; K &lt; K6 &lt; L                                   *)</c>
+<c>(*            of FLT/ltgalois.ml: a cuspidal table over K (central           *)</c>
+<c>(*            character of modulus 1, positive at infinity) that is          *)</c>
+<c>(*            spherical, has Casimir eigenvalue 1/4 and whose formal base    *)</c>
+<c>(*            change to K6 agrees with the seed can be replaced by one with  *)</c>
+<c>(*            the same properties that is invariant under Gal(K/Q0), with    *)</c>
+<c>(*            a central character that is invariant under the transport by   *)</c>
+<c>(*            Gal(K/Q0).                                                     *)</c>
+<c>(*                                                                           *)</c>
+<c>(* General lemmas (first section; proved outright):                          *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   GALOIS_GROUP_PRIME_DEGREE_GENERATOR_NONTRIVIAL   a generator of the     *)</c>
+<c>(*            Galois group of a finite Galois extension of prime degree is   *)</c>
+<c>(*            not the identity.                                              *)</c>
+<c>(*   GALOIS_GROUP_QUADRATIC_OVER_SUBFIELD  for a quadratic                   *)</c>
+<c>(*            Galois extension m over h(k0) of number fields with Galois     *)</c>
+<c>(*            group generated by sg and a field k on the type of m that      *)</c>
+<c>(*            contains h(k0): an element of Gal(m/k) is I or sg, and sg is   *)</c>
+<c>(*            an involution.                                                 *)</c>
+<c>(*   NUMBER_FIELD_GALOIS_IMAGE_NONZERO_PRIME   the image of a nonzero prime  *)</c>
+<c>(*            ideal of the ring of integers under an element of a Galois     *)</c>
+<c>(*            group is a nonzero prime ideal.                                *)</c>
+<c>(*   HECKE_CHARACTER_TRANSPORT_INVARIANT   a Hecke character whose values at *)</c>
+<c>(*            the uniformizer ideles of P and of f(P) agree outside a finite *)</c>
+<c>(*            set of primes, f in a Galois group, is invariant under the     *)</c>
+<c>(*            transport of the ideles by f.                                  *)</c>
+<c>(*   AGREES_AWAY_FROM_FINITE_TRANS   agreement away from a finite set is     *)</c>
+<c>(*            transitive.                                                    *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The other statements of the interface:                                    *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   CBD_TABLE_INVARIANT_I   every table is invariant under the identity,    *)</c>
+<c>(*            and the transport of the ideles by the identity is the         *)</c>
+<c>(*            identity (proved outright).                                    *)</c>
+<c>(*   CBD_CUSPIDAL_XI_INVARIANT   the central character of a cuspidal table   *)</c>
+<c>(*            whose second eigenvalue b is invariant under s outside a       *)</c>
+<c>(*            finite set, s in a Galois group, is invariant under the        *)</c>
+<c>(*            transport by s (from CBD_CUSPIDAL_SCALAR_LAW).                 *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Method. GALOIS_GROUP_QUADRATIC_OVER_SUBFIELD: Gal(m/k) lies in Gal(m/k0)  *)</c>
+<c>(* (GALOIS_GROUP_ANTIMONO), which is {I,sg} with sg o sg = I                 *)</c>
+<c>(* (GALOIS_GROUP_QUADRATIC of Library/galois.ml; the extension is finite by  *)</c>
+<c>(* NUMBER_FIELD_TOWER_LAW). HECKE_CHARACTER_TRANSPORT_INVARIANT: the         *)</c>
+<c>(* conjugate chi o transport is a Hecke character                            *)</c>
+<c>(* (HECKE_CHARACTER_ADELE_TRANSPORT), unramified at P where chi is           *)</c>
+<c>(* unramified at f(P) (HECKE_UNRAMIFIED_AT_ADELE_TRANSPORT), with the value  *)</c>
+<c>(* of chi at the uniformizer idele of f(P) at the uniformizer idele of P     *)</c>
+<c>(* (HECKE_CHARACTER_TRANSPORT_UNIFORMIZER_IDELE); chi is unramified outside  *)</c>
+<c>(* a finite set r (HECKE_CHARACTER_FINITELY_RAMIFIED), and so is the         *)</c>
+<c>(* conjugate outside the preimage of r under P |-&gt; f(P), which is finite     *)</c>
+<c>(* because f is injective; two Hecke characters that are unramified and      *)</c>
+<c>(* equal at the uniformizer ideles outside a finite set are equal            *)</c>
+<c>(* (HECKE_CHARACTER_EQ_UNIFORMIZER_IDELES; the four theorems are in          *)</c>
+<c>(* FLT/heckecharartin.ml). CBD_CUSPIDAL_XI_INVARIANT: outside a finite set   *)</c>
+<c>(* b P = N(P) xi(uniformizer idele of P) (CBD_CUSPIDAL_SCALAR_LAW), the norm *)</c>
+<c>(* of s(P) is the norm of P (NUMBER_FIELD_IDEAL_NORM_CONJUGATE) and is not   *)</c>
+<c>(* 0, so the values of xi at the uniformizer ideles of P and s(P) agree.     *)</c>
+<c>(* CBD_TABLE_INVARIANT_I: the transport of the infinite and of the finite    *)</c>
+<c>(* adeles by the identity is the identity on the carriers                    *)</c>
+<c>(* (INFINITE_ADELE_TRANSPORT_I, FINITE_ADELE_TRANSPORT_I of                  *)</c>
+<c>(* FLT/adele_galois.ml) and an element of the archimedean algebra vanishes   *)</c>
+<c>(* off GL2 of the infinite adeles. D12_B2, from the three statements above:  *)</c>
+<c>(* G1_TOWER gives the generator sgq of                                       *)</c>
+<c>(* Gal(K/Q) of order 2, which lies in Gal(K/Q0), so that an element of       *)</c>
+<c>(* Gal(K/Q0) is I or sgq; FIB_FIBRE and G1_OMEGA give a character om of      *)</c>
+<c>(* finite order, trivial on the norms from K6, such that the eigenvalues     *)</c>
+<c>(* om^2 a, om^4 b are invariant under sgq outside a finite set               *)</c>
+<c>(* (D4_B2_FINITE); D12_TWIST with n = 2 gives the twisted table (central     *)</c>
+<c>(* character xi om^4), D12_TWIST_BC its base change, D12_TWIST_XI_POSITIVE   *)</c>
+<c>(* the positivity; the invariance under sgq of the central character is      *)</c>
+<c>(* CBD_CUSPIDAL_XI_INVARIANT, that of the character of the algebra is        *)</c>
+<c>(* FIB_CONJUGATE_TABLE (the conjugate table is cuspidal for the conjugate    *)</c>
+<c>(* central character, spherical, with the same Casimir eigenvalue) with      *)</c>
+<c>(* ANN_SPHERICAL (over a field without real places two spherical cuspidal    *)</c>
+<c>(* tables with the same Casimir eigenvalue whose central characters agree on *)</c>
+<c>(* the ideles with trivial finite component                                  *)</c>
+<c>(* have the same character of the archimedean algebra).                      *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Loading. FLT/heckecharartin.ml and FLT/cbd_tower.ml are loaded with the   *)</c>
+<c>(* constant eta of the Fourier library hidden (files under them use eta as a *)</c>
+<c>(* variable). The loads run with type_invention_error off and the text of    *)</c>
+<c>(* this file with it on; the numeral priorities are pinned after the loads   *)</c>
+<c>(* and the interface is restored at the end.                                 *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The file uses G1_OMEGA (FLT/cbd_tower.ml); G1_TOWER                       *)</c>
+<c>(* (FLT/cbd_tower_join.ml); ANN_SPHERICAL (FLT/cbd_ann_selberg.ml);          *)</c>
+<c>(* FIB_FIBRE (FLT/cbd_fib_fibre.ml); FIB_CONJUGATE_CHARACTER                 *)</c>
+<c>(* (FLT/cbd_fib_conjugate.ml); FIB_CONJUGATE_TABLE (FLT/cbd_fib_table.ml);   *)</c>
+<c>(* D12_TWIST, D12_TWIST_BC, D12_TWIST_XI_POSITIVE, CBD_CUSPIDAL_SCALAR_LAW   *)</c>
+<c>(* (FLT/cbd_twist.ml).                                                       *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=0>cbd_descent_invariant_saved_tie</d> = !<a s=1>type_invention_error</a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cbd_defs.ml.html"><g>"FLT/cbd_defs.ml"</g></a>;;
+<c>(* Hecke characters and the Artin map, and the tower with G1_OMEGA, with     *)</c>
+<c>(* eta hidden.                                                               *)</c>
+<a s=3>hide_constant</a> <g>"eta"</g>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="heckecharartin.ml.html"><g>"FLT/heckecharartin.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cbd_tower.ml.html"><g>"FLT/cbd_tower.ml"</g></a>;;
+<a s=4>unhide_constant</a> <g>"eta"</g>;;
+<c>(* The tower K6 / K / Q in the vocabulary of FLT/cbd_defs.ml: G1_TOWER. *)</c>
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cbd_tower_join.ml.html"><g>"FLT/cbd_tower_join.ml"</g></a>;;
+<c>(* ANN_SPHERICAL.                                                            *)</c>
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cbd_ann_selberg.ml.html"><g>"FLT/cbd_ann_selberg.ml"</g></a>;;
+<c>(* FIB_CONJUGATE_CHARACTER.                                                  *)</c>
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cbd_fib_conjugate.ml.html"><g>"FLT/cbd_fib_conjugate.ml"</g></a>;;
+<c>(* FIB_CONJUGATE_TABLE.                                                      *)</c>
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cbd_fib_table.ml.html"><g>"FLT/cbd_fib_table.ml"</g></a>;;
+<c>(* D12_TWIST, D12_TWIST_BC, D12_TWIST_XI_POSITIVE, CBD_CUSPIDAL_SCALAR_LAW.  *)</c>
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cbd_twist.ml.html"><g>"FLT/cbd_twist.ml"</g></a>;;
+<c>(* FIB_FIBRE (fibb).                                                         *)</c>
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cbd_fib_fibre.ml.html"><g>"FLT/cbd_fib_fibre.ml"</g></a>;;
+<a s=2>needs</a> <a href="../Library/galois_lemmas.ml.html"><g>"Library/galois_lemmas.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>true</k>;;
+
+<k>let</k> <d s=5>cbd_descent_invariant_saved_interface</d> = !<a s=6>the_interface</a>;;
+<a s=7>prioritize_int</a>();;
+<a s=8>prioritize_complex</a>();;
+<a s=9>prioritize_num</a>();;
+<a s=10>prioritize_real</a>();;
+
+<c>(* ========================================================================= *)</c>
+<c>(* General lemmas.                                                           *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A generator of the Galois group of a finite Galois extension of prime     *)</c>
+<c>(* degree is not the identity.                                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=11>GALOIS_GROUP_PRIME_DEGREE_GENERATOR_NONTRIVIAL</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(<v>h</v>:A-&gt;B) <v>k</v> <v>l</v> <v>sg</v>.
+        <a s=14>galois_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=15>/\</a> <a s=16>finite_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=15>/\</a>
+        <a s=17>prime</a>(<a s=18>extension_degree</a> (<v>k</v>,<v>l</v>) <v>h</v>) <a s=15>/\</a>
+        <a s=19>subgroup_generated</a> (<a s=20>galois_group</a> (<v>k</v>,<v>l</v>) <v>h</v>) {<v>sg</v>} = <a s=20>galois_group</a> (<v>k</v>,<v>l</v>) <v>h</v>
+        <a s=21>==&gt;</a> <a s=22>~</a>(<v>sg</v> = <a s=23>I</a>)`</t>,
+  <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a> <a s=28>DISCH_THEN</a> <a s=29>SUBST_ALL_TAC</a> <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>;
+                 <t>`<a s=18>extension_degree</a> (k:A ring,l:B ring) h`</t>]
+    <a s=32>GALOIS_GROUP_PRIME_DEGREE_NONTRIVIAL</a>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`<a s=20>galois_group</a> (k:A ring,l:B ring) h`</t>; <t>`{<a s=23>I</a>:B-&gt;B}`</t>]
+    <a s=34>TRIVIAL_GROUP_SUBGROUP_GENERATED_TRIVIAL</a>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=35>CONJUNCT1</a>(<a s=36>CONJUNCT2</a> <a s=37>GALOIS_GROUP</a>); <a s=38>SUBSET_REFL</a>;
+                  <a s=39>trivial_group</a>] <a s=26>THEN</a>
+  <a s=28>DISCH_THEN</a> <a s=40>SUBST1_TAC</a> <a s=26>THEN</a> <a s=41>REWRITE_TAC</a>[<a s=42>IN_SING</a>] <a s=26>THEN</a> <a s=43>MESON_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A quadratic Galois extension m of (the image of) k0, number fields, with  *)</c>
+<c>(* Galois group generated by sg, and a field k on the type of m that         *)</c>
+<c>(* contains the image of k0: an element of Gal(m/k) is the identity or sg,   *)</c>
+<c>(* and sg is an involution.                                                  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=44>GALOIS_GROUP_QUADRATIC_OVER_SUBFIELD</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(<v>k0</v>:C ring) (<v>k</v>:B ring) (<v>m</v>:B ring) (<v>h</v>:C-&gt;B) <v>sg</v> <v>s</v>.
+     <a s=45>number_field</a> <v>k0</v> <a s=15>/\</a> <a s=45>number_field</a> <v>m</v> <a s=15>/\</a> <a s=46>ring_homomorphism</a> (<v>k0</v>,<v>m</v>) <v>h</v> <a s=15>/\</a>
+     <a s=14>galois_extension</a> (<v>k0</v>,<v>m</v>) <v>h</v> <a s=15>/\</a> <a s=18>extension_degree</a> (<v>k0</v>,<v>m</v>) <v>h</v> = 2 <a s=15>/\</a>
+     <v>sg</v> <a s=47>IN</a> <a s=48>group_carrier</a>(<a s=20>galois_group</a> (<v>k0</v>,<v>m</v>) <v>h</v>) <a s=15>/\</a>
+     <a s=19>subgroup_generated</a> (<a s=20>galois_group</a> (<v>k0</v>,<v>m</v>) <v>h</v>) {<v>sg</v>} = <a s=20>galois_group</a> (<v>k0</v>,<v>m</v>) <v>h</v> <a s=15>/\</a>
+     (<a s=13>!</a><v>x</v>. <v>x</v> <a s=47>IN</a> <a s=49>ring_carrier</a> <v>k0</v> <a s=21>==&gt;</a> <v>h</v> <v>x</v> <a s=47>IN</a> <a s=49>ring_carrier</a> <v>k</v>) <a s=15>/\</a>
+     <v>s</v> <a s=47>IN</a> <a s=48>group_carrier</a>(<a s=20>galois_group</a> (<v>k</v>,<v>m</v>) <a s=23>I</a>)
+     <a s=21>==&gt;</a> (<v>s</v> = <a s=23>I</a> <a s=50>\/</a> <v>s</v> = <v>sg</v>) <a s=15>/\</a> (<a s=13>!</a><v>x</v>. <v>sg</v>(<v>sg</v> <v>x</v>) = <v>x</v>)`</t>,
+  <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=51>SUBGOAL_THEN</a> <t>`<a s=16>finite_extension</a> (k0:C ring,m:B ring) h`</t> <a s=52>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`k0:C ring`</t>; <t>`m:B ring`</t>; <t>`h:C-&gt;B`</t>]
+      <a s=54>NUMBER_FIELD_TOWER_LAW</a>) <a s=26>THEN</a>
+    <a s=55>ASM_SIMP_TAC</a>[<a s=56>NUMBER_FIELD_IMP_FIELD</a>];
+    <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`h:C-&gt;B`</t>; <t>`k0:C ring`</t>; <t>`m:B ring`</t>; <t>`sg:B-&gt;B`</t>]
+    <a s=11>GALOIS_GROUP_PRIME_DEGREE_GENERATOR_NONTRIVIAL</a>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=58>PRIME_2</a>] <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`h:C-&gt;B`</t>; <t>`k0:C ring`</t>; <t>`m:B ring`</t>; <t>`sg:B-&gt;B`</t>]
+    <a s=60>GALOIS_GROUP_QUADRATIC</a>) <a s=26>THEN</a>
+  <a s=55>ASM_SIMP_TAC</a>[<a s=61>GALOIS_IMP_SEPARABLE_EXTENSION</a>] <a s=26>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=62>CONJUNCTS_THEN2</a> <a s=52>ASSUME_TAC</a>
+    (<a s=52>ASSUME_TAC</a> <a s=63>o</a> <a s=64>REWRITE_RULE</a>[<a s=65>FUN_EQ_THM</a>; <a s=66>o_THM</a>; <a s=67>I_THM</a>])) <a s=26>THEN</a>
+  <a s=68>CONJ_TAC</a> <a s=53>THENL</a> [<a s=57>ALL_TAC</a>; <a s=69>FIRST_ASSUM</a> <a s=70>ACCEPT_TAC</a>] <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`h:C-&gt;B`</t>; <t>`<a s=23>I</a>:B-&gt;B`</t>; <t>`k0:C ring`</t>; <t>`k:B ring`</t>; <t>`m:B ring`</t>]
+    <a s=71>GALOIS_GROUP_ANTIMONO</a>) <a s=26>THEN</a>
+  <a s=72>ANTS_TAC</a> <a s=53>THENL</a>
+   [<a s=33>ASM_REWRITE_TAC</a>[<a s=73>IMAGE_I</a>; <a s=74>SUBSET</a>; <a s=75>FORALL_IN_IMAGE</a>]; <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=74>SUBSET</a>] <a s=26>THEN</a> <a s=28>DISCH_THEN</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=76>SPEC</a> <t>`s:B-&gt;B`</t>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=77>IN_INSERT</a>; <a s=78>NOT_IN_EMPTY</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The image of a nonzero prime ideal of the ring of integers under an       *)</c>
+<c>(* element of a Galois group is a nonzero prime ideal. (The tree proves it   *)</c>
+<c>(* in place where it is needed, as in NUMBER_FIELD_GALOIS_IMAGE_PRIME_ABOVE  *)</c>
+<c>(* of FLT/heckecharartin.ml.)                                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=79>NUMBER_FIELD_GALOIS_IMAGE_NONZERO_PRIME</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(<v>k</v>:A ring) (<v>m</v>:B ring) (<v>h</v>:A-&gt;B) (<v>f</v>:B-&gt;B) <v>P</v>.
+        <v>f</v> <a s=47>IN</a> <a s=48>group_carrier</a>(<a s=20>galois_group</a>(<v>k</v>,<v>m</v>) <v>h</v>) <a s=15>/\</a>
+        <a s=80>prime_ideal</a> (<a s=81>ring_of_integers</a> <v>m</v>) <v>P</v> <a s=15>/\</a> <a s=22>~</a>(<v>P</v> = {<a s=82>ring_0</a> <v>m</v>})
+        <a s=21>==&gt;</a> <a s=80>prime_ideal</a> (<a s=81>ring_of_integers</a> <v>m</v>) (<a s=83>IMAGE</a> <v>f</v> <v>P</v>) <a s=15>/\</a>
+            <a s=22>~</a>(<a s=83>IMAGE</a> <v>f</v> <v>P</v> = {<a s=82>ring_0</a> <v>m</v>})`</t>,
+  <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`<a s=81>ring_of_integers</a> m:B ring`</t>; <t>`<a s=81>ring_of_integers</a> m:B ring`</t>;
+                 <t>`f:B-&gt;B`</t>] <a s=84>RING_ISOMORPHISM_NONZERO_PRIME_IDEALS</a>) <a s=26>THEN</a>
+  <a s=72>ANTS_TAC</a> <a s=53>THENL</a>
+   [<a s=85>ASM_MESON_TAC</a>[<a s=86>ring_automorphism</a>;
+                  <a s=87>GALOIS_GROUP_RING_OF_INTEGERS_RING_AUTOMORPHISM</a>];
+    <a s=28>DISCH_THEN</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=76>SPEC</a> <t>`P:B-&gt;bool`</t> <a s=63>o</a> <a s=35>CONJUNCT1</a>)] <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=88>RING_OF_INTEGERS</a>] <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A Hecke character whose values at the uniformizer ideles of P and of the  *)</c>
+<c>(* conjugate prime f(P) agree for all primes P outside a finite set, f in a  *)</c>
+<c>(* Galois group, is invariant under the transport of the ideles by f.        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=89>HECKE_CHARACTER_TRANSPORT_INVARIANT</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(k:A ring) (m:B ring) (h:A-&gt;B) (f:B-&gt;B)
+    (chi:((B-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)#
+         ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)-&gt;<a s=90>complex</a>) t.
+        <a s=45>number_field</a> m <a s=15>/\</a> f <a s=47>IN</a> <a s=48>group_carrier</a>(<a s=20>galois_group</a>(k,m) h) <a s=15>/\</a>
+        <a s=91>hecke_character</a> m chi <a s=15>/\</a> <a s=92>FINITE</a> t <a s=15>/\</a>
+        (<a s=13>!</a><v>P</v>. <a s=80>prime_ideal</a> (<a s=81>ring_of_integers</a> m) <v>P</v> <a s=15>/\</a> <a s=22>~</a>(<v>P</v> = {<a s=82>ring_0</a> m}) <a s=15>/\</a>
+             <a s=22>~</a>(<v>P</v> <a s=47>IN</a> t)
+             <a s=21>==&gt;</a> chi(<a s=93>uniformizer_idele</a> m (<a s=83>IMAGE</a> f <v>P</v>)) =
+                 chi(<a s=93>uniformizer_idele</a> m <v>P</v>))
+        <a s=21>==&gt;</a> <a s=13>!</a><v>z</v>. <a s=94>ring_unit</a> (<a s=95>adele_ring</a> m) <v>z</v>
+                <a s=21>==&gt;</a> chi(<a s=96>adele_transport</a> (m,m) f <v>z</v>) = chi <v>z</v>`</t>,
+  <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=62>CONJUNCTS_THEN2</a> <a s=52>ASSUME_TAC</a> (<a s=62>CONJUNCTS_THEN2</a> <a s=52>ASSUME_TAC</a>
+   (<a s=62>CONJUNCTS_THEN2</a> <a s=52>ASSUME_TAC</a> (<a s=62>CONJUNCTS_THEN2</a> <a s=52>ASSUME_TAC</a>
+     (<a s=97>LABEL_TAC</a> <g>"inv"</g>))))) <a s=26>THEN</a>
+  <a s=69>FIRST_ASSUM</a>(<a s=98>STRIP_ASSUME_TAC</a> <a s=63>o</a> <a s=99>GEN_REWRITE_RULE</a> <a s=100>I</a> [<a s=101>hecke_character</a>]) <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a>
+   [<t>`m:B ring`</t>;
+    <t>`chi:((B-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)#
+         ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)-&gt;<a s=90>complex</a>`</t>]
+   <a s=102>HECKE_CHARACTER_FINITELY_RAMIFIED</a>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+  <a s=103>ABBREV_TAC</a>
+   <t>`r = {P | <a s=80>prime_ideal</a> (<a s=81>ring_of_integers</a> (m:B ring)) P <a s=15>/\</a>
+             <a s=22>~</a>(P = {<a s=82>ring_0</a> m}) <a s=15>/\</a>
+             <a s=22>~</a><a s=104>hecke_unramified_at</a> m
+               (chi:((B-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)#
+                    ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)
+                    -&gt;<a s=90>complex</a>) P}`</t> <a s=26>THEN</a>
+  <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+  <a s=51>SUBGOAL_THEN</a> <t>`<a s=13>!</a><v>x</v> <v>y</v>. (f:B-&gt;B) <v>x</v> = f <v>y</v> <a s=21>==&gt;</a> <v>x</v> = <v>y</v>`</t> <a s=52>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`h:A-&gt;B`</t>; <t>`f:B-&gt;B`</t>; <t>`k:A ring`</t>; <t>`m:B ring`</t>]
+      <a s=105>GALOIS_GROUP_PERMUTES</a>) <a s=26>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=106>MATCH_MP</a> <a s=107>PERMUTES_INJECTIVE</a>) <a s=26>THEN</a> <a s=43>MESON_TAC</a>[];
+    <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`<a s=83>IMAGE</a> (f:B-&gt;B)`</t>; <t>`r:(B-&gt;bool)-&gt;bool`</t>] <a s=108>FINITE_IMAGE_INJ</a>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=109>INJECTIVE_IMAGE</a>] <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a>
+   [<t>`m:B ring`</t>;
+    <t>`(chi:((B-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)#
+          ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)-&gt;<a s=90>complex</a>) <a s=110>o</a>
+     <a s=96>adele_transport</a> (m:B ring,m) (f:B-&gt;B)`</t>;
+    <t>`chi:((B-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)#
+         ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)-&gt;<a s=90>complex</a>`</t>;
+    <t>`(t:(B-&gt;bool)-&gt;bool) <a s=111>UNION</a> r <a s=111>UNION</a> {x | <a s=83>IMAGE</a> (f:B-&gt;B) x <a s=47>IN</a> r}`</t>]
+   <a s=112>HECKE_CHARACTER_EQ_UNIFORMIZER_IDELES</a>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=113>FINITE_UNION</a>; <a s=114>UNIT_GROUP</a>; <a s=115>IN_ELIM_THM</a>; <a s=66>o_THM</a>] <a s=26>THEN</a>
+  <a s=72>ANTS_TAC</a> <a s=53>THENL</a> [<a s=57>ALL_TAC</a>; <a s=28>DISCH_THEN</a> <a s=70>ACCEPT_TAC</a>] <a s=26>THEN</a>
+  <a s=68>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=116>MATCH_MP_TAC</a> <a s=117>HECKE_CHARACTER_ADELE_TRANSPORT</a> <a s=26>THEN</a>
+    <a s=118>MAP_EVERY</a> <a s=119>EXISTS_TAC</a> [<t>`k:A ring`</t>; <t>`h:A-&gt;B`</t>] <a s=26>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[];
+    <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+  <a s=120>X_GEN_TAC</a> <t>`P:B-&gt;bool`</t> <a s=26>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=121>IN_UNION</a>; <a s=122>DE_MORGAN_THM</a>; <a s=115>IN_ELIM_THM</a>] <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=51>SUBGOAL_THEN</a>
+   <t>`<a s=80>prime_ideal</a> (<a s=81>ring_of_integers</a> m) (<a s=83>IMAGE</a> (f:B-&gt;B) P) <a s=15>/\</a>
+    <a s=22>~</a>(<a s=83>IMAGE</a> f P = {<a s=82>ring_0</a> (m:B ring)})`</t>
+  <a s=98>STRIP_ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=116>MATCH_MP_TAC</a> <a s=79>NUMBER_FIELD_GALOIS_IMAGE_NONZERO_PRIME</a> <a s=26>THEN</a>
+    <a s=118>MAP_EVERY</a> <a s=119>EXISTS_TAC</a> [<t>`k:A ring`</t>; <t>`h:A-&gt;B`</t>] <a s=26>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[];
+    <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+  <a s=51>SUBGOAL_THEN</a>
+   <t>`<a s=104>hecke_unramified_at</a> (m:B ring) chi (P:B-&gt;bool) <a s=15>/\</a>
+    <a s=104>hecke_unramified_at</a> m chi (<a s=83>IMAGE</a> (f:B-&gt;B) P)`</t>
+  <a s=98>STRIP_ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=118>MAP_EVERY</a> <a s=123>UNDISCH_TAC</a>
+     [<t>`<a s=22>~</a>((P:B-&gt;bool) <a s=47>IN</a> r)`</t>; <t>`<a s=22>~</a>(<a s=83>IMAGE</a> (f:B-&gt;B) P <a s=47>IN</a> r)`</t>] <a s=26>THEN</a>
+    <a s=124>EXPAND_TAC</a> <g>"r"</g> <a s=26>THEN</a> <a s=41>REWRITE_TAC</a>[<a s=115>IN_ELIM_THM</a>] <a s=26>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=125>SIMP_TAC</a>[];
+    <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=68>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=116>MATCH_MP_TAC</a> <a s=126>HECKE_UNRAMIFIED_AT_ADELE_TRANSPORT</a> <a s=26>THEN</a>
+    <a s=118>MAP_EVERY</a> <a s=119>EXISTS_TAC</a> [<t>`k:A ring`</t>; <t>`h:A-&gt;B`</t>] <a s=26>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[];
+    <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+  <a s=116>MATCH_MP_TAC</a> <a s=127>EQ_TRANS</a> <a s=26>THEN</a>
+  <a s=119>EXISTS_TAC</a>
+   <t>`(chi:((B-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)#
+         ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)-&gt;<a s=90>complex</a>)
+    (<a s=93>uniformizer_idele</a> (m:B ring) (<a s=83>IMAGE</a> (f:B-&gt;B) P))`</t> <a s=26>THEN</a>
+  <a s=68>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=116>MATCH_MP_TAC</a> <a s=128>HECKE_CHARACTER_TRANSPORT_UNIFORMIZER_IDELE</a> <a s=26>THEN</a>
+    <a s=118>MAP_EVERY</a> <a s=119>EXISTS_TAC</a> [<t>`k:A ring`</t>; <t>`h:A-&gt;B`</t>] <a s=26>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[];
+    <a s=129>REMOVE_THEN</a> <g>"inv"</g> <a s=116>MATCH_MP_TAC</a> <a s=26>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Agreement of eigensystems away from a finite set of primes is transitive. *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=130>AGREES_AWAY_FROM_FINITE_TRANS</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(k:A ring) (x:(A-&gt;bool)#((A-&gt;bool)-&gt;R)#((A-&gt;bool)-&gt;R)) y z.
+     <a s=131>agrees_away_from_finite</a> k x y <a s=15>/\</a> <a s=131>agrees_away_from_finite</a> k y z
+     <a s=21>==&gt;</a> <a s=131>agrees_away_from_finite</a> k x z`</t>,
+  <a s=41>REWRITE_TAC</a>[<a s=132>FORALL_PAIR_THM</a>; <a s=133>agrees_away_from_finite</a>] <a s=26>THEN</a>
+  <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=62>CONJUNCTS_THEN2</a>
+    (<a s=134>X_CHOOSE_THEN</a> <t>`s1:(A-&gt;bool)-&gt;bool`</t> <a s=98>STRIP_ASSUME_TAC</a>)
+    (<a s=134>X_CHOOSE_THEN</a> <t>`s2:(A-&gt;bool)-&gt;bool`</t> <a s=98>STRIP_ASSUME_TAC</a>)) <a s=26>THEN</a>
+  <a s=119>EXISTS_TAC</a> <t>`(s1:(A-&gt;bool)-&gt;bool) <a s=111>UNION</a> s2`</t> <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=113>FINITE_UNION</a>; <a s=121>IN_UNION</a>; <a s=122>DE_MORGAN_THM</a>] <a s=26>THEN</a>
+  <a s=120>X_GEN_TAC</a> <t>`P:A-&gt;bool`</t> <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=24>REPEAT</a>(<a s=135>FIRST_X_ASSUM</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=76>SPEC</a> <t>`P:A-&gt;bool`</t>)) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+  <a s=24>REPEAT</a>(<a s=28>DISCH_THEN</a>(<a s=62>CONJUNCTS_THEN2</a> <a s=40>SUBST1_TAC</a> <a s=40>SUBST1_TAC</a>)) <a s=26>THEN</a>
+  <a s=41>REWRITE_TAC</a>[]);;
+
+<c>(* ========================================================================= *)</c>
+<c>(* The statements.                                                           *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Tools.                                                                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The free variable of the goal with a given name.                          *)</c>
+
+<k>let</k> <d s=136>d4_fv</d> ((asl,w):goal) (name:string) =
+  <k>try</k> <a s=137>find</a> (<k>fun</k> v -&gt; fst(<a s=138>dest_var</a> <a href="#L345">v</a>) = <a href="#L344">name</a>)
+           (<a s=139>freesl</a> (<a href="#L344">w</a> :: <a s=140>map</a> (<a s=141>concl</a> <a s=63>o</a> snd) <a href="#L344">asl</a>))
+  <k>with</k> Failure _ -&gt; failwith (<g>"d4_fv: no free variable "</g>^<a href="#L344">name</a>);;
+
+<c>(* Strip existential quantifiers, with the given names.                      *)</c>
+
+<k>let</k> <k>rec</k> <d s=142>D4_CHOOSE</d> (names:string list) (ttac:thm_tactic) (th:thm) : tactic =
+  <k>match</k> <a href="#L351">names</a> <k>with</k>
+    [] -&gt; <a href="#L351">ttac</a> <a href="#L351">th</a>
+  | n::rest -&gt; <k>let</k> v = fst(<a s=143>dest_exists</a>(<a s=141>concl</a> <a href="#L351">th</a>)) <k>in</k>
+               <a s=134>X_CHOOSE_THEN</a> (<a s=144>mk_var</a>(<a href="#L354">n</a>,<a s=145>type_of</a> <a href="#L354">v</a>)) (<a s=142>D4_CHOOSE</a> <a href="#L354">rest</a> <a href="#L351">ttac</a>) <a href="#L351">th</a>;;
+
+<k>let</k> <d s=146>D4_ASSUME</d> (th:thm) : tactic = <a s=118>MAP_EVERY</a> <a s=52>ASSUME_TAC</a> (<a s=147>CONJUNCTS</a> <a href="#L357">th</a>);;
+
+<c>(* Forward step: th is |- !x1 .. xn. P ==&gt; Q; specialize to the terms given  *)</c>
+<c>(* by f (from the names of free variables of the goal), prove P from the     *)</c>
+<c>(* assumptions by rewriting, and pass |- Q on.                               *)</c>
+
+<k>let</k> <d s=148>D4_STEP</d> (f:(string-&gt;term)-&gt;term list) (th:thm) (ttac:thm_tactic)
+    : tactic =
+  <k>fun</k> gl -&gt;
+    <k>let</k> th' = <a s=149>SPECL</a> (<a href="#L363">f</a> (<a s=136>d4_fv</a> <a href="#L365">gl</a>)) <a href="#L363">th</a> <k>in</k>
+    (<a s=51>SUBGOAL_THEN</a> (<a s=150>lhand</a>(<a s=141>concl</a> <a href="#L366">th'</a>)) <a s=52>ASSUME_TAC</a> <a s=53>THENL</a>
+      [<a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=151>NO_TAC</a>;
+       <a s=152>POP_ASSUM</a>(<k>fun</k> pth -&gt; <a href="#L363">ttac</a> (<a s=153>MP</a> <a href="#L366">th'</a> <a href="#L369">pth</a>))]) <a href="#L365">gl</a>;;
+
+<c>(* A statement !L e. HYP ==&gt; body, with HYP the assumption labelled "hyp".   *)</c>
+
+<k>let</k> <d s=154>D4_LT</d> (th:thm) (ttac:thm_tactic) : tactic =
+  <a s=155>USE_THEN</a> <g>"hyp"</g> (<k>fun</k> h gl -&gt;
+    <a href="#L373">ttac</a> (<a s=153>MP</a> (<a s=149>SPECL</a> [<a s=136>d4_fv</a> <a href="#L374">gl</a> <g>"L"</g>; <a s=136>d4_fv</a> <a href="#L374">gl</a> <g>"e"</g>] <a href="#L373">th</a>) <a href="#L374">h</a>) <a href="#L374">gl</a>);;
+
+<c>(* Is a theorem an application of the constant c?                            *)</c>
+
+<k>let</k> <d s=156>d4_is_app</d> (c:string) (th:thm) =
+  <k>try</k> fst(<a s=157>dest_const</a>(fst(<a s=158>strip_comb</a>(<a s=141>concl</a> <a href="#L379">th</a>)))) = <a href="#L379">c</a>
+  <k>with</k> Failure _ -&gt; <k>false</k>;;
+
+<c>(* A term in the fields Q0f, Kf, K6f, Qrf and the seed SEEDf of the tower    *)</c>
+<c>(* (cbd_lt_fields of FLT/cbd_defs.ml), written out.                          *)</c>
+
+<k>let</k> <d s=159>d4_f</d> (t:term) = <a s=160>vsubst</a> <a s=161>cbd_lt_fields</a> <a href="#L386">t</a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Lemmas on the definitions.                                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* An element of the archimedean algebra is 0 off GL2 of the infinite        *)</c>
+<c>(* adeles.                                                                   *)</c>
+
+<k>let</k> <d s=162>D4_ARCH_ALGEBRA_ZERO_OFF</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(<v>k</v>:A ring) <v>chis</v> <v>fa</v> <v>x</v>.
+     <v>fa</v> <a s=47>IN</a> <a s=163>cbd_arch_algebra</a> <v>k</v> <v>chis</v> <a s=15>/\</a>
+     <a s=22>~</a>(<v>x</v> <a s=47>IN</a> <a s=48>group_carrier</a>(<a s=164>general_linear_group</a>(<a s=165>infinite_adele_ring</a> <v>k</v>)))
+     <a s=21>==&gt;</a> <v>fa</v> <v>x</v> = <a s=166>Cx</a>(<m c=0>&amp;</m>0)`</t>,
+  <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=41>REWRITE_TAC</a>[<a s=169>cbd_arch_algebra</a>; <a s=115>IN_ELIM_THM</a>] <a s=26>THEN</a>
+  <a s=27>STRIP_TAC</a> <a s=26>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=170>GSYM</a> <a s=171>COMPLEX_VEC_0</a>] <a s=26>THEN</a> <a s=116>MATCH_MP_TAC</a> <a s=172>VSUM_EQ_0</a> <a s=26>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=115>IN_ELIM_THM</a>; <a s=171>COMPLEX_VEC_0</a>] <a s=26>THEN</a> <a s=120>X_GEN_TAC</a> <t>`j:num`</t> <a s=26>THEN</a>
+  <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+  <a s=135>FIRST_X_ASSUM</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=76>SPEC</a> <t>`j:num`</t> <a s=63>o</a> <a s=173>check</a> (<a s=174>is_forall</a> <a s=63>o</a> <a s=141>concl</a>)) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=175>is_arch_factor_bi_finite</a>; <a s=176>arch_type_of_char</a>;
+              <a s=177>arch_factor_dual_cut_submodule</a>; <a s=178>arch_factor_cut_submodule</a>] <a s=26>THEN</a>
+  <a s=179>CONV_TAC</a>(<a s=180>TOP_DEPTH_CONV</a> <a s=181>let_CONV</a>) <a s=26>THEN</a> <a s=41>REWRITE_TAC</a>[<a s=115>IN_ELIM_THM</a>] <a s=26>THEN</a>
+  <a s=27>STRIP_TAC</a> <a s=26>THEN</a> <a s=55>ASM_SIMP_TAC</a>[]);;
+
+<c>(* Without real places the family of K-types has one element, the trivial    *)</c>
+<c>(* one; all weights give the same K-type, and it is in the family.           *)</c>
+
+<k>let</k> <d s=182>D4_KTYPES_NO_REAL</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(<v>k</v>:A ring).
+     <a s=183>real_infinite_places</a> <v>k</v> = {}
+     <a s=21>==&gt;</a> <a s=184>cbd_ktypes</a> <v>k</v> = {(\(<v>w</v>:A-&gt;<a s=185>real</a>) (<v>m</v>:<a s=90>complex</a>^2^2). <a s=166>Cx</a>(<m c=0>&amp;</m>1))}`</t>,
+  <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=186>cbd_ktypes</a>; <a s=187>EXTENSION</a>; <a s=188>IN_IMAGE</a>; <a s=77>IN_INSERT</a>; <a s=78>NOT_IN_EMPTY</a>] <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=189>cbd_weight_type</a>; <a s=78>NOT_IN_EMPTY</a>] <a s=26>THEN</a> <a s=43>MESON_TAC</a>[]);;
+
+<k>let</k> <d s=190>D4_WEIGHT_TYPE_NO_REAL</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(<v>k</v>:A ring) <v>wt</v>.
+     <a s=183>real_infinite_places</a> <v>k</v> = {}
+     <a s=21>==&gt;</a> <a s=191>cbd_weight_type</a> <v>k</v> (<m c=0>&amp;</m>0) = <a s=191>cbd_weight_type</a> <v>k</v> <v>wt</v> <a s=15>/\</a>
+         <a s=191>cbd_weight_type</a> <v>k</v> <v>wt</v> <a s=47>IN</a> <a s=184>cbd_ktypes</a> <v>k</v>`</t>,
+  <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a> <a s=55>ASM_SIMP_TAC</a>[<a s=182>D4_KTYPES_NO_REAL</a>] <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=189>cbd_weight_type</a>; <a s=78>NOT_IN_EMPTY</a>; <a s=42>IN_SING</a>]);;
+
+<c>(* The generator of a cyclic extension is not the identity.                  *)</c>
+
+<k>let</k> <d s=192>D4_CYCLIC_NOT_I</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(<v>k</v>:A ring) (<v>l</v>:B ring) (<v>h</v>:A-&gt;B) (<v>sg</v>:B-&gt;B).
+     <a s=193>cbd_cyclic_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>sg</v> <a s=21>==&gt;</a> <a s=22>~</a>(<v>sg</v> = <a s=23>I</a>)`</t>,
+  <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=41>REWRITE_TAC</a>[<a s=194>cbd_cyclic_extension</a>] <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=116>MATCH_MP_TAC</a> <a s=11>GALOIS_GROUP_PRIME_DEGREE_GENERATOR_NONTRIVIAL</a> <a s=26>THEN</a>
+  <a s=118>MAP_EVERY</a> <a s=119>EXISTS_TAC</a> [<t>`h:A-&gt;B`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>] <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+  <a s=85>ASM_MESON_TAC</a>[<a s=54>NUMBER_FIELD_TOWER_LAW</a>; <a s=56>NUMBER_FIELD_IMP_FIELD</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Every table is invariant under the identity, and the transport of the     *)</c>
+<c>(* ideles by the identity is the identity. (The second clause is the lemma   *)</c>
+<c>(* ADELE_TRANSPORT_I of FLT/cbd_stf_twisted.ml, on the ideles.)              *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=195>CBD_TABLE_INVARIANT_I</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(<v>k</v>:A ring) <v>chis</v> <v>tb</v>.
+     <a s=45>number_field</a> <v>k</v>
+     <a s=21>==&gt;</a> <a s=196>cbd_table_invariant</a> <v>k</v> <a s=23>I</a> <v>chis</v> <v>tb</v> <a s=15>/\</a>
+         (<a s=13>!</a><v>z</v>. <a s=94>ring_unit</a> (<a s=95>adele_ring</a> <v>k</v>) <v>z</v> <a s=21>==&gt;</a> <a s=96>adele_transport</a> (<v>k</v>,<v>k</v>) <a s=23>I</a> <v>z</v> = <v>z</v>)`</t>,
+  <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=41>REWRITE_TAC</a>[<a s=132>FORALL_PAIR_THM</a>] <a s=26>THEN</a>
+  <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a> <a s=68>CONJ_TAC</a> <a s=53>THENL</a>
+   [<a s=41>REWRITE_TAC</a>[<a s=197>cbd_table_invariant</a>; <a s=73>IMAGE_I</a>] <a s=26>THEN</a> <a s=68>CONJ_TAC</a> <a s=53>THENL</a>
+     [<a s=119>EXISTS_TAC</a> <t>`{}:(A-&gt;bool)-&gt;bool`</t> <a s=26>THEN</a> <a s=41>REWRITE_TAC</a>[<a s=198>FINITE_EMPTY</a>];
+      <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+    <a s=120>X_GEN_TAC</a> <t>`fa:((A-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)^2^2-&gt;<a s=90>complex</a>`</t> <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+    <a s=199>AP_TERM_TAC</a> <a s=26>THEN</a> <a s=200>GEN_REWRITE_TAC</a> <a s=100>I</a> [<a s=65>FUN_EQ_THM</a>] <a s=26>THEN</a>
+    <a s=120>X_GEN_TAC</a> <t>`x:((A-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)^2^2`</t> <a s=26>THEN</a> <a s=41>REWRITE_TAC</a>[] <a s=26>THEN</a>
+    <a s=201>COND_CASES_TAC</a> <a s=53>THENL</a>
+     [<a s=199>AP_TERM_TAC</a> <a s=26>THEN</a>
+      <a s=135>FIRST_X_ASSUM</a>(<a s=52>ASSUME_TAC</a> <a s=63>o</a> <a s=35>CONJUNCT1</a> <a s=63>o</a>
+        <a s=99>GEN_REWRITE_RULE</a> <a s=100>I</a> [<a s=202>IN_GENERAL_LINEAR_GROUP</a>]) <a s=26>THEN</a>
+      <a s=116>MATCH_MP_TAC</a> <a s=127>EQ_TRANS</a> <a s=26>THEN</a>
+      <a s=119>EXISTS_TAC</a>
+       <t>`<a s=203>ring_matrix_map</a> (\<v>y</v>:(A-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>. <v>y</v>)
+                        (x:((A-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)^2^2)`</t> <a s=26>THEN</a>
+      <a s=68>CONJ_TAC</a> <a s=53>THENL</a> [<a s=57>ALL_TAC</a>; <a s=41>REWRITE_TAC</a>[<a s=204>RING_MATRIX_MAP_ID</a>]] <a s=26>THEN</a>
+      <a s=116>MATCH_MP_TAC</a> <a s=205>RING_MATRIX_MAP_EQ</a> <a s=26>THEN</a>
+      <a s=119>EXISTS_TAC</a> <t>`<a s=165>infinite_adele_ring</a> (k:A ring)`</t> <a s=26>THEN</a>
+      <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=125>SIMP_TAC</a>[<a s=206>INFINITE_ADELE_TRANSPORT_I</a>];
+      <a s=179>CONV_TAC</a> <a s=207>SYM_CONV</a> <a s=26>THEN</a> <a s=116>MATCH_MP_TAC</a> <a s=162>D4_ARCH_ALGEBRA_ZERO_OFF</a> <a s=26>THEN</a>
+      <a s=118>MAP_EVERY</a> <a s=119>EXISTS_TAC</a>
+       [<t>`k:A ring`</t>; <t>`chis:((A-&gt;<a s=185>real</a>)-&gt;<a s=90>complex</a>^2^2-&gt;<a s=90>complex</a>)-&gt;bool`</t>] <a s=26>THEN</a>
+      <a s=33>ASM_REWRITE_TAC</a>[]];
+    <a s=41>REWRITE_TAC</a>[<a s=132>FORALL_PAIR_THM</a>] <a s=26>THEN</a> <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=106>MATCH_MP</a> <a s=208>RING_UNIT_IN_CARRIER</a>) <a s=26>THEN</a>
+    <a s=41>REWRITE_TAC</a>[<a s=209>adele_ring</a>; <a s=210>PROD_RING</a>; <a s=211>IN_CROSS</a>; <a s=212>adele_transport</a>; <a s=213>PAIR_EQ</a>;
+                <a s=214>FST</a>; <a s=215>SND</a>] <a s=26>THEN</a>
+    <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+    <a s=55>ASM_SIMP_TAC</a>[<a s=206>INFINITE_ADELE_TRANSPORT_I</a>; <a s=216>FINITE_ADELE_TRANSPORT_I</a>;
+                 <a s=217>DEDEKIND_RING_OF_INTEGERS</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The central character of a cuspidal table whose second eigenvalue is      *)</c>
+<c>(* invariant under s outside a finite set, s in a Galois group, is invariant *)</c>
+<c>(* under the transport of the ideles by s: outside a finite set              *)</c>
+<c>(* b P = N(P) xi(uniformizer idele of P) (CBD_CUSPIDAL_SCALAR_LAW), and the  *)</c>
+<c>(* norms of P and s(P) are equal and not 0.                                  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=218>CBD_CUSPIDAL_XI_INVARIANT</d> = <a s=12>prove</a>
+ (<t>`<a s=13>!</a>(<v>k0</v>:C ring) (<v>k</v>:A ring) (<v>h</v>:C-&gt;A) <v>s</v> <v>xi</v> <v>chis</v> <v>N</v> <v>a</v> <v>b</v> <v>chi</v> <v>ch</v>.
+     <a s=45>number_field</a> <v>k0</v> <a s=15>/\</a> <a s=45>number_field</a> <v>k</v> <a s=15>/\</a> <a s=46>ring_homomorphism</a> (<v>k0</v>,<v>k</v>) <v>h</v> <a s=15>/\</a>
+     <v>s</v> <a s=47>IN</a> <a s=48>group_carrier</a>(<a s=20>galois_group</a> (<v>k0</v>,<v>k</v>) <v>h</v>) <a s=15>/\</a>
+     <a s=91>hecke_character</a> <v>k</v> <v>xi</v> <a s=15>/\</a>
+     <a s=219>cbd_cuspidal</a> <v>k</v> <v>xi</v> <v>chis</v> ((<v>N</v>,<v>a</v>,<v>b</v>),<v>chi</v>,<v>ch</v>) <a s=15>/\</a>
+     (<a s=220>?</a><v>t</v>. <a s=92>FINITE</a> <v>t</v> <a s=15>/\</a>
+          <a s=13>!</a><v>P</v>. <a s=80>prime_ideal</a> (<a s=81>ring_of_integers</a> <v>k</v>) <v>P</v> <a s=15>/\</a> <a s=22>~</a>(<v>P</v> = {<a s=82>ring_0</a> <v>k</v>}) <a s=15>/\</a>
+              <a s=22>~</a>(<v>P</v> <a s=47>IN</a> <v>t</v>)
+              <a s=21>==&gt;</a> <v>b</v>(<a s=83>IMAGE</a> <v>s</v> <v>P</v>) = <v>b</v> <v>P</v>)
+     <a s=21>==&gt;</a> <a s=13>!</a><v>z</v>. <a s=94>ring_unit</a> (<a s=95>adele_ring</a> <v>k</v>) <v>z</v>
+             <a s=21>==&gt;</a> <v>xi</v>(<a s=96>adele_transport</a> (<v>k</v>,<v>k</v>) <v>s</v> <v>z</v>) = <v>xi</v> <v>z</v>`</t>,
+  <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=221>REPEAT_TCL</a> <a s=222>CONJUNCTS_THEN</a> <a s=52>ASSUME_TAC</a>) <a s=26>THEN</a>
+  <a s=135>FIRST_X_ASSUM</a>(<a s=134>X_CHOOSE_THEN</a> <t>`t:(A-&gt;bool)-&gt;bool`</t>
+    (<a s=62>CONJUNCTS_THEN2</a> <a s=52>ASSUME_TAC</a> (<a s=97>LABEL_TAC</a> <g>"binv"</g>))) <a s=26>THEN</a>
+  <a s=223>W</a>(<k>fun</k> gl -&gt; <k>let</k> v = <a s=136>d4_fv</a> <a href="#L509">gl</a> <k>in</k>
+    <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`k:A ring`</t>; <a href="#L509">v</a> <g>"xi"</g>; <a href="#L509">v</a> <g>"chis"</g>; <a href="#L509">v</a> <g>"N"</g>; <a href="#L509">v</a> <g>"a"</g>; <a href="#L509">v</a> <g>"b"</g>;
+                   <a href="#L509">v</a> <g>"chi"</g>; <a href="#L509">v</a> <g>"ch"</g>] <a s=224>CBD_CUSPIDAL_SCALAR_LAW</a>)) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=134>X_CHOOSE_THEN</a> <t>`t1:(A-&gt;bool)-&gt;bool`</t>
+    (<a s=62>CONJUNCTS_THEN2</a> <a s=52>ASSUME_TAC</a> (<a s=97>LABEL_TAC</a> <g>"law"</g>))) <a s=26>THEN</a>
+  <a s=51>SUBGOAL_THEN</a> <t>`<a s=13>!</a><v>x</v> <v>y</v>. (s:A-&gt;A) <v>x</v> = s <v>y</v> <a s=21>==&gt;</a> <v>x</v> = <v>y</v>`</t> <a s=52>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`h:C-&gt;A`</t>; <t>`s:A-&gt;A`</t>; <t>`k0:C ring`</t>; <t>`k:A ring`</t>]
+      <a s=105>GALOIS_GROUP_PERMUTES</a>) <a s=26>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=106>MATCH_MP</a> <a s=107>PERMUTES_INJECTIVE</a>) <a s=26>THEN</a> <a s=43>MESON_TAC</a>[];
+    <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`<a s=83>IMAGE</a> (s:A-&gt;A)`</t>; <t>`t1:(A-&gt;bool)-&gt;bool`</t>]
+    <a s=108>FINITE_IMAGE_INJ</a>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=109>INJECTIVE_IMAGE</a>] <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+  <a s=116>MATCH_MP_TAC</a>(<a s=31>ISPECL</a> [<t>`k0:C ring`</t>; <t>`k:A ring`</t>; <t>`h:C-&gt;A`</t>; <t>`s:A-&gt;A`</t>]
+    <a s=89>HECKE_CHARACTER_TRANSPORT_INVARIANT</a>) <a s=26>THEN</a>
+  <a s=119>EXISTS_TAC</a>
+   <t>`(t:(A-&gt;bool)-&gt;bool) <a s=111>UNION</a> t1 <a s=111>UNION</a> {x | <a s=83>IMAGE</a> (s:A-&gt;A) x <a s=47>IN</a> t1}`</t> <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=113>FINITE_UNION</a>] <a s=26>THEN</a>
+  <a s=120>X_GEN_TAC</a> <t>`P:A-&gt;bool`</t> <a s=26>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=121>IN_UNION</a>; <a s=122>DE_MORGAN_THM</a>; <a s=115>IN_ELIM_THM</a>] <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`k0:C ring`</t>; <t>`k:A ring`</t>; <t>`h:C-&gt;A`</t>; <t>`s:A-&gt;A`</t>; <t>`P:A-&gt;bool`</t>]
+    <a s=79>NUMBER_FIELD_GALOIS_IMAGE_NONZERO_PRIME</a>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`h:C-&gt;A`</t>; <t>`k0:C ring`</t>; <t>`k:A ring`</t>; <t>`s:A-&gt;A`</t>; <t>`P:A-&gt;bool`</t>]
+    <a s=225>NUMBER_FIELD_IDEAL_NORM_CONJUGATE</a>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+  <a s=51>SUBGOAL_THEN</a> <t>`<a s=22>~</a>(<a s=226>ideal_norm</a> (<a s=81>ring_of_integers</a> (k:A ring)) P = 0)`</t>
+  <a s=52>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`k:A ring`</t>; <t>`P:A-&gt;bool`</t>]
+      <a s=227>NUMBER_FIELD_PRIME_IDEAL_NORM_GE_2</a>) <a s=26>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=28>DISCH_THEN</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=36>CONJUNCT2</a>) <a s=26>THEN</a> <a s=228>ARITH_TAC</a>;
+    <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+  <a s=129>REMOVE_THEN</a> <g>"law"</g> (<k>fun</k> th -&gt;
+    <a s=30>MP_TAC</a>(<a s=76>SPEC</a> <t>`<a s=83>IMAGE</a> (s:A-&gt;A) P`</t> <a href="#L543">th</a>) <a s=26>THEN</a> <a s=30>MP_TAC</a>(<a s=76>SPEC</a> <t>`P:A-&gt;bool`</t> <a href="#L543">th</a>)) <a s=26>THEN</a>
+  <a s=129>REMOVE_THEN</a> <g>"binv"</g> (<a s=30>MP_TAC</a> <a s=63>o</a> <a s=76>SPEC</a> <t>`P:A-&gt;bool`</t>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+  <a s=28>DISCH_THEN</a> <a s=40>SUBST1_TAC</a> <a s=26>THEN</a> <a s=28>DISCH_THEN</a> <a s=40>SUBST1_TAC</a> <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=229>COMPLEX_EQ_MUL_LCANCEL</a>; <a s=230>CX_INJ</a>; <a s=231>REAL_OF_NUM_EQ</a>] <a s=26>THEN</a>
+  <a s=43>MESON_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* For s in Gal(K/Q0) that is not                                            *)</c>
+<c>(* the identity on K there is a character om of finite order, trivial on the *)</c>
+<c>(* norms from K6, such that the eigenvalues twisted by om^2 are invariant    *)</c>
+<c>(* under s outside a finite set (from FIB_FIBRE and G1_OMEGA).               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=232>D4_B2_FINITE</d> = <a s=12>prove</a>
+ (<a s=233>cbd_lt_statement</a>
+   <t>`<a s=13>!</a><v>xi</v> <v>N</v> <v>a</v> <v>b</v> <v>wt</v> <v>ch</v> <v>s</v>.
+     <a s=91>hecke_character</a> (Kf:A ring) <v>xi</v> <a s=15>/\</a> <a s=234>has_modulus</a> Kf <v>xi</v> (<m c=0>&amp;</m>1) <a s=15>/\</a>
+     <a s=235>cbd_xi_positive</a> Kf <v>xi</v> <a s=15>/\</a>
+     <a s=219>cbd_cuspidal</a> Kf <v>xi</v> (<a s=184>cbd_ktypes</a> Kf)
+       ((<v>N</v>,<v>a</v>,<v>b</v>),<a s=191>cbd_weight_type</a> Kf <v>wt</v>,<v>ch</v>) <a s=15>/\</a>
+     <a s=131>agrees_away_from_finite</a> (K6f:A ring)
+       (<a s=236>formal_base_change</a> (Kf,K6f) <a s=23>I</a> <a s=237>complex_ring</a> (<v>N</v>,<v>a</v>,<v>b</v>)) SEEDf <a s=15>/\</a>
+     <a s=238>cbd_table_casimir</a> Kf (<a s=184>cbd_ktypes</a> Kf)
+       ((<v>N</v>,<v>a</v>,<v>b</v>),<a s=191>cbd_weight_type</a> Kf <v>wt</v>,<v>ch</v>) (<a s=166>Cx</a>(<m c=0>&amp;</m>1 <m c=1>/</m> <m c=0>&amp;</m>4)) <a s=15>/\</a>
+     <a s=241>cbd_table_spherical</a> Kf (<a s=184>cbd_ktypes</a> Kf)
+       ((<v>N</v>,<v>a</v>,<v>b</v>),<a s=191>cbd_weight_type</a> Kf <v>wt</v>,<v>ch</v>) <a s=15>/\</a>
+     <v>s</v> <a s=47>IN</a> <a s=48>group_carrier</a>(<a s=20>galois_group</a> (Q0f:A ring,Kf) <a s=23>I</a>) <a s=15>/\</a>
+     <a s=22>~</a>(<a s=13>!</a><v>x</v>. <v>x</v> <a s=47>IN</a> <a s=49>ring_carrier</a> Kf <a s=21>==&gt;</a> <v>s</v> <v>x</v> = <v>x</v>)
+     <a s=21>==&gt;</a> <a s=220>?</a><v>om</v> <v>t</v>. <a s=242>finite_order_hecke_character</a> Kf <v>om</v> <a s=15>/\</a>
+                (<a s=13>!</a><v>z</v>. <a s=94>ring_unit</a> (<a s=95>adele_ring</a> K6f) <v>z</v>
+                     <a s=21>==&gt;</a> <v>om</v>(<a s=243>idelic_norm</a> (Kf,K6f) <a s=23>I</a> <v>z</v>) = <a s=166>Cx</a>(<m c=0>&amp;</m>1)) <a s=15>/\</a>
+                <a s=92>FINITE</a> <v>t</v> <a s=15>/\</a>
+                <a s=13>!</a><v>P</v>. <a s=80>prime_ideal</a> (<a s=81>ring_of_integers</a> Kf) <v>P</v> <a s=15>/\</a>
+                    <a s=22>~</a>(<v>P</v> = {<a s=82>ring_0</a> Kf}) <a s=15>/\</a> <a s=22>~</a>(<v>P</v> <a s=47>IN</a> <v>t</v>)
+                    <a s=21>==&gt;</a> <v>om</v>(<a s=93>uniformizer_idele</a> Kf (<a s=83>IMAGE</a> <v>s</v> <v>P</v>)) <m c=2>pow</m> 2 <m c=3>*</m>
+                        <v>a</v>(<a s=83>IMAGE</a> <v>s</v> <v>P</v>) =
+                        <v>om</v>(<a s=93>uniformizer_idele</a> Kf <v>P</v>) <m c=2>pow</m> 2 <m c=3>*</m> <v>a</v> <v>P</v> <a s=15>/\</a>
+                        <v>om</v>(<a s=93>uniformizer_idele</a> Kf (<a s=83>IMAGE</a> <v>s</v> <v>P</v>)) <m c=2>pow</m> (2 <m c=3>*</m> 2) <m c=3>*</m>
+                        <v>b</v>(<a s=83>IMAGE</a> <v>s</v> <v>P</v>) =
+                        <v>om</v>(<a s=93>uniformizer_idele</a> Kf <v>P</v>) <m c=2>pow</m> (2 <m c=3>*</m> 2) <m c=3>*</m> <v>b</v> <v>P</v>`</t>,
+  <a s=118>MAP_EVERY</a> <a s=120>X_GEN_TAC</a> [<t>`L:A ring`</t>; <t>`e:(A-&gt;A)-&gt;int^2^2`</t>] <a s=26>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=97>LABEL_TAC</a> <g>"hyp"</g>) <a s=26>THEN</a> <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=154>D4_LT</a> <a s=251>FIB_FIBRE</a> (<k>fun</k> th -&gt;
+    <a s=148>D4_STEP</a> (<k>fun</k> v -&gt; [<a href="#L588">v</a> <g>"xi"</g>; <a href="#L588">v</a> <g>"N"</g>; <a href="#L588">v</a> <g>"a"</g>; <a href="#L588">v</a> <g>"b"</g>; <a href="#L588">v</a> <g>"wt"</g>; <a href="#L588">v</a> <g>"ch"</g>; <a href="#L588">v</a> <g>"s"</g>])
+      <a href="#L587">th</a> (<a s=142>D4_CHOOSE</a> [<g>"om"</g>; <g>"t1"</g>] <a s=146>D4_ASSUME</a>)) <a s=26>THEN</a>
+  <a s=69>FIRST_ASSUM</a>(<a s=52>ASSUME_TAC</a> <a s=63>o</a> <a s=35>CONJUNCT1</a> <a s=63>o</a>
+    <a s=99>GEN_REWRITE_RULE</a> <a s=100>I</a> [<a s=252>finite_order_hecke_character</a>]) <a s=26>THEN</a>
+  <a s=154>D4_LT</a> <a s=253>G1_OMEGA</a> (<k>fun</k> th -&gt;
+    <a s=148>D4_STEP</a> (<k>fun</k> v -&gt; [<a href="#L593">v</a> <g>"om"</g>; <a href="#L593">v</a> <g>"s"</g>]) <a href="#L592">th</a> (<k>fun</k> th -&gt;
+      <a s=142>D4_CHOOSE</a> [<g>"t2"</g>] <a s=146>D4_ASSUME</a> (<a s=36>CONJUNCT2</a>(<a s=36>CONJUNCT2</a> <a href="#L593">th</a>)))) <a s=26>THEN</a>
+  <a s=223>W</a>(<k>fun</k> gl -&gt; <k>let</k> v = <a s=136>d4_fv</a> <a href="#L595">gl</a> <k>in</k>
+    <a s=118>MAP_EVERY</a> <a s=119>EXISTS_TAC</a>
+     [<a href="#L595">v</a> <g>"om"</g>;
+      <a s=254>mk_binop</a> <t>`(<a s=111>UNION</a>):((A-&gt;bool)-&gt;bool)-&gt;((A-&gt;bool)-&gt;bool)-&gt;
+                        ((A-&gt;bool)-&gt;bool)`</t> (<a href="#L595">v</a> <g>"t1"</g>) (<a href="#L595">v</a> <g>"t2"</g>)]) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[<a s=113>FINITE_UNION</a>; <a s=121>IN_UNION</a>; <a s=122>DE_MORGAN_THM</a>] <a s=26>THEN</a>
+  <a s=120>X_GEN_TAC</a> <t>`P:A-&gt;bool`</t> <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=24>REPEAT</a>(<a s=135>FIRST_X_ASSUM</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=76>SPEC</a> <t>`P:A-&gt;bool`</t> <a s=63>o</a> <a s=173>check</a> (<k>fun</k> th -&gt;
+    <a s=174>is_forall</a>(<a s=141>concl</a> <a href="#L602">th</a>) &amp;&amp;
+    fst(<a s=138>dest_var</a>(fst(<a s=255>dest_forall</a>(<a s=141>concl</a> <a href="#L602">th</a>)))) = <g>"P"</g>))) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+  <a s=24>REPEAT</a>(<a s=28>DISCH_THEN</a>(<a s=62>CONJUNCTS_THEN2</a> <a s=30>MP_TAC</a> <a s=30>MP_TAC</a>)) <a s=26>THEN</a>
+  <a s=179>CONV_TAC</a> <a s=256>NUM_REDUCE_CONV</a> <a s=26>THEN</a> <a s=179>CONV_TAC</a> <a s=257>COMPLEX_RING</a>);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* D12_B2. The twist is by om^2 (D12_TWIST with n = 2), so the               *)</c>
+<c>(* central character becomes xi om^4; the element s of Gal(K/Q0) is I or     *)</c>
+<c>(* the generator sgq of Gal(K/Q) of G1_TOWER.                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=258>D12_B2</d> = <a s=12>prove</a>
+ (<a s=233>cbd_lt_statement</a>
+   <t>`<a s=13>!</a><v>xi</v> <v>N</v> <v>a</v> <v>b</v> <v>wt</v> <v>ch</v>.
+     <a s=91>hecke_character</a> (Kf:A ring) <v>xi</v> <a s=15>/\</a> <a s=234>has_modulus</a> Kf <v>xi</v> (<m c=0>&amp;</m>1) <a s=15>/\</a>
+     <a s=235>cbd_xi_positive</a> Kf <v>xi</v> <a s=15>/\</a>
+     <a s=219>cbd_cuspidal</a> Kf <v>xi</v> (<a s=184>cbd_ktypes</a> Kf)
+       ((<v>N</v>,<v>a</v>,<v>b</v>),<a s=191>cbd_weight_type</a> Kf <v>wt</v>,<v>ch</v>) <a s=15>/\</a>
+     <a s=131>agrees_away_from_finite</a> (K6f:A ring)
+       (<a s=236>formal_base_change</a> (Kf,K6f) <a s=23>I</a> <a s=237>complex_ring</a> (<v>N</v>,<v>a</v>,<v>b</v>)) SEEDf <a s=15>/\</a>
+     <a s=238>cbd_table_casimir</a> Kf (<a s=184>cbd_ktypes</a> Kf)
+       ((<v>N</v>,<v>a</v>,<v>b</v>),<a s=191>cbd_weight_type</a> Kf <v>wt</v>,<v>ch</v>) (<a s=166>Cx</a>(<m c=0>&amp;</m>1 <m c=1>/</m> <m c=0>&amp;</m>4)) <a s=15>/\</a>
+     <a s=241>cbd_table_spherical</a> Kf (<a s=184>cbd_ktypes</a> Kf)
+       ((<v>N</v>,<v>a</v>,<v>b</v>),<a s=191>cbd_weight_type</a> Kf <v>wt</v>,<v>ch</v>)
+     <a s=21>==&gt;</a> <a s=220>?</a><v>xi'</v> <v>N'</v> <v>a'</v> <v>b'</v> <v>ch'</v>.
+           <a s=91>hecke_character</a> Kf <v>xi'</v> <a s=15>/\</a> <a s=234>has_modulus</a> Kf <v>xi'</v> (<m c=0>&amp;</m>1) <a s=15>/\</a>
+           <a s=235>cbd_xi_positive</a> Kf <v>xi'</v> <a s=15>/\</a>
+           <a s=219>cbd_cuspidal</a> Kf <v>xi'</v> (<a s=184>cbd_ktypes</a> Kf)
+             ((<v>N'</v>,<v>a'</v>,<v>b'</v>),<a s=191>cbd_weight_type</a> Kf <v>wt</v>,<v>ch'</v>) <a s=15>/\</a>
+           <a s=131>agrees_away_from_finite</a> K6f
+             (<a s=236>formal_base_change</a> (Kf,K6f) <a s=23>I</a> <a s=237>complex_ring</a> (<v>N'</v>,<v>a'</v>,<v>b'</v>))
+             SEEDf <a s=15>/\</a>
+           <a s=238>cbd_table_casimir</a> Kf (<a s=184>cbd_ktypes</a> Kf)
+             ((<v>N'</v>,<v>a'</v>,<v>b'</v>),<a s=191>cbd_weight_type</a> Kf <v>wt</v>,<v>ch'</v>) (<a s=166>Cx</a>(<m c=0>&amp;</m>1 <m c=1>/</m> <m c=0>&amp;</m>4)) <a s=15>/\</a>
+           <a s=241>cbd_table_spherical</a> Kf (<a s=184>cbd_ktypes</a> Kf)
+             ((<v>N'</v>,<v>a'</v>,<v>b'</v>),<a s=191>cbd_weight_type</a> Kf <v>wt</v>,<v>ch'</v>) <a s=15>/\</a>
+           <a s=13>!</a><v>s</v>. <v>s</v> <a s=47>IN</a> <a s=48>group_carrier</a>(<a s=20>galois_group</a> (Q0f:A ring,Kf) <a s=23>I</a>)
+               <a s=21>==&gt;</a> (<a s=13>!</a><v>z</v>. <a s=94>ring_unit</a> (<a s=95>adele_ring</a> Kf) <v>z</v>
+                        <a s=21>==&gt;</a> <v>xi'</v>(<a s=96>adele_transport</a> (Kf,Kf) <v>s</v> <v>z</v>) = <v>xi'</v> <v>z</v>) <a s=15>/\</a>
+                   <a s=196>cbd_table_invariant</a> Kf <v>s</v> (<a s=184>cbd_ktypes</a> Kf)
+                     ((<v>N'</v>,<v>a'</v>,<v>b'</v>),<a s=191>cbd_weight_type</a> Kf <v>wt</v>,<v>ch'</v>)`</t>,
+  <a s=118>MAP_EVERY</a> <a s=120>X_GEN_TAC</a> [<t>`L:A ring`</t>; <t>`e:(A-&gt;A)-&gt;int^2^2`</t>] <a s=26>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=97>LABEL_TAC</a> <g>"hyp"</g>) <a s=26>THEN</a> <a s=24>REPEAT</a> <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=154>D4_LT</a> <a s=259>G1_TOWER</a> (<k>fun</k> th -&gt;
+    <k>let</k> cs = <a s=147>CONJUNCTS</a> <a href="#L647">th</a> <k>in</k>
+    <a s=118>MAP_EVERY</a> <a s=52>ASSUME_TAC</a> (<a s=260>butlast</a> <a href="#L648">cs</a>) <a s=26>THEN</a>
+    <a s=142>D4_CHOOSE</a> [<g>"sg3"</g>; <g>"hq"</g>; <g>"sgq"</g>] <a s=146>D4_ASSUME</a> (<a s=261>last</a> <a href="#L648">cs</a>)) <a s=26>THEN</a>
+  <a s=262>EVERY_ASSUM</a>(<k>fun</k> th -&gt;
+    <k>if</k> <a s=156>d4_is_app</a> <g>"cbd_cyclic_extension"</g> <a href="#L651">th</a>
+    <k>then</k> <a s=98>STRIP_ASSUME_TAC</a>(<a s=99>GEN_REWRITE_RULE</a> <a s=100>I</a> [<a s=194>cbd_cyclic_extension</a>] <a href="#L651">th</a>)
+    <k>else</k> <a s=57>ALL_TAC</a>) <a s=26>THEN</a>
+  <c>(* sgq is not the identity on K *)</c>
+  <a s=51>SUBGOAL_THEN</a>
+   (<a s=159>d4_f</a> <t>`<a s=22>~</a>(<a s=13>!</a><v>x</v>:A. <v>x</v> <a s=47>IN</a> <a s=49>ring_carrier</a> (Kf:A ring) <a s=21>==&gt;</a> (sgq:A-&gt;A) <v>x</v> = <v>x</v>)`</t>)
+  <a s=52>ASSUME_TAC</a> <a s=53>THENL</a>
+   [<a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+    <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<a s=159>d4_f</a> <t>`Qrf:<a s=185>real</a> ring`</t>; <a s=159>d4_f</a> <t>`Kf:A ring`</t>; <t>`hq:<a s=185>real</a>-&gt;A`</t>;
+                   <t>`sgq:A-&gt;A`</t>] <a s=192>D4_CYCLIC_NOT_I</a>) <a s=26>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[<a s=65>FUN_EQ_THM</a>; <a s=67>I_THM</a>] <a s=26>THEN</a> <a s=120>X_GEN_TAC</a> <t>`x:A`</t> <a s=26>THEN</a>
+    <a s=263>ASM_CASES_TAC</a> (<a s=159>d4_f</a> <t>`(x:A) <a s=47>IN</a> <a s=49>ring_carrier</a> (Kf:A ring)`</t>) <a s=26>THEN</a>
+    <a s=55>ASM_SIMP_TAC</a>[] <a s=26>THEN</a>
+    <a s=123>UNDISCH_TAC</a>
+     (<a s=159>d4_f</a> <t>`(sgq:A-&gt;A) <a s=47>IN</a>
+            <a s=48>group_carrier</a>(<a s=20>galois_group</a> (Qrf:<a s=185>real</a> ring,Kf:A ring) hq)`</t>) <a s=26>THEN</a>
+    <a s=41>REWRITE_TAC</a>[<a s=37>GALOIS_GROUP</a>; <a s=115>IN_ELIM_THM</a>; <a s=264>permutes</a>] <a s=26>THEN</a> <a s=265>ASM_SMT_TAC</a>[];
+    <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+  <c>(* J6: the character om of the fibre and the invariance of the twist *)</c>
+  <a s=154>D4_LT</a> <a s=232>D4_B2_FINITE</a> (<k>fun</k> th -&gt;
+    <a s=148>D4_STEP</a> (<k>fun</k> v -&gt; [<a href="#L672">v</a> <g>"xi"</g>; <a href="#L672">v</a> <g>"N"</g>; <a href="#L672">v</a> <g>"a"</g>; <a href="#L672">v</a> <g>"b"</g>; <a href="#L672">v</a> <g>"wt"</g>; <a href="#L672">v</a> <g>"ch"</g>;
+                        <a href="#L672">v</a> <g>"sgq"</g>]) <a href="#L671">th</a>
+      (<a s=142>D4_CHOOSE</a> [<g>"om"</g>; <g>"t"</g>] <a s=146>D4_ASSUME</a>)) <a s=26>THEN</a>
+  <c>(* the K-type is in the family; weight 0 and weight wt are the same type *)</c>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<a s=159>d4_f</a> <t>`Kf:A ring`</t>; <t>`wt:int`</t>] <a s=190>D4_WEIGHT_TYPE_NO_REAL</a>) <a s=26>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+  <a s=223>W</a>(<k>fun</k> gl -&gt;
+    <k>let</k> v = <a s=136>d4_fv</a> <a href="#L678">gl</a> <k>in</k>
+    <k>let</k> tK = <a s=159>d4_f</a> <t>`Kf:A ring`</t> <k>and</k> tK6 = <a s=159>d4_f</a> <t>`K6f:A ring`</t>
+    <k>and</k> tQr = <a s=159>d4_f</a> <t>`Qrf:<a s=185>real</a> ring`</t> <k>and</k> tQ0 = <a s=159>d4_f</a> <t>`Q0f:A ring`</t> <k>in</k>
+    <k>let</k> wtK = <a s=159>d4_f</a> <t>`<a s=191>cbd_weight_type</a> (Kf:A ring) wt`</t> <k>in</k>
+    <k>let</k> ktK = <a s=159>d4_f</a> <t>`<a s=184>cbd_ktypes</a> (Kf:A ring)`</t> <k>in</k>
+    <c>(* the twist by om, n = 2 *)</c>
+    <k>let</k> tw = <a s=31>ISPECL</a> [<a href="#L680">tK</a>; <a href="#L679">v</a> <g>"xi"</g>; <a href="#L679">v</a> <g>"N"</g>; <a href="#L679">v</a> <g>"a"</g>; <a href="#L679">v</a> <g>"b"</g>; <a href="#L682">wtK</a>; <a href="#L679">v</a> <g>"ch"</g>; <a href="#L679">v</a> <g>"om"</g>;
+                     <t>`2`</t>] <a s=266>D12_TWIST</a> <k>in</k>
+    <k>let</k> c = <a s=267>rand</a>(<a s=141>concl</a> <a href="#L685">tw</a>) <k>in</k>
+    <k>let</k> xi2 = <a s=267>rand</a>(<a s=150>lhand</a> <a href="#L687">c</a>) <k>in</k>
+    <k>let</k> _,bod = <a s=143>dest_exists</a>(<a s=267>rand</a>(<a s=267>rand</a> <a href="#L687">c</a>)) <k>in</k>
+    <k>let</k> tb2' = <a s=267>rand</a>(<a s=150>lhand</a> bod) <k>in</k>
+    <k>let</k> ev2 = fst(<a s=268>dest_pair</a> <a href="#L690">tb2'</a>) <k>in</k>
+    <k>let</k> ab = snd(<a s=268>dest_pair</a> <a href="#L691">ev2</a>) <k>in</k>
+    <k>let</k> a2 = fst(<a s=268>dest_pair</a> <a href="#L692">ab</a>) <k>and</k> b2 = snd(<a s=268>dest_pair</a> <a href="#L692">ab</a>) <k>in</k>
+    <k>let</k> ch2 = <a s=144>mk_var</a>(<g>"ch'"</g>,<a s=145>type_of</a>(<a href="#L679">v</a> <g>"ch"</g>)) <k>in</k>
+    <k>let</k> tb2 = <a s=269>mk_pair</a>(<a href="#L691">ev2</a>,<a s=269>mk_pair</a>(<a href="#L682">wtK</a>,<a href="#L694">ch2</a>)) <k>in</k>
+    <c>(* the conjugate table by sgq (sg := sgq, sgi := sgq) *)</c>
+    <k>let</k> fct = <a s=270>BETA_RULE</a>(<a s=31>ISPECL</a> [<a href="#L680">tK</a>; <a href="#L679">v</a> <g>"sgq"</g>; <a href="#L679">v</a> <g>"sgq"</g>; <a href="#L688">xi2</a>; <a href="#L679">v</a> <g>"N"</g>; <a href="#L693">a2</a>; <a href="#L693">b2</a>;
+                                <t>`wt:int`</t>; <a href="#L694">ch2</a>] <a s=271>FIB_CONJUGATE_TABLE</a>) <k>in</k>
+    <k>let</k> cusp3 = <a s=150>lhand</a>(<a s=267>rand</a>(<a s=141>concl</a> <a href="#L697">fct</a>)) <k>in</k>
+    <k>let</k> tb3 = <a s=267>rand</a> <a href="#L699">cusp3</a> <k>in</k>
+    <k>let</k> xi3 = <a s=267>rand</a>(<a s=272>rator</a>(<a s=272>rator</a> <a href="#L699">cusp3</a>)) <k>in</k>
+    <k>let</k> ev3 = fst(<a s=268>dest_pair</a> <a href="#L700">tb3</a>) <k>in</k>
+    <k>let</k> ab3 = snd(<a s=268>dest_pair</a> <a href="#L702">ev3</a>) <k>in</k>
+    <k>let</k> a3 = fst(<a s=268>dest_pair</a> <a href="#L703">ab3</a>) <k>and</k> b3 = snd(<a s=268>dest_pair</a> <a href="#L703">ab3</a>) <k>in</k>
+    <k>let</k> ch3 = snd(<a s=268>dest_pair</a>(snd(<a s=268>dest_pair</a> <a href="#L700">tb3</a>))) <k>in</k>
+    <a s=30>MP_TAC</a> <a href="#L685">tw</a> <a s=26>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+    <a s=28>DISCH_THEN</a>(<k>fun</k> th -&gt; <k>let</k> cs = <a s=147>CONJUNCTS</a> <a href="#L707">th</a> <k>in</k>
+      <a s=118>MAP_EVERY</a> <a s=52>ASSUME_TAC</a> [<a s=273>el</a> 0 <a href="#L707">cs</a>; <a s=273>el</a> 1 <a href="#L707">cs</a>] <a s=26>THEN</a>
+      <a s=142>D4_CHOOSE</a> [<g>"ch'"</g>] <a s=146>D4_ASSUME</a> (<a s=273>el</a> 2 <a href="#L707">cs</a>)) <a s=26>THEN</a>
+    <c>(* positive at infinity *)</c>
+    <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<a href="#L680">tK</a>; <a href="#L679">v</a> <g>"xi"</g>; <a href="#L679">v</a> <g>"om"</g>; <t>`2`</t>] <a s=274>D12_TWIST_XI_POSITIVE</a>) <a s=26>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+    <c>(* the base change is still the seed *)</c>
+    <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<a href="#L680">tK</a>; <a href="#L680">tK6</a>; <t>`<a s=23>I</a>:A-&gt;A`</t>; <a href="#L679">v</a> <g>"sg3"</g>; <a href="#L679">v</a> <g>"N"</g>; <a href="#L679">v</a> <g>"a"</g>; <a href="#L679">v</a> <g>"b"</g>; <a href="#L679">v</a> <g>"om"</g>;
+                   <t>`2`</t>] <a s=275>D12_TWIST_BC</a>) <a s=26>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+    <c>(* the Casimir clause and the spherical clause of the twisted table *)</c>
+    <a s=51>SUBGOAL_THEN</a>
+      (<a s=276>mk_comb</a>(<a s=276>mk_comb</a>(<a s=276>mk_comb</a>(<a s=276>mk_comb</a>(
+         <t>`<a s=238>cbd_table_casimir</a>:A ring-&gt;(((A-&gt;<a s=185>real</a>)-&gt;<a s=90>complex</a>^2^2-&gt;<a s=90>complex</a>)-&gt;bool)
+            -&gt;((A-&gt;bool)#((A-&gt;bool)-&gt;<a s=90>complex</a>)#((A-&gt;bool)-&gt;<a s=90>complex</a>))#
+              ((A-&gt;<a s=185>real</a>)-&gt;<a s=90>complex</a>^2^2-&gt;<a s=90>complex</a>)#
+              ((((A-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)^2^2-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)
+            -&gt;<a s=90>complex</a>-&gt;bool`</t>,<a href="#L680">tK</a>),<a href="#L683">ktK</a>),<a href="#L695">tb2</a>),<t>`<a s=166>Cx</a>(<m c=0>&amp;</m>1 <m c=1>/</m> <m c=0>&amp;</m>4)`</t>))
+    <a s=52>ASSUME_TAC</a> <a s=53>THENL</a>
+     [<a s=135>FIRST_X_ASSUM</a> <a s=116>MATCH_MP_TAC</a> <a s=26>THEN</a> <a s=69>FIRST_ASSUM</a> <a s=70>ACCEPT_TAC</a>; <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+    <a s=51>SUBGOAL_THEN</a>
+      (<a s=276>mk_comb</a>(<a s=276>mk_comb</a>(<a s=276>mk_comb</a>(
+         <t>`<a s=241>cbd_table_spherical</a>:A ring-&gt;(((A-&gt;<a s=185>real</a>)-&gt;<a s=90>complex</a>^2^2-&gt;<a s=90>complex</a>)-&gt;bool)
+            -&gt;((A-&gt;bool)#((A-&gt;bool)-&gt;<a s=90>complex</a>)#((A-&gt;bool)-&gt;<a s=90>complex</a>))#
+              ((A-&gt;<a s=185>real</a>)-&gt;<a s=90>complex</a>^2^2-&gt;<a s=90>complex</a>)#
+              ((((A-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)^2^2-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)
+            -&gt;bool`</t>,<a href="#L680">tK</a>),<a href="#L683">ktK</a>),<a href="#L695">tb2</a>))
+    <a s=52>ASSUME_TAC</a> <a s=53>THENL</a>
+     [<a s=135>FIRST_X_ASSUM</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=173>check</a> (<a s=156>d4_is_app</a> <g>"cbd_table_spherical"</g>)) <a s=26>THEN</a>
+      <a s=41>REWRITE_TAC</a>[<a s=277>cbd_table_spherical</a>] <a s=26>THEN</a> <a s=116>MATCH_MP_TAC</a> <a s=278>MONO_EXISTS</a> <a s=26>THEN</a>
+      <a s=120>X_GEN_TAC</a> <t>`fa:((A-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)^2^2-&gt;<a s=90>complex</a>`</t> <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+      <a s=51>SUBGOAL_THEN</a>
+        (<a s=276>mk_comb</a>(<a s=276>mk_comb</a>(
+           <t>`(<a s=47>IN</a>):(((A-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)^2^2-&gt;<a s=90>complex</a>)-&gt;
+                 ((((A-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)^2^2-&gt;<a s=90>complex</a>)-&gt;bool)-&gt;bool`</t>,
+           <t>`fa:((A-&gt;<a s=90>complex</a>)-&gt;<a s=90>complex</a>)^2^2-&gt;<a s=90>complex</a>`</t>),
+           <a s=159>d4_f</a> <t>`<a s=163>cbd_arch_algebra</a> (Kf:A ring) (<a s=184>cbd_ktypes</a> Kf)`</t>))
+      <a s=52>ASSUME_TAC</a> <a s=53>THENL</a>
+       [<a s=135>FIRST_X_ASSUM</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=173>check</a> (<k>fun</k> th -&gt;
+          <a s=279>can</a> (<a s=280>find_term</a> (<k>fun</k> t -&gt; <a s=281>is_const</a> <a href="#L746">t</a> &amp;&amp;
+                 fst(<a s=157>dest_const</a> <a href="#L746">t</a>) = <g>"cbd_arch_accepted"</g>)) (<a s=141>concl</a> <a href="#L745">th</a>))) <a s=26>THEN</a>
+        <a s=41>REWRITE_TAC</a>[<a s=282>cbd_arch_accepted</a>; <a s=115>IN_ELIM_THM</a>] <a s=26>THEN</a> <a s=125>SIMP_TAC</a>[];
+        <a s=55>ASM_SIMP_TAC</a>[]];
+      <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+    <a s=118>MAP_EVERY</a> <a s=119>EXISTS_TAC</a> [<a href="#L688">xi2</a>; <a href="#L679">v</a> <g>"N"</g>; <a href="#L693">a2</a>; <a href="#L693">b2</a>; <a href="#L694">ch2</a>] <a s=26>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=68>CONJ_TAC</a> <a s=53>THENL</a>
+     [<a s=116>MATCH_MP_TAC</a> <a s=130>AGREES_AWAY_FROM_FINITE_TRANS</a> <a s=26>THEN</a>
+      <a s=119>EXISTS_TAC</a>
+       (<a s=159>d4_f</a> <t>`<a s=236>formal_base_change</a> (Kf:A ring,K6f:A ring) <a s=23>I</a> <a s=237>complex_ring</a>
+                (N:A-&gt;bool,a:(A-&gt;bool)-&gt;<a s=90>complex</a>,b:(A-&gt;bool)-&gt;<a s=90>complex</a>)`</t>) <a s=26>THEN</a>
+      <a s=33>ASM_REWRITE_TAC</a>[];
+      <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+    <c>(* invariance under the Galois group of K over Q0 *)</c>
+    <a s=120>X_GEN_TAC</a> <t>`s:A-&gt;A`</t> <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+    <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<a href="#L681">tQr</a>; <a href="#L681">tQ0</a>; <a href="#L680">tK</a>; <a href="#L679">v</a> <g>"hq"</g>; <a href="#L679">v</a> <g>"sgq"</g>; <t>`s:A-&gt;A`</t>]
+      <a s=44>GALOIS_GROUP_QUADRATIC_OVER_SUBFIELD</a>) <a s=26>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=62>CONJUNCTS_THEN2</a> <a s=30>MP_TAC</a> <a s=52>ASSUME_TAC</a>) <a s=26>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=283>DISJ_CASES_THEN</a> <a s=29>SUBST_ALL_TAC</a>) <a s=53>THENL</a>
+     [<c>(* s = I *)</c>
+      <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<a href="#L680">tK</a>; <a href="#L683">ktK</a>; <a href="#L695">tb2</a>] <a s=195>CBD_TABLE_INVARIANT_I</a>) <a s=26>THEN</a>
+      <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a> <a s=55>ASM_SIMP_TAC</a>[];
+      <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+    <c>(* s = sgq: the central character *)</c>
+    <a s=30>MP_TAC</a>(<a s=270>BETA_RULE</a>(<a s=31>ISPECL</a> [<a href="#L681">tQr</a>; <a href="#L680">tK</a>; <a href="#L679">v</a> <g>"hq"</g>; <a href="#L679">v</a> <g>"sgq"</g>; <a href="#L688">xi2</a>; <a href="#L683">ktK</a>; <a href="#L679">v</a> <g>"N"</g>; <a href="#L693">a2</a>;
+                             <a href="#L693">b2</a>; <a href="#L682">wtK</a>; <a href="#L694">ch2</a>] <a s=218>CBD_CUSPIDAL_XI_INVARIANT</a>)) <a s=26>THEN</a>
+    <a s=72>ANTS_TAC</a> <a s=53>THENL</a>
+     [<a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=119>EXISTS_TAC</a> (<a href="#L679">v</a> <g>"t"</g>) <a s=26>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+      <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a> <a s=55>ASM_SIMP_TAC</a>[];
+      <a s=59>DISCH_TAC</a>] <a s=26>THEN</a>
+    <a s=68>CONJ_TAC</a> <a s=53>THENL</a>
+     [<a s=179>CONV_TAC</a>(<a s=284>DEPTH_CONV</a> <a s=285>BETA_CONV</a>) <a s=26>THEN</a> <a s=69>FIRST_ASSUM</a> <a s=70>ACCEPT_TAC</a>; <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+    <c>(* the table: eigenvalues by J6, the character by the conjugate table
+       and ANN_SPHERICAL *)</c>
+    <a s=41>REWRITE_TAC</a>[<a s=197>cbd_table_invariant</a>] <a s=26>THEN</a> <a s=68>CONJ_TAC</a> <a s=53>THENL</a>
+     [<a s=119>EXISTS_TAC</a> (<a href="#L679">v</a> <g>"t"</g>) <a s=26>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a>
+      <a s=25>GEN_TAC</a> <a s=26>THEN</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a> <a s=55>ASM_SIMP_TAC</a>[];
+      <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+    <a s=30>MP_TAC</a> <a href="#L697">fct</a> <a s=26>THEN</a> <a s=72>ANTS_TAC</a> <a s=53>THENL</a>
+     [<a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=265>ASM_SMT_TAC</a>[<a s=286>GALOIS_GROUP_RING_AUTOMORPHISM</a>];
+      <a s=57>ALL_TAC</a>] <a s=26>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=62>CONJUNCTS_THEN2</a> <a s=52>ASSUME_TAC</a> (<a s=62>CONJUNCTS_THEN2</a> <a s=30>MP_TAC</a> <a s=30>MP_TAC</a>)) <a s=26>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=30>MP_TAC</a> <a s=63>o</a> <a s=76>SPEC</a> <t>`<a s=166>Cx</a>(<m c=0>&amp;</m>1 <m c=1>/</m> <m c=0>&amp;</m>4)`</t>) <a s=26>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a> <a s=59>DISCH_TAC</a> <a s=26>THEN</a>
+    <a s=30>MP_TAC</a>(<a s=270>BETA_RULE</a>(<a s=31>ISPECL</a> [<a href="#L680">tK</a>; <a href="#L679">v</a> <g>"sgq"</g>; <a href="#L688">xi2</a>] <a s=287>FIB_CONJUGATE_CHARACTER</a>)) <a s=26>THEN</a>
+    <a s=72>ANTS_TAC</a> <a s=53>THENL</a>
+     [<a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=265>ASM_SMT_TAC</a>[<a s=286>GALOIS_GROUP_RING_AUTOMORPHISM</a>];
+      <a s=28>DISCH_THEN</a>(<a s=52>ASSUME_TAC</a> <a s=63>o</a> <a s=35>CONJUNCT1</a>)] <a s=26>THEN</a>
+    <a s=30>MP_TAC</a>(<a s=270>BETA_RULE</a>(<a s=31>ISPECL</a> [<a href="#L680">tK</a>; <a href="#L688">xi2</a>; <a href="#L701">xi3</a>; <a href="#L679">v</a> <g>"N"</g>; <a href="#L693">a2</a>; <a href="#L693">b2</a>; <a href="#L694">ch2</a>; <a href="#L679">v</a> <g>"N"</g>; <a href="#L704">a3</a>; <a href="#L704">b3</a>;
+                             <a href="#L705">ch3</a>; <t>`<a s=166>Cx</a>(<m c=0>&amp;</m>1 <m c=1>/</m> <m c=0>&amp;</m>4)`</t>] <a s=288>ANN_SPHERICAL</a>)) <a s=26>THEN</a>
+    <a s=72>ANTS_TAC</a> <a s=53>THENL</a>
+     [<a s=33>ASM_REWRITE_TAC</a>[] <a s=26>THEN</a> <a s=24>REPEAT</a> <a s=27>STRIP_TAC</a> <a s=26>THEN</a>
+      <a s=179>CONV_TAC</a> <a s=207>SYM_CONV</a> <a s=26>THEN</a>
+      <a s=135>FIRST_X_ASSUM</a>(<a s=116>MATCH_MP_TAC</a> <a s=63>o</a> <a s=173>check</a> (<k>fun</k> th -&gt;
+        <a s=279>can</a> (<a s=280>find_term</a> (<k>fun</k> t -&gt; <a s=281>is_const</a> <a href="#L801">t</a> &amp;&amp;
+               fst(<a s=157>dest_const</a> <a href="#L801">t</a>) = <g>"adele_transport"</g>)) (<a s=141>concl</a> <a href="#L800">th</a>) &amp;&amp;
+        <a s=174>is_forall</a>(<a s=141>concl</a> <a href="#L800">th</a>))) <a s=26>THEN</a>
+      <a s=33>ASM_REWRITE_TAC</a>[];
+      <a s=28>DISCH_THEN</a> <a s=70>ACCEPT_TAC</a>]));;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Restore the interface and the flag.                                       *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<a s=6>the_interface</a> := <a s=5>cbd_descent_invariant_saved_interface</a>;;
+<a s=1>type_invention_error</a> := <a s=0>cbd_descent_invariant_saved_tie</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[309,""],[3060,"../../hol-light/preterm.ml.html"],[3040,"../../hol-light/hol_loader.ml.html"],[3061,"../../hol-light/printer.ml.html"],[3045,"../../hol-light/int.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2955,"../../hol-light/Library/galois.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[2763,"../Library/galois_lemmas.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3068,"../../hol-light/sets.ml.html"],[3053,"../../hol-light/meson.ml.html"],[2907,"../../hol-light/ANT/numfield.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[2923,"../../hol-light/ANT/relative_split.ml.html"],[2966,"../../hol-light/Library/prime.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3026,"../../hol-light/class.ml.html"],[168,"adele_galois.ml.html"],[997,"localfield_galois.ml.html"],[850,"heckechar.ml.html"],[176,"adele_ring.ml.html"],[3029,"../../hol-light/drule.ml.html"],[2964,"../../hol-light/Library/permutations.ml.html"],[851,"heckecharartin.ml.html"],[2971,"../../hol-light/Library/ring_groups.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[743,"eigensystem.ml.html"],[3058,"../../hol-light/pair.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3030,"../../hol-light/equal.ml.html"],[307,"cbd_defs.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[225,"archsplitmatch.ml.html"],[230,"archtypes.ml.html"],[936,"infinite_adele_mixed.ml.html"],[2924,"../../hol-light/ANT/ring_of_integers.ml.html"],[438,"cbd_twist.ml.html"],[2903,"../../hol-light/ANT/nf_decomposition.ml.html"],[2893,"../../hol-light/ANT/ideal_norm.ml.html"],[2848,"../../hol-light/ANT/classgroup.ml.html"],[2612,"spectralcarrier.ml.html"],[2982,"../../hol-light/Multivariate/complex_ring.ml.html"],[167,"adele_basechange.ml.html"],[2754,"zsigmondy.ml.html"],[3017,"../../hol-light/arith.ml.html"],[318,"cbd_fib_fibre.ml.html"],[434,"cbd_tower.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[437,"cbd_tower_join.ml.html"],[3070,"../../hol-light/smt.ml.html"],[319,"cbd_fib_table.ml.html"],[317,"cbd_fib_conjugate.ml.html"],[281,"cbd_ann_selberg.ml.html"]];window.HOLDOC_SYMBOLS=[[0,97,0],[1,27,2],[2,115,12],[1,96,13],[1,96,14],[0,129,1],[3,99,23],[4,68,8],[5,14,0],[6,48,0],[6,1757,225],[0,144,2],[7,907,115],[8,244,70],[9,660,264],[8,98,68],[10,4209,701],[4,2621,590],[10,4365,702],[11,2177,1482],[9,24,263],[8,159,69],[8,429,74],[12,22,18],[7,183,16],[7,518,65],[7,134,8],[7,688,89],[7,639,79],[7,407,54],[7,446,58],[8,294,36],[13,8,0],[14,675,59],[11,2524,266],[8,124,13],[8,136,14],[9,28,1],[15,402,64],[11,100,18],[7,404,53],[14,666,55],[15,221,38],[16,981,71],[0,168,3],[17,89,64],[18,6139,2705],[15,39,680],[11,30,1464],[18,45,2673],[8,373,72],[7,705,92],[7,249,32],[7,134,9],[19,161,5],[14,738,76],[17,356,7],[7,177,14],[20,608,110],[7,432,57],[9,9918,250],[9,667,32],[7,620,75],[21,28,7],[14,644,46],[22,35,3],[12,24,2],[12,36,4],[7,538,67],[7,273,38],[7,337,45],[9,228,18],[7,762,100],[15,983,183],[15,116,15],[15,253,45],[8,249,31],[15,202,36],[15,174,29],[0,206,4],[18,14441,2733],[17,93,65],[18,49,2674],[15,145,698],[23,79,0],[16,979,70],[18,6174,639],[24,345,8],[17,781,27],[0,227,5],[5,41,370],[25,128,45],[15,134,696],[25,229,53],[18,2208,2691],[26,393,32],[23,1257,37],[7,244,31],[7,671,85],[14,640,44],[21,20,3],[25,127,0],[25,1712,30],[14,748,79],[25,206,51],[9,93,7],[27,501,17],[28,147,24],[15,1554,265],[15,4663,587],[12,19,17],[15,91,686],[29,1200,15],[15,1450,252],[30,114,10],[15,63,4],[7,582,73],[29,1496,19],[7,192,19],[7,474,64],[7,472,62],[15,182,31],[22,185,20],[7,458,60],[14,766,80],[14,732,73],[29,1538,20],[31,33,4],[29,1468,18],[7,291,41],[0,317,6],[32,28,4],[33,350,33],[32,27,1],[7,642,80],[7,698,91],[0,344,7],[21,235,41],[34,279,28],[34,302,33],[21,48,12],[34,492,52],[0,351,8],[35,335,46],[34,257,24],[34,234,19],[0,357,9],[8,152,16],[0,363,10],[8,263,32],[36,22,0],[7,174,13],[7,259,34],[8,163,19],[0,373,11],[7,285,40],[0,379,12],[34,282,29],[35,106,12],[0,386,13],[34,350,38],[37,2097,91],[0,395,14],[37,418,97],[38,349,366],[26,97,29],[5,44,371],[4,87,568],[6,397,242],[37,417,7],[36,373,43],[5,394,85],[39,1246,171],[21,95,20],[35,330,42],[40,78,4],[41,79,3],[40,72,3],[40,59,2],[7,350,46],[36,217,34],[33,486,57],[0,415,15],[42,32,98],[37,414,96],[5,1556,379],[37,413,6],[15,45,1],[15,225,39],[37,397,5],[0,423,16],[37,398,95],[0,433,17],[37,1276,141],[37,1275,52],[0,448,18],[37,1215,137],[37,1214,48],[15,1414,248],[7,392,50],[14,662,53],[22,405,56],[38,7598,308],[38,439,368],[38,460,33],[38,464,34],[23,1153,25],[36,333,39],[18,2254,230],[26,392,16],[18,8201,841],[15,2745,371],[23,1256,30],[33,73,16],[33,87,18],[33,91,19],[23,350,9],[43,796,18],[0,493,19],[37,1190,135],[8,326,71],[7,218,25],[7,629,76],[21,26,6],[44,2978,55],[45,426,9],[46,53,23],[47,263,8],[4,2190,493],[5,840,158],[5,463,97],[6,1726,221],[0,558,20],[37,2116,93],[48,77,10],[37,1520,154],[32,44,5],[49,17,19],[37,1202,136],[6,1783,261],[5,62,375],[37,1241,138],[25,144,47],[50,3620,55],[4,173,577],[6,1779,260],[5,65,376],[51,1774,234],[4,130,572],[52,146,271],[5,54,373],[53,4186,110],[25,143,2],[54,1318,21],[35,311,34],[35,331,43],[55,1478,40],[5,740,146],[0,615,21],[56,34,3],[21,61,14],[21,55,13],[7,270,37],[22,165,18],[28,7,0],[57,1875,62],[44,3079,56],[34,410,41],[33,119,24],[33,121,25],[36,371,42],[58,1348,40],[34,405,40],[21,67,15],[44,3248,58],[44,3219,57],[34,269,27],[37,1240,49],[31,366,63],[21,93,19],[35,259,27],[34,247,21],[37,655,22],[7,636,78],[36,215,32],[36,46,4],[9,98,8],[59,4190,69],[60,5827,191]];window.HOLDOC_SETS=[[167,168],[239,240],[244,245,246,247],[248,249,250]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

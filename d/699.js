@@ -1,0 +1,1 @@
+HOLDOC.defs(699,[["value","dvrcharpolyslope_saved_interface","","FLT/dvrcharpolyslope.ml:73"],["theorem","DVR_FRACTIONS_VALUATION_SUBRING","|- !r k (h:A->B).\n        DVR r /\\ field_of_fractions (r,k) h\n        ==> valuation_subring k (IMAGE h (ring_carrier r))","FLT/dvrcharpolyslope.ml:82"]]);

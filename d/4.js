@@ -1,0 +1,1 @@
+HOLDOC.defs(4,[["theorem","DVR_FINITE_DIVISIBLE_MAX","|- !r (c:num->A) n.\n        DVR r /\\ ~(n = 0) /\\ (!i. i < n ==> c i IN ring_carrier r)\n        ==> ?i0. i0 < n /\\ !j. j < n ==> ring_divides r (c j) (c i0)","ANT/dedekind_struct_lemmas.ml:9"]]);

@@ -1,0 +1,1 @@
+HOLDOC.shard("qz",[["QZETA_HOM_RULES","QZETA_HOM_RULES","theorem","src/FLT/mf_wptorspkg.ml.html#L325","FLT/mf_wptorspkg.ml"],["QZETA_HOM_VSUM","QZETA_HOM_VSUM","theorem","src/FLT/mf_wptorspkg.ml.html#L375","FLT/mf_wptorspkg.ml"],["QZETA_IN_RULES","QZETA_IN_RULES","theorem","src/FLT/mf_wptorspkg.ml.html#L120","FLT/mf_wptorspkg.ml"]]);

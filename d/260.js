@@ -1,0 +1,1 @@
+HOLDOC.defs(260,[["theorem","ARCH_SMOOTH_SET_OPEN","|- open {x:real^4 | ~(det(ring_mat2 (x$1) (x$2) (x$3) (x$4):real^2^2) = &0)}","FLT/casimirtranslate.ml:16"],["value","ARCH_GL_INCL_AT_REAL_MAT2_MUL","","FLT/casimirtranslate.ml:35"],["value","ARCH_GL_INCL_AT_REAL_MAT2_IN_GL","","FLT/casimirtranslate.ml:170"]]);

@@ -1,0 +1,1 @@
+HOLDOC.defs(171,[["value","EXISTS_HAAR_MEASURE_GL2_REAL_RIGHT_INVARIANT","","FLT/adele_haarexist.ml:28"],["value","EXISTS_HAAR_MEASURE_ROW_ISOMETRY_GL2_REAL","","FLT/adele_haarexist.ml:343"],["value","EXISTS_HAAR_MEASURE_GL2_INFINITE_ADELE_RATIONAL","","FLT/adele_haarexist.ml:1178"],["value","EXISTS_HAAR_MEASURE_GL_FINITE_ADELE","","FLT/adele_haarexist.ml:1414"]]);

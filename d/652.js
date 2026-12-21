@@ -1,0 +1,1 @@
+HOLDOC.defs(652,[["value","CONTINUOUS_RIGHT_CONV_OF_CONTINUOUS_OF_HAS_COMPACT_SUPPORT","","FLT/cuspconvolution.ml:42"]]);

@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/bruhat_tits_distance.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/bruhat_tits_distance.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/bruhat_tits_distance.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (19)</summary><ul class="outline"><li class="k-theorem"><a href="#L43" title="SUBMODULE_LATTICE_MULTIPLES">SUBMODULE_LATTICE_MULTIPLES</a></li>
+<li class="k-theorem"><a href="#L117" title="FULL_LATTICE_PARTS">FULL_LATTICE_PARTS</a></li>
+<li class="k-theorem"><a href="#L228" title="FULL_LATTICE_BETWEEN">FULL_LATTICE_BETWEEN</a></li>
+<li class="k-theorem"><a href="#L253" title="LATTICE_SUBMODULE_SUM">LATTICE_SUBMODULE_SUM</a></li>
+<li class="k-theorem"><a href="#L323" title="LATTICE_SCALAR_POW_SUBSET">LATTICE_SCALAR_POW_SUBSET</a></li>
+<li class="k-theorem"><a href="#L347" title="LATTICE_VERTEX_WITHIN_REFL">LATTICE_VERTEX_WITHIN_REFL</a></li>
+<li class="k-theorem"><a href="#L366" title="LATTICE_VERTEX_WITHIN_ADD_GEN">LATTICE_VERTEX_WITHIN_ADD_GEN</a></li>
+<li class="k-theorem"><a href="#L475" title="LATTICE_VERTEX_WITHIN_ADD">LATTICE_VERTEX_WITHIN_ADD</a></li>
+<li class="k-theorem"><a href="#L495" title="GRAPH_DISTANCE_STUTTER">GRAPH_DISTANCE_STUTTER</a></li>
+<li class="k-theorem"><a href="#L518" title="BRUHAT_TITS_EDGE_WITHIN">BRUHAT_TITS_EDGE_WITHIN</a></li>
+<li class="k-theorem"><a href="#L578" title="LATTICE_VERTEX_WITHIN_IMP_DISTANCE">LATTICE_VERTEX_WITHIN_IMP_DISTANCE</a></li>
+<li class="k-theorem"><a href="#L813" title="LATTICE_VERTEX_DISTANCE_IMP_WITHIN">LATTICE_VERTEX_DISTANCE_IMP_WITHIN</a></li>
+<li class="k-theorem"><a href="#L857" title="LATTICE_VERTEX_WITHIN_EQ_DISTANCE">LATTICE_VERTEX_WITHIN_EQ_DISTANCE</a></li>
+<li class="k-theorem"><a href="#L873" title="RING_MATRIX_VECTOR_MUL_MAT2_BASIS">RING_MATRIX_VECTOR_MUL_MAT2_BASIS</a></li>
+<li class="k-theorem"><a href="#L891" title="LATTICE_VERTEX_WITHIN_STANDARD_ACTION">LATTICE_VERTEX_WITHIN_STANDARD_ACTION</a></li>
+<li class="k-theorem"><a href="#L1018" title="DVR_UNIT_ENTRY_BOUND">DVR_UNIT_ENTRY_BOUND</a></li>
+<li class="k-theorem"><a href="#L1134" title="LATTICE_VERTEX_WITHIN_STANDARD_ACTION_LOWER">LATTICE_VERTEX_WITHIN_STANDARD_ACTION_LOWER</a></li>
+<li class="k-theorem"><a href="#L1368" title="BRUHAT_TITS_DISTANCE_STANDARD_ACTION_LE">BRUHAT_TITS_DISTANCE_STANDARD_ACTION_LE</a></li>
+<li class="k-theorem"><a href="#L1385" title="BRUHAT_TITS_DISTANCE_STANDARD_ACTION_EQ">BRUHAT_TITS_DISTANCE_STANDARD_ACTION_EQ</a></li></ul></details>
+<details open><summary>Loads (2)</summary><ul><li><a href="bruhat_tits.ml.html">FLT/bruhat_tits.ml</a></li><li><a href="lattice_orbital.ml.html">FLT/lattice_orbital.ml</a></li></ul></details>
+<details><summary>Loaded by (1)</summary><ul><li><a href="bruhat_tits_neighbours.ml.html">FLT/bruhat_tits_neighbours.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="1422"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Distances in the Bruhat-Tits tree of a discrete valuation ring R with     *)</c>
+<c>(* field of fractions K: the theorems LATTICE_VERTEX_WITHIN_ADD,             *)</c>
+<c>(* LATTICE_VERTEX_WITHIN_EQ_DISTANCE, LATTICE_VERTEX_WITHIN_STANDARD_ACTION, *)</c>
+<c>(* BRUHAT_TITS_DISTANCE_STANDARD_ACTION_LE and                               *)</c>
+<c>(* BRUHAT_TITS_DISTANCE_STANDARD_ACTION_EQ.                                  *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Representation: as in FLT/bruhat_tits.ml, with lattice_vertex_within      *)</c>
+<c>(* (R,K) h (h p) n of FLT/lattice_orbital.ml for a uniformizer p; the        *)</c>
+<c>(* distance in the tree is graph_distance (bruhat_tits_edges (R,K) h) of     *)</c>
+<c>(* FLT/graphs.ml; an integral x is x IN IMAGE h (ring_carrier R); a          *)</c>
+<c>(* unit u of R is u with ring_unit R u; the action of g on a vertex v is     *)</c>
+<c>(* lattice_vertex_action K g v.                                              *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Method (no new constants). lattice_vertex_within n x y says that x and y  *)</c>
+<c>(* have lattices L and M with p^n L SUBSET M SUBSET L. It is additive, with  *)</c>
+<c>(* the sum M + p^n N of lattices (LATTICE_VERTEX_WITHIN_ADD_GEN); an edge is *)</c>
+<c>(* lattice_vertex_within 1 (BRUHAT_TITS_EDGE_WITHIN), so a distance at most  *)</c>
+<c>(* n gives lattice_vertex_within n; conversely the chain M + p^k L, k = 0,   *)</c>
+<c>(* ..., n, of full lattices from L to M moves by at most one edge at each    *)</c>
+<c>(* step (LATTICE_VERTEX_WITHIN_IMP_DISTANCE). For an integral g of           *)</c>
+<c>(* determinant u p^k, the adjugate gives p^k L0 SUBSET g L0 SUBSET L0 for    *)</c>
+<c>(* the standard lattice L0 (LATTICE_VERTEX_WITHIN_STANDARD_ACTION); if g     *)</c>
+<c>(* also has a unit entry, any lattices c1 L0 and c2 g L0 for                 *)</c>
+<c>(* lattice_vertex_within m give k &lt;= m by counting valuations                *)</c>
+<c>(* (DVR_UNIT_ENTRY_BOUND, LATTICE_VERTEX_WITHIN_STANDARD_ACTION_LOWER).      *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Uses: FLT/bruhat_tits.ml (the tree, the valuation and 2x2 matrix          *)</c>
+<c>(* lemmas, the local tactics RING_HOMOMORPHISM_CLAUSES_TAC and               *)</c>
+<c>(* RING_IDENTITY_TAC), FLT/lattice_orbital.ml (lattice_vertex_within).       *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="bruhat_tits.ml.html"><g>"FLT/bruhat_tits.ml"</g></a>;;
+<a s=0>needs</a> <a href="lattice_orbital.ml.html"><g>"FLT/lattice_orbital.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Submodules of K^2 between full lattices.                                  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* An R-submodule of K^2 with values bounded below, a vector off the x-axis  *)</c>
+<c>(* and a nonzero vector on it has x-axis part R s and second projection R t  *)</c>
+<c>(* with s, t nonzero.                                                        *)</c>
+<k>let</k> <d s=1>SUBMODULE_LATTICE_MULTIPLES</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>L</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <a s=8>submodule</a> <v>R</v> (<a s=9>lattice_module</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>L</v> <a s=5>/\</a>
+        (<a s=10>?</a><v>m</v>. <a s=3>!</a><v>v</v>. <v>v</v> <a s=11>IN</a> <v>L</v>
+                 <a s=12>==&gt;</a> (<v>v</v><a s=13>$</a>1 = <a s=14>ring_0</a> <v>K</v> <a s=15>\/</a>
+                      <v>m</v> <m c=0>&lt;=</m> <a s=19>dedekind_valuation</a> (<v>R</v>,<v>K</v>) <v>h</v> (<a s=20>ideal_generated</a> <v>R</v> {<v>p</v>})
+                             (<v>v</v><a s=13>$</a>1)) <a s=5>/\</a>
+                     (<v>v</v><a s=13>$</a>2 = <a s=14>ring_0</a> <v>K</v> <a s=15>\/</a>
+                      <v>m</v> <m c=0>&lt;=</m> <a s=19>dedekind_valuation</a> (<v>R</v>,<v>K</v>) <v>h</v> (<a s=20>ideal_generated</a> <v>R</v> {<v>p</v>})
+                             (<v>v</v><a s=13>$</a>2))) <a s=5>/\</a>
+        (<a s=10>?</a><v>v</v>:A^2. <v>v</v> <a s=11>IN</a> <v>L</v> <a s=5>/\</a> <a s=21>~</a>(<v>v</v><a s=13>$</a>2 = <a s=14>ring_0</a> <v>K</v>)) <a s=5>/\</a>
+        (<a s=10>?</a><v>v</v>:A^2. <v>v</v> <a s=11>IN</a> <v>L</v> <a s=5>/\</a> <v>v</v><a s=13>$</a>2 = <a s=14>ring_0</a> <v>K</v> <a s=5>/\</a> <a s=21>~</a>(<v>v</v><a s=13>$</a>1 = <a s=14>ring_0</a> <v>K</v>))
+        <a s=12>==&gt;</a> <a s=10>?</a><v>s</v> <v>t</v>. <v>s</v> <a s=11>IN</a> <a s=22>ring_carrier</a> <v>K</v> <a s=5>/\</a> <a s=21>~</a>(<v>s</v> = <a s=14>ring_0</a> <v>K</v>) <a s=5>/\</a>
+                  <v>t</v> <a s=11>IN</a> <a s=22>ring_carrier</a> <v>K</v> <a s=5>/\</a> <a s=21>~</a>(<v>t</v> = <a s=14>ring_0</a> <v>K</v>) <a s=5>/\</a>
+                  {v<a s=13>$</a>1 | v <a s=11>IN</a> <v>L</v> <a s=5>/\</a> v<a s=13>$</a>2 = <a s=14>ring_0</a> <v>K</v>} =
+                  <a s=23>IMAGE</a> (\<v>r</v>. <a s=24>ring_mul</a> <v>K</v> (<v>h</v> <v>r</v>) <v>s</v>) (<a s=22>ring_carrier</a> <v>R</v>) <a s=5>/\</a>
+                  <a s=23>IMAGE</a> (\<v>v</v>:A^2. <v>v</v><a s=13>$</a>2) <v>L</v> =
+                  <a s=23>IMAGE</a> (\<v>r</v>. <a s=24>ring_mul</a> <v>K</v> (<v>h</v> <v>r</v>) <v>t</v>) (<a s=22>ring_carrier</a> <v>R</v>)`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+   (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+    (<a s=29>CONJUNCTS_THEN2</a> (<a s=31>X_CHOOSE_TAC</a> <t>`m:int`</t>) (<a s=29>CONJUNCTS_THEN2</a>
+      (<a s=32>X_CHOOSE_THEN</a> <t>`u:A^2`</t> <a s=33>STRIP_ASSUME_TAC</a>)
+      (<a s=32>X_CHOOSE_THEN</a> <t>`w:A^2`</t> <a s=33>STRIP_ASSUME_TAC</a>))))))) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=36>MATCH_MP</a> <a s=37>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=27>THEN</a>
+  <a s=38>RING_HOMOMORPHISM_CLAUSES_TAC</a> <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=41>SUBMODULE_LATTICE_MODULE_ALT</a>]) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>v</v>:A^2. <v>v</v> <a s=11>IN</a> L <a s=12>==&gt;</a> <v>v</v><a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <v>v</v><a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a> [<a s=44>ASM_SMT_TAC</a>[<a s=45>RING_VECTOR_2</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>;
+                 <t>`<a s=23>IMAGE</a> (\<v>v</v>:A^2. <v>v</v><a s=13>$</a>2) L`</t>]
+    <a s=49>DVR_BALL_SUBMODULE</a>) <a s=27>THEN</a>
+  <a s=50>ANTS_TAC</a> <a s=43>THENL</a>
+   [<a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=25>REPEAT</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+     [<a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=55>FORALL_IN_IMAGE</a>] <a s=27>THEN</a> <a s=56>ASM_SIMP_TAC</a>[];
+      <a s=53>REWRITE_TAC</a>[<a s=57>IMP_CONJ</a>; <a s=58>RIGHT_FORALL_IMP_THM</a>; <a s=55>FORALL_IN_IMAGE</a>] <a s=27>THEN</a>
+      <a s=59>X_GEN_TAC</a> <t>`r:B`</t> <a s=27>THEN</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a> <a s=59>X_GEN_TAC</a> <t>`v:A^2`</t> <a s=27>THEN</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a>
+      <a s=53>REWRITE_TAC</a>[<a s=61>IN_IMAGE</a>] <a s=27>THEN</a>
+      <a s=62>EXISTS_TAC</a> <t>`(<a s=63>lambda</a> <v>i</v>. <a s=24>ring_mul</a> K ((h:B-&gt;A) r) ((v:A^2)<a s=13>$</a><v>i</v>)):A^2`</t> <a s=27>THEN</a>
+      <a s=56>ASM_SIMP_TAC</a>[<a s=64>LAMBDA_2_COMPONENTS</a>];
+      <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=65>IN_SING</a>; <a s=66>NOT_FORALL_THM</a>; <a s=67>NOT_IMP</a>;
+                  <a s=68>EXISTS_IN_IMAGE</a>] <a s=27>THEN</a>
+      <a s=62>EXISTS_TAC</a> <t>`u:A^2`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+      <a s=62>EXISTS_TAC</a> <t>`m:int`</t> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=57>IMP_CONJ</a>; <a s=55>FORALL_IN_IMAGE</a>] <a s=27>THEN</a>
+      <a s=44>ASM_SMT_TAC</a>[]];
+    <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`t:A`</t> <a s=33>STRIP_ASSUME_TAC</a>)] <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>;
+                 <t>`{(v:A^2)<a s=13>$</a>1 | v <a s=11>IN</a> L <a s=5>/\</a> v<a s=13>$</a>2 = <a s=14>ring_0</a> K}`</t>]
+    <a s=49>DVR_BALL_SUBMODULE</a>) <a s=27>THEN</a>
+  <a s=50>ANTS_TAC</a> <a s=43>THENL</a>
+   [<a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=25>REPEAT</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+     [<a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=69>FORALL_IN_GSPEC</a>] <a s=27>THEN</a> <a s=56>ASM_SIMP_TAC</a>[];
+      <a s=53>REWRITE_TAC</a>[<a s=57>IMP_CONJ</a>; <a s=58>RIGHT_FORALL_IMP_THM</a>; <a s=69>FORALL_IN_GSPEC</a>] <a s=27>THEN</a>
+      <a s=59>X_GEN_TAC</a> <t>`r:B`</t> <a s=27>THEN</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a> <a s=59>X_GEN_TAC</a> <t>`v:A^2`</t> <a s=27>THEN</a>
+      <a s=25>REPEAT</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=70>IN_ELIM_THM</a>] <a s=27>THEN</a>
+      <a s=62>EXISTS_TAC</a> <t>`(<a s=63>lambda</a> <v>i</v>. <a s=24>ring_mul</a> K ((h:B-&gt;A) r) ((v:A^2)<a s=13>$</a><v>i</v>)):A^2`</t> <a s=27>THEN</a>
+      <a s=56>ASM_SIMP_TAC</a>[<a s=64>LAMBDA_2_COMPONENTS</a>; <a s=71>RING_MUL_RZERO</a>];
+      <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=65>IN_SING</a>; <a s=66>NOT_FORALL_THM</a>; <a s=67>NOT_IMP</a>;
+                  <a s=72>EXISTS_IN_GSPEC</a>] <a s=27>THEN</a>
+      <a s=62>EXISTS_TAC</a> <t>`w:A^2`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+      <a s=62>EXISTS_TAC</a> <t>`m:int`</t> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=57>IMP_CONJ</a>; <a s=69>FORALL_IN_GSPEC</a>] <a s=27>THEN</a>
+      <a s=44>ASM_SMT_TAC</a>[]];
+    <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`s:A`</t> <a s=33>STRIP_ASSUME_TAC</a>)] <a s=27>THEN</a>
+  <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`s:A`</t>; <t>`t:A`</t>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(s:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> (t:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a> [<a s=74>ASM</a> <a s=75>SET_TAC</a>[]; <a s=51>ASM_REWRITE_TAC</a>[]] <a s=27>THEN</a>
+  <a s=52>CONJ_TAC</a> <a s=27>THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=77>DVR_BALL_MULTIPLES</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]);;
+
+<c>(* A submodule whose x-axis part and second projection are R s and R t, s    *)</c>
+<c>(* and t nonzero, is a full lattice.                                         *)</c>
+<k>let</k> <d s=78>FULL_LATTICE_PARTS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>L</v> <v>s</v> <v>t</v>.
+        <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=8>submodule</a> <v>R</v> (<a s=9>lattice_module</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>L</v> <a s=5>/\</a>
+        <v>s</v> <a s=11>IN</a> <a s=22>ring_carrier</a> <v>K</v> <a s=5>/\</a> <a s=21>~</a>(<v>s</v> = <a s=14>ring_0</a> <v>K</v>) <a s=5>/\</a>
+        <v>t</v> <a s=11>IN</a> <a s=22>ring_carrier</a> <v>K</v> <a s=5>/\</a> <a s=21>~</a>(<v>t</v> = <a s=14>ring_0</a> <v>K</v>) <a s=5>/\</a>
+        {v<a s=13>$</a>1 | v <a s=11>IN</a> <v>L</v> <a s=5>/\</a> v<a s=13>$</a>2 = <a s=14>ring_0</a> <v>K</v>} =
+        <a s=23>IMAGE</a> (\<v>r</v>. <a s=24>ring_mul</a> <v>K</v> (<v>h</v> <v>r</v>) <v>s</v>) (<a s=22>ring_carrier</a> <v>R</v>) <a s=5>/\</a>
+        <a s=23>IMAGE</a> (\<v>v</v>:A^2. <v>v</v><a s=13>$</a>2) <v>L</v> = <a s=23>IMAGE</a> (\<v>r</v>. <a s=24>ring_mul</a> <v>K</v> (<v>h</v> <v>r</v>) <v>t</v>) (<a s=22>ring_carrier</a> <v>R</v>)
+        <a s=12>==&gt;</a> <a s=79>full_lattice</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>L</v>`</t>,
+  <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=36>MATCH_MP</a> <a s=37>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=27>THEN</a>
+  <a s=38>RING_HOMOMORPHISM_CLAUSES_TAC</a> <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`(s:A) <a s=11>IN</a> {(v:A^2)<a s=13>$</a>1 | v <a s=11>IN</a> L <a s=5>/\</a> v<a s=13>$</a>2 = <a s=14>ring_0</a> K}`</t>
+  <a s=47>MP_TAC</a> <a s=43>THENL</a>
+   [<a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=61>IN_IMAGE</a>] <a s=27>THEN</a>
+    <a s=62>EXISTS_TAC</a> <t>`<a s=81>ring_1</a> R:B`</t> <a s=27>THEN</a> <a s=56>ASM_SIMP_TAC</a>[<a s=82>RING_1</a>; <a s=83>RING_MUL_LID</a>];
+    <a s=53>REWRITE_TAC</a>[<a s=70>IN_ELIM_THM</a>] <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`q:A^2`</t> (<a s=29>CONJUNCTS_THEN2</a> <a s=33>STRIP_ASSUME_TAC</a>
+      (<a s=30>ASSUME_TAC</a> <a s=35>o</a> <a s=84>SYM</a>)))] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(t:A) <a s=11>IN</a> <a s=23>IMAGE</a> (\<v>v</v>:A^2. <v>v</v><a s=13>$</a>2) L`</t> <a s=47>MP_TAC</a> <a s=43>THENL</a>
+   [<a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=61>IN_IMAGE</a>] <a s=27>THEN</a>
+    <a s=62>EXISTS_TAC</a> <t>`<a s=81>ring_1</a> R:B`</t> <a s=27>THEN</a> <a s=56>ASM_SIMP_TAC</a>[<a s=82>RING_1</a>; <a s=83>RING_MUL_LID</a>];
+    <a s=53>REWRITE_TAC</a>[<a s=61>IN_IMAGE</a>] <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`w:A^2`</t> (<a s=29>CONJUNCTS_THEN2</a> (<a s=30>ASSUME_TAC</a> <a s=35>o</a> <a s=84>SYM</a>)
+      <a s=30>ASSUME_TAC</a>))] <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=85>FULL_LATTICE_ALT</a>] <a s=27>THEN</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=62>EXISTS_TAC</a> <t>`{q:A^2,w}`</t> <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=86>FINITE_INSERT</a>; <a s=87>FINITE_EMPTY</a>; <a s=88>INSERT_SUBSET</a>; <a s=89>EMPTY_SUBSET</a>] <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=90>LATTICE_SUBMODULE_TWO_GENERATORS</a> <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`s:A`</t>; <t>`t:A`</t>] <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=76>MATCH_MP_TAC</a> <a s=91>SUBSET_ANTISYM</a> <a s=27>THEN</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=53>REWRITE_TAC</a>[<a s=92>ring_vector_module</a>] <a s=27>THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=93>MODULE_SPAN_SUBSET</a> <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=94>GSYM</a> <a s=92>ring_vector_module</a>; <a s=95>MODULE_RING_VECTOR_MODULE</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`K:A ring`</t>; <t>`<a s=96>ring_vector_module</a> K:(A^2)group#(A-&gt;A^2-&gt;A^2)`</t>;
+                 <t>`L:A^2-&gt;bool`</t>] <a s=97>SUBMODULE_MODULE_SPAN</a>) <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=95>MODULE_RING_VECTOR_MODULE</a>; <a s=98>SUBMODULE_RING_VECTOR_MODULE_2</a>] <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`S = <a s=100>module_span</a> K (<a s=96>ring_vector_module</a> K) (L:A^2-&gt;bool)`</t> <a s=27>THEN</a>
+  <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(L:A^2-&gt;bool) <a s=101>SUBSET</a> S`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=102>EXPAND_TAC</a> <g>"S"</g> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=92>ring_vector_module</a>] <a s=27>THEN</a>
+    <a s=76>MATCH_MP_TAC</a> <a s=103>MODULE_SPAN_SUPERSET</a> <a s=27>THEN</a>
+    <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+      <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=41>SUBMODULE_LATTICE_MODULE_ALT</a>]) <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=104>RING_VECTOR_GROUP</a>; <a s=70>IN_ELIM_THM</a>] <a s=27>THEN</a> <a s=56>ASM_SIMP_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=41>SUBMODULE_LATTICE_MODULE_ALT</a>] <a s=35>o</a>
+    <a s=105>check</a> (<k>fun</k> th -&gt; <a s=106>rand</a>(<a s=107>concl</a> <a href="#L169">th</a>) = <t>`L:A^2-&gt;bool`</t>)) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(w:A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=44>ASM_SMT_TAC</a>[<a s=45>RING_VECTOR_2</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=104>RING_VECTOR_GROUP</a>; <a s=70>IN_ELIM_THM</a>] <a s=27>THEN</a>
+  <a s=59>X_GEN_TAC</a> <t>`u:A^2`</t> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=45>RING_VECTOR_2</a>] <a s=27>THEN</a>
+  <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=108>ring_div</a> K ((u:A^2)<a s=13>$</a>2) t <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+    <a s=108>ring_div</a> K (<a s=109>ring_sub</a> K ((u:A^2)<a s=13>$</a>1)
+                 (<a s=24>ring_mul</a> K (<a s=108>ring_div</a> K (u<a s=13>$</a>2) t) ((w:A^2)<a s=13>$</a>1))) s
+    <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=52>CONJ_TAC</a> <a s=27>THEN</a> <a s=110>RING_CARRIER_TAC</a>; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`c2 = <a s=108>ring_div</a> K ((u:A^2)<a s=13>$</a>2) t`</t> <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a>
+   <t>`c1 = <a s=108>ring_div</a> K (<a s=109>ring_sub</a> K ((u:A^2)<a s=13>$</a>1) (<a s=24>ring_mul</a> K c2 ((w:A^2)<a s=13>$</a>1))) s`</t> <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`(<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> K (((<a s=63>lambda</a> <v>i</v>. <a s=24>ring_mul</a> K c1 ((q:A^2)<a s=13>$</a><v>i</v>)):A^2)<a s=13>$</a><v>i</v>)
+       (((<a s=63>lambda</a> <v>i</v>. <a s=24>ring_mul</a> K c2 ((w:A^2)<a s=13>$</a><v>i</v>)):A^2)<a s=13>$</a><v>i</v>)):A^2 <a s=11>IN</a> S`</t>
+  <a s=47>MP_TAC</a> <a s=43>THENL</a>
+   [<a s=34>FIRST_ASSUM</a>(<a s=76>MATCH_MP_TAC</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt; <a s=112>can</a> (<a s=113>term_match</a> []
+      <t>`<a s=3>!</a><v>v</v> <v>w</v>. <v>v</v> <a s=11>IN</a> S <a s=5>/\</a> <v>w</v> <a s=11>IN</a> S
+             <a s=12>==&gt;</a> (<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> K ((<v>v</v>:A^2)<a s=13>$</a><v>i</v>) (<v>w</v><a s=13>$</a><v>i</v>)):A^2 <a s=11>IN</a> S`</t>)
+      (<a s=107>concl</a> <a href="#L189">th</a>))) <a s=27>THEN</a>
+    <a s=52>CONJ_TAC</a> <a s=27>THEN</a>
+    <a s=34>FIRST_ASSUM</a>(<a s=76>MATCH_MP_TAC</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt; <a s=112>can</a> (<a s=113>term_match</a> []
+      <t>`<a s=3>!</a><v>c</v> <v>v</v>. <v>c</v> <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <v>v</v> <a s=11>IN</a> S
+             <a s=12>==&gt;</a> (<a s=63>lambda</a> <v>i</v>. <a s=24>ring_mul</a> K <v>c</v> ((<v>v</v>:A^2)<a s=13>$</a><v>i</v>)):A^2 <a s=11>IN</a> S`</t>)
+      (<a s=107>concl</a> <a href="#L194">th</a>))) <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=114>UNDISCH_TAC</a> <t>`(L:A^2-&gt;bool) <a s=101>SUBSET</a> S`</t> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>] <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=76>MATCH_MP_TAC</a> <a s=115>EQ_IMP</a> <a s=27>THEN</a> <a s=116>AP_THM_TAC</a> <a s=27>THEN</a> <a s=117>AP_TERM_TAC</a> <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>] <a s=27>THEN</a>
+  <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`<a s=24>ring_mul</a> K (s:A) (<a s=119>ring_inv</a> K s) = <a s=81>ring_1</a> K <a s=5>/\</a>
+                <a s=24>ring_mul</a> K (t:A) (<a s=119>ring_inv</a> K t) = <a s=81>ring_1</a> K <a s=5>/\</a>
+                <a s=119>ring_inv</a> K s <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+                <a s=119>ring_inv</a> K t <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=56>ASM_SIMP_TAC</a>[<a s=120>FIELD_MUL_RINV</a>; <a s=121>RING_INV</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=102>EXPAND_TAC</a> <g>"c1"</g> <a s=27>THEN</a> <a s=102>EXPAND_TAC</a> <g>"c2"</g> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=122>ring_div</a>] <a s=27>THEN</a>
+  <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=114>UNDISCH_TAC</a> <t>`<a s=24>ring_mul</a> K (s:A) (<a s=119>ring_inv</a> K s) = <a s=81>ring_1</a> K`</t> <a s=27>THEN</a>
+    <a s=76>MATCH_MP_TAC</a>(<a s=123>RING_RULE</a>
+     <t>`<a s=24>ring_mul</a> (K:A ring) s is = <a s=81>ring_1</a> K
+      <a s=12>==&gt;</a> <a s=111>ring_add</a> K
+           (<a s=24>ring_mul</a> K (<a s=24>ring_mul</a> K (<a s=109>ring_sub</a> K u1 (<a s=24>ring_mul</a> K c w1)) is) s)
+           (<a s=24>ring_mul</a> K c w1) = u1`</t>) <a s=27>THEN</a>
+    <a s=25>REPEAT</a> <a s=52>CONJ_TAC</a> <a s=27>THEN</a> <a s=110>RING_CARRIER_TAC</a>;
+    <a s=114>UNDISCH_TAC</a> <t>`<a s=24>ring_mul</a> K (t:A) (<a s=119>ring_inv</a> K t) = <a s=81>ring_1</a> K`</t> <a s=27>THEN</a>
+    <a s=76>MATCH_MP_TAC</a>(<a s=123>RING_RULE</a>
+     <t>`<a s=24>ring_mul</a> (K:A ring) t it = <a s=81>ring_1</a> K
+      <a s=12>==&gt;</a> <a s=111>ring_add</a> K (<a s=24>ring_mul</a> K c1 (<a s=14>ring_0</a> K))
+           (<a s=24>ring_mul</a> K (<a s=24>ring_mul</a> K u2 it) t) = u2`</t>) <a s=27>THEN</a>
+    <a s=25>REPEAT</a> <a s=52>CONJ_TAC</a> <a s=27>THEN</a> <a s=110>RING_CARRIER_TAC</a>]);;
+
+<c>(* A submodule between two full lattices is a full lattice.                  *)</c>
+<k>let</k> <d s=124>FULL_LATTICE_BETWEEN</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>L</v> <v>M</v> <v>N</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <a s=79>full_lattice</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>L</v> <a s=5>/\</a> <a s=79>full_lattice</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>M</v> <a s=5>/\</a>
+        <a s=8>submodule</a> <v>R</v> (<a s=9>lattice_module</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>N</v> <a s=5>/\</a> <v>M</v> <a s=101>SUBSET</a> <v>N</v> <a s=5>/\</a> <v>N</v> <a s=101>SUBSET</a> <v>L</v>
+        <a s=12>==&gt;</a> <a s=79>full_lattice</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>N</v>`</t>,
+  <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>; <t>`N:A^2-&gt;bool`</t>]
+    <a s=1>SUBMODULE_LATTICE_MULTIPLES</a>) <a s=27>THEN</a>
+  <a s=50>ANTS_TAC</a> <a s=43>THENL</a>
+   [<a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=25>REPEAT</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+     [<a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>; <t>`L:A^2-&gt;bool`</t>]
+        <a s=125>FULL_LATTICE_VALUATION_BOUND</a>) <a s=27>THEN</a>
+      <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=74>ASM</a> <a s=75>SET_TAC</a>[];
+      <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`M:A^2-&gt;bool`</t>]
+        <a s=126>FULL_LATTICE_NONDEGENERATE</a>) <a s=27>THEN</a>
+      <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=74>ASM</a> <a s=75>SET_TAC</a>[];
+      <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`M:A^2-&gt;bool`</t>]
+        <a s=126>FULL_LATTICE_NONDEGENERATE</a>) <a s=27>THEN</a>
+      <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=74>ASM</a> <a s=75>SET_TAC</a>[]];
+    <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`s:A`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`t:A`</t> <a s=33>STRIP_ASSUME_TAC</a>))] <a s=27>THEN</a>
+  <a s=76>MATCH_MP_TAC</a> <a s=78>FULL_LATTICE_PARTS</a> <a s=27>THEN</a>
+  <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`s:A`</t>; <t>`t:A`</t>] <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]);;
+
+<c>(* The sum M + P of two R-submodules of K^2.                                 *)</c>
+<k>let</k> <d s=127>LATTICE_SUBMODULE_SUM</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) (<v>h</v>:B-&gt;A) <v>M</v> <v>P</v>.
+        <a s=128>ring_homomorphism</a>(<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=8>submodule</a> <v>R</v> (<a s=9>lattice_module</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>M</v> <a s=5>/\</a>
+        <a s=8>submodule</a> <v>R</v> (<a s=9>lattice_module</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>P</v>
+        <a s=12>==&gt;</a> <a s=8>submodule</a> <v>R</v> (<a s=9>lattice_module</a> (<v>R</v>,<v>K</v>) <v>h</v>)
+              {(<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> <v>K</v> (u<a s=13>$</a><v>i</v>) (v<a s=13>$</a><v>i</v>)):A^2 | u <a s=11>IN</a> <v>M</v> <a s=5>/\</a> v <a s=11>IN</a> <v>P</v>} <a s=5>/\</a>
+            <v>M</v> <a s=101>SUBSET</a>
+              {(<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> <v>K</v> (u<a s=13>$</a><v>i</v>) (v<a s=13>$</a><v>i</v>)):A^2 | u <a s=11>IN</a> <v>M</v> <a s=5>/\</a> v <a s=11>IN</a> <v>P</v>} <a s=5>/\</a>
+            <v>P</v> <a s=101>SUBSET</a>
+              {(<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> <v>K</v> (u<a s=13>$</a><v>i</v>) (v<a s=13>$</a><v>i</v>)):A^2 | u <a s=11>IN</a> <v>M</v> <a s=5>/\</a> v <a s=11>IN</a> <v>P</v>}`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a>
+   (<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=41>SUBMODULE_LATTICE_MODULE_ALT</a>])
+   (<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=41>SUBMODULE_LATTICE_MODULE_ALT</a>])))
+  <a s=27>THEN</a> <a s=38>RING_HOMOMORPHISM_CLAUSES_TAC</a> <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`(<a s=3>!</a><v>v</v>:A^2. <v>v</v> <a s=11>IN</a> M <a s=12>==&gt;</a> <v>v</v><a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <v>v</v><a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K) <a s=5>/\</a>
+    (<a s=3>!</a><v>v</v>:A^2. <v>v</v> <a s=11>IN</a> P <a s=12>==&gt;</a> <v>v</v><a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <v>v</v><a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K)`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=44>ASM_SMT_TAC</a>[<a s=45>RING_VECTOR_2</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=41>SUBMODULE_LATTICE_MODULE_ALT</a>; <a s=54>SUBSET</a>; <a s=70>IN_ELIM_THM</a>] <a s=27>THEN</a>
+  <a s=25>REPEAT</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=59>X_GEN_TAC</a> <t>`a:A^2`</t> <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`u:A^2`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`v:A^2`</t>
+      (<a s=29>CONJUNCTS_THEN2</a> <a s=33>STRIP_ASSUME_TAC</a> <a s=129>SUBST1_TAC</a>))) <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=45>RING_VECTOR_2</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=130>RING_ADD</a>];
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a>
+     [<t>`(<a s=63>lambda</a> <v>i</v>. <a s=14>ring_0</a> K):A^2`</t>; <t>`(<a s=63>lambda</a> <v>i</v>. <a s=14>ring_0</a> K):A^2`</t>] <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>] <a s=27>THEN</a>
+    <a s=131>SIMP_TAC</a>[<a s=132>RING_ADD_LZERO</a>; <a s=133>RING_0</a>];
+    <a s=59>X_GEN_TAC</a> <t>`a:A^2`</t> <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`u:A^2`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`v:A^2`</t>
+      (<a s=29>CONJUNCTS_THEN2</a> <a s=33>STRIP_ASSUME_TAC</a> <a s=129>SUBST1_TAC</a>))) <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`(<a s=63>lambda</a> <v>i</v>. <a s=134>ring_neg</a> K ((u:A^2)<a s=13>$</a><v>i</v>)):A^2`</t>;
+                          <t>`(<a s=63>lambda</a> <v>i</v>. <a s=134>ring_neg</a> K ((v:A^2)<a s=13>$</a><v>i</v>)):A^2`</t>] <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=135>RING_NEG_ADD</a>];
+    <a s=73>MAP_EVERY</a> <a s=59>X_GEN_TAC</a> [<t>`a:A^2`</t>; <t>`b:A^2`</t>] <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a>
+     (<a s=32>X_CHOOSE_THEN</a> <t>`u:A^2`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`v:A^2`</t>
+       (<a s=29>CONJUNCTS_THEN2</a> <a s=33>STRIP_ASSUME_TAC</a> <a s=129>SUBST1_TAC</a>)))
+     (<a s=32>X_CHOOSE_THEN</a> <t>`u':A^2`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`v':A^2`</t>
+       (<a s=29>CONJUNCTS_THEN2</a> <a s=33>STRIP_ASSUME_TAC</a> <a s=129>SUBST1_TAC</a>)))) <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a>
+     [<t>`(<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> K ((u:A^2)<a s=13>$</a><v>i</v>) ((u':A^2)<a s=13>$</a><v>i</v>)):A^2`</t>;
+      <t>`(<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> K ((v:A^2)<a s=13>$</a><v>i</v>) ((v':A^2)<a s=13>$</a><v>i</v>)):A^2`</t>] <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>] <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a>
+     <t>`(u:A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> u<a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+      (v:A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> v<a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+      (u':A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> u'<a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+      (v':A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> v'<a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+    <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a> [<a s=56>ASM_SIMP_TAC</a>[]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=52>CONJ_TAC</a> <a s=27>THEN</a> <a s=136>RING_IDENTITY_TAC</a>;
+    <a s=73>MAP_EVERY</a> <a s=59>X_GEN_TAC</a> [<t>`r:B`</t>; <t>`a:A^2`</t>] <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+     (<a s=32>X_CHOOSE_THEN</a> <t>`u:A^2`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`v:A^2`</t>
+       (<a s=29>CONJUNCTS_THEN2</a> <a s=33>STRIP_ASSUME_TAC</a> <a s=129>SUBST1_TAC</a>)))) <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a>
+     [<t>`(<a s=63>lambda</a> <v>i</v>. <a s=24>ring_mul</a> K ((h:B-&gt;A) r) ((u:A^2)<a s=13>$</a><v>i</v>)):A^2`</t>;
+      <t>`(<a s=63>lambda</a> <v>i</v>. <a s=24>ring_mul</a> K ((h:B-&gt;A) r) ((v:A^2)<a s=13>$</a><v>i</v>)):A^2`</t>] <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=137>RING_ADD_LDISTRIB</a>];
+    <a s=59>X_GEN_TAC</a> <t>`u:A^2`</t> <a s=27>THEN</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`u:A^2`</t>; <t>`(<a s=63>lambda</a> <v>i</v>. <a s=14>ring_0</a> K):A^2`</t>] <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=138>RING_ADD_RZERO</a>];
+    <a s=59>X_GEN_TAC</a> <t>`v:A^2`</t> <a s=27>THEN</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`(<a s=63>lambda</a> <v>i</v>. <a s=14>ring_0</a> K):A^2`</t>; <t>`v:A^2`</t>] <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=132>RING_ADD_LZERO</a>]]);;
+
+<c>(* Powers of a scalar from R map an R-submodule into itself.                 *)</c>
+<k>let</k> <d s=139>LATTICE_SCALAR_POW_SUBSET</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) (<v>h</v>:B-&gt;A) <v>L</v> <v>p</v> <v>k</v>.
+        <a s=128>ring_homomorphism</a>(<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <v>p</v> <a s=11>IN</a> <a s=22>ring_carrier</a> <v>R</v> <a s=5>/\</a>
+        <a s=8>submodule</a> <v>R</v> (<a s=9>lattice_module</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>L</v>
+        <a s=12>==&gt;</a> <a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> <v>K</v>
+                    (<a s=141>ring_matrix_scalar</a> <v>K</v> (<a s=142>ring_pow</a> <v>K</v> (<v>h</v> <v>p</v>) <v>k</v>):A^2^2)) <v>L</v>
+            <a s=101>SUBSET</a> <v>L</v>`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+   (<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=41>SUBMODULE_LATTICE_MODULE_ALT</a>])))
+  <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=55>FORALL_IN_IMAGE</a>] <a s=27>THEN</a> <a s=59>X_GEN_TAC</a> <t>`v:A^2`</t> <a s=27>THEN</a>
+  <a s=60>DISCH_TAC</a> <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(h:B-&gt;A) p <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=44>ASM_SMT_TAC</a>[<a s=143>RING_HOMOMORPHISM_IN_CARRIER</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=144>RING_MATRIX_VECTOR_MUL_SCALAR</a>; <a s=145>RING_POW</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`<a s=142>ring_pow</a> K ((h:B-&gt;A) p) k = h (<a s=142>ring_pow</a> R p k)`</t>
+  <a s=129>SUBST1_TAC</a> <a s=43>THENL</a> [<a s=44>ASM_SMT_TAC</a>[<a s=146>RING_HOMOMORPHISM_POW</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=147>FIRST_X_ASSUM</a> <a s=76>MATCH_MP_TAC</a> <a s=27>THEN</a> <a s=56>ASM_SIMP_TAC</a>[<a s=145>RING_POW</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* lattice_vertex_within is reflexive and additive.                          *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* lattice_vertex_within n x x.                                              *)</c>
+<k>let</k> <d s=148>LATTICE_VERTEX_WITHIN_REFL</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>n</v> <v>x</v>.
+        <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <v>p</v> <a s=11>IN</a> <a s=22>ring_carrier</a> <v>R</v> <a s=5>/\</a>
+        <v>x</v> <a s=11>IN</a> <a s=149>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+        <a s=12>==&gt;</a> <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>n</v> <v>x</v> <v>x</v>`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+   (<a s=47>MP_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=151>IN_LATTICE_VERTICES</a>]))) <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`L:A^2-&gt;bool`</t> <a s=33>STRIP_ASSUME_TAC</a>) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=36>MATCH_MP</a> <a s=37>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=152>lattice_vertex_within</a>; <a s=153>lattice_within</a>] <a s=27>THEN</a>
+  <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`L:A^2-&gt;bool`</t>; <t>`L:A^2-&gt;bool`</t>] <a s=27>THEN</a>
+  <a s=51>ASM_REWRITE_TAC</a>[<a s=154>SUBSET_REFL</a>] <a s=27>THEN</a>
+  <a s=76>MATCH_MP_TAC</a> <a s=139>LATTICE_SCALAR_POW_SUBSET</a> <a s=27>THEN</a> <a s=62>EXISTS_TAC</a> <t>`R:B ring`</t> <a s=27>THEN</a>
+  <a s=155>ASM_MESON_TAC</a>[<a s=156>full_lattice</a>]);;
+
+<c>(* lattice_vertex_within is additive, for any unit c of K (the sum M + c^n   *)</c>
+<c>(* N).                                                                       *)</c>
+<k>let</k> <d s=157>LATTICE_VERTEX_WITHIN_ADD_GEN</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>c</v> <v>n</v> <v>m</v> <v>x</v> <v>y</v> <v>z</v>.
+        <a s=128>ring_homomorphism</a>(<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=158>ring_unit</a> <v>K</v> <v>c</v> <a s=5>/\</a>
+        <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>c</v> <v>n</v> <v>x</v> <v>y</v> <a s=5>/\</a>
+        <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>c</v> <v>m</v> <v>y</v> <v>z</v>
+        <a s=12>==&gt;</a> <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> <v>c</v> (<v>n</v> <m c=1>+</m> <v>m</v>) <v>x</v> <v>z</v>`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=152>lattice_vertex_within</a>; <a s=153>lattice_within</a>] <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+   (<a s=29>CONJUNCTS_THEN2</a>
+     (<a s=32>X_CHOOSE_THEN</a> <t>`L:A^2-&gt;bool`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`M:A^2-&gt;bool`</t>
+        <a s=33>STRIP_ASSUME_TAC</a>))
+     (<a s=32>X_CHOOSE_THEN</a> <t>`M':A^2-&gt;bool`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`N:A^2-&gt;bool`</t>
+        <a s=33>STRIP_ASSUME_TAC</a>))))) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=10>?</a><v>d</v>. <a s=158>ring_unit</a> K <v>d</v> <a s=5>/\</a>
+        M' = <a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K (<a s=141>ring_matrix_scalar</a> K <v>d</v>:A^2^2)) M`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`M:A^2-&gt;bool`</t>;
+                   <t>`M':A^2-&gt;bool`</t>] <a s=162>LATTICE_VERTEX_EQ</a>) <a s=27>THEN</a>
+    <a s=44>ASM_SMT_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=30>ASSUME_TAC</a> <a s=35>o</a> <a s=36>MATCH_MP</a> <a s=163>RING_UNIT_INV</a> <a s=35>o</a>
+    <a s=105>check</a> (<k>fun</k> th -&gt; <a s=107>concl</a> <a href="#L388">th</a> = <t>`<a s=158>ring_unit</a> K (d:A)`</t>)) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`(c:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> (d:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+    <a s=119>ring_inv</a> K d <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+    <a s=24>ring_mul</a> K (<a s=119>ring_inv</a> K d) d = <a s=81>ring_1</a> K`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=56>ASM_SIMP_TAC</a>[<a s=164>RING_UNIT_IN_CARRIER</a>; <a s=165>RING_MUL_LINV</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>X</v>:A^2-&gt;bool. <a s=79>full_lattice</a> (R,K) (h:B-&gt;A) <v>X</v>
+                  <a s=12>==&gt;</a> <v>X</v> <a s=101>SUBSET</a> <a s=166>group_carrier</a>(<a s=167>ring_vector_group</a> K)`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=168>MESON_TAC</a>[<a s=169>FULL_LATTICE_IMP_SUBSET</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a>
+   [<t>`L:A^2-&gt;bool`</t>;
+    <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+             (<a s=141>ring_matrix_scalar</a> K (<a s=119>ring_inv</a> K d):A^2^2)) N`</t>] <a s=27>THEN</a>
+  <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=79>full_lattice</a> (R,K) (h:B-&gt;A)
+     (<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+              (<a s=141>ring_matrix_scalar</a> K (<a s=119>ring_inv</a> K d):A^2^2)) N)`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=76>MATCH_MP_TAC</a> <a s=170>FULL_LATTICE_IMAGE</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=76>MATCH_MP_TAC</a> <a s=171>RING_MATRIX_SCALAR_GENERAL_LINEAR_GROUP</a> <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[];
+    <a s=51>ASM_REWRITE_TAC</a>[]] <a s=27>THEN</a>
+  <c>(* the same vertex as N *)</c>
+  <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=147>FIRST_X_ASSUM</a>(<a s=129>SUBST1_TAC</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt;
+      <a s=172>lhs</a>(<a s=107>concl</a> <a href="#L416">th</a>) = <t>`z:(A^2-&gt;bool)-&gt;bool`</t>)) <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`N:A^2-&gt;bool`</t>;
+     <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+              (<a s=141>ring_matrix_scalar</a> K (<a s=119>ring_inv</a> K d):A^2^2)) N`</t>]
+      <a s=162>LATTICE_VERTEX_EQ</a>) <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=28>DISCH_THEN</a> <a s=129>SUBST1_TAC</a> <a s=27>THEN</a>
+    <a s=62>EXISTS_TAC</a> <t>`<a s=119>ring_inv</a> K d:A`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <c>(* d^-1 M' = M *)</c>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+            (<a s=141>ring_matrix_scalar</a> K (<a s=119>ring_inv</a> K d):A^2^2)) M' = M`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=173>IMAGE_RING_MATRIX_VECTOR_MUL_SCALAR_SCALAR</a>; <a s=121>RING_INV</a>] <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=174>RING_MATRIX_SCALAR_1</a>] <a s=27>THEN</a>
+    <a s=76>MATCH_MP_TAC</a> <a s=175>IMAGE_RING_MATRIX_VECTOR_MUL_1</a> <a s=27>THEN</a> <a s=56>ASM_SIMP_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=46>ALL_TAC</a>;
+    <a s=176>TRANS_TAC</a> <a s=177>SUBSET_TRANS</a> <t>`M:A^2-&gt;bool`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=147>FIRST_X_ASSUM</a>((<k>fun</k> th -&gt; <a s=178>GEN_REWRITE_TAC</a> <a s=179>RAND_CONV</a> [<a s=84>SYM</a> <a href="#L438">th</a>]) <a s=35>o</a>
+      <a s=105>check</a> (<k>fun</k> th -&gt; <a s=106>rand</a>(<a s=107>concl</a> <a href="#L439">th</a>) = <t>`M:A^2-&gt;bool`</t>)) <a s=27>THEN</a>
+    <a s=76>MATCH_MP_TAC</a> <a s=180>IMAGE_SUBSET</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]] <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=181>RING_POW_ADD</a>; <a s=94>GSYM</a> <a s=173>IMAGE_RING_MATRIX_VECTOR_MUL_SCALAR_SCALAR</a>;
+               <a s=145>RING_POW</a>] <a s=27>THEN</a>
+  <a s=176>TRANS_TAC</a> <a s=177>SUBSET_TRANS</a>
+   <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+            (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K c m):A^2^2)) M`</t> <a s=27>THEN</a>
+  <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=42>SUBGOAL_THEN</a>
+     <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+              (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K c n):A^2^2))
+       (<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K c m):A^2^2)) L) =
+      <a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+              (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K c m):A^2^2))
+       (<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K c n):A^2^2)) L)`</t>
+    <a s=129>SUBST1_TAC</a> <a s=43>THENL</a>
+     [<a s=76>MATCH_MP_TAC</a> <a s=182>IMAGE_RING_MATRIX_VECTOR_MUL_SCALAR_COMM</a> <a s=27>THEN</a>
+      <a s=56>ASM_SIMP_TAC</a>[<a s=183>RING_MATRIX_SCALAR</a>; <a s=145>RING_POW</a>];
+      <a s=76>MATCH_MP_TAC</a> <a s=180>IMAGE_SUBSET</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]];
+    <a s=34>FIRST_ASSUM</a>((<k>fun</k> th -&gt; <a s=178>GEN_REWRITE_TAC</a> (<a s=184>LAND_CONV</a> <a s=35>o</a> <a s=179>RAND_CONV</a>) [<a s=84>SYM</a> <a href="#L460">th</a>]) <a s=35>o</a>
+      <a s=105>check</a> (<k>fun</k> th -&gt; <a s=106>rand</a>(<a s=107>concl</a> <a href="#L461">th</a>) = <t>`M:A^2-&gt;bool`</t>)) <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a> <t>`(M':A^2-&gt;bool) <a s=101>SUBSET</a> <a s=166>group_carrier</a>(<a s=167>ring_vector_group</a> K)`</t>
+    <a s=30>ASSUME_TAC</a> <a s=43>THENL</a> [<a s=56>ASM_SIMP_TAC</a>[]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`K:A ring`</t>;
+      <t>`<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K c m):A^2^2`</t>; <t>`<a s=119>ring_inv</a> K d:A`</t>;
+      <t>`M':A^2-&gt;bool`</t>] <a s=182>IMAGE_RING_MATRIX_VECTOR_MUL_SCALAR_COMM</a>) <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=183>RING_MATRIX_SCALAR</a>; <a s=145>RING_POW</a>] <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a> <a s=129>SUBST1_TAC</a> <a s=27>THEN</a>
+    <a s=76>MATCH_MP_TAC</a> <a s=180>IMAGE_SUBSET</a> <a s=27>THEN</a>
+    <a s=114>UNDISCH_TAC</a>
+     <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+              (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K c m):A^2^2)) M' <a s=101>SUBSET</a> N`</t> <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[]]);;
+
+<k>let</k> <d s=185>LATTICE_VERTEX_WITHIN_ADD</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>x</v> <v>y</v> <v>z</v> <v>n</v> <v>m</v>.
+        <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>n</v> <v>x</v> <v>y</v> <a s=5>/\</a>
+        <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>m</v> <v>y</v> <v>z</v>
+        <a s=12>==&gt;</a> <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) (<v>n</v> <m c=1>+</m> <v>m</v>) <v>x</v> <v>z</v>`</t>,
+  <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=157>LATTICE_VERTEX_WITHIN_ADD_GEN</a> <a s=27>THEN</a>
+  <a s=62>EXISTS_TAC</a> <t>`y:(A^2-&gt;bool)-&gt;bool`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=36>MATCH_MP</a> <a s=37>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=186>ring_irreducible</a>]) <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=187>FIELD_UNIT</a>] <a s=27>THEN</a>
+  <a s=44>ASM_SMT_TAC</a>[<a s=188>RING_MONOMORPHISM_EQ_0</a>; <a s=143>RING_HOMOMORPHISM_IN_CARRIER</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* lattice_vertex_within and the distance in the tree.                       *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* A sequence of vertices in which each step stays or follows an edge joins  *)</c>
+<c>(* its ends within its length.                                               *)</c>
+<k>let</k> <d s=189>GRAPH_DISTANCE_STUTTER</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>E</v> (<v>q</v>:num-&gt;A) <v>n</v>.
+        (<a s=3>!</a><v>k</v>. <v>k</v> <m c=2>&lt;</m> <v>n</v> <a s=12>==&gt;</a> <v>q</v>(<v>k</v> <m c=1>+</m> 1) = <v>q</v> <v>k</v> <a s=15>\/</a> {<v>q</v> <v>k</v>,<v>q</v>(<v>k</v> <m c=1>+</m> 1)} <a s=11>IN</a> <v>E</v>)
+        <a s=12>==&gt;</a> <a s=193>graph_reachable</a> <v>E</v> (<v>q</v> 0) (<v>q</v> <v>n</v>) <a s=5>/\</a>
+            <a s=194>graph_distance</a> <v>E</v> (<v>q</v> 0) (<v>q</v> <v>n</v>) <m c=0>&lt;=</m> <v>n</v>`</t>,
+  <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=195>INDUCT_TAC</a> <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=196>GRAPH_REACHABLE_REFL</a>; <a s=197>GRAPH_DISTANCE_REFL</a>; <a s=198>LE_REFL</a>] <a s=27>THEN</a>
+  <a s=60>DISCH_TAC</a> <a s=27>THEN</a> <a s=147>FIRST_X_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=105>check</a> (<a s=199>is_imp</a> <a s=35>o</a> <a s=107>concl</a>)) <a s=27>THEN</a>
+  <a s=50>ANTS_TAC</a> <a s=43>THENL</a>
+   [<a s=59>X_GEN_TAC</a> <t>`k:num`</t> <a s=27>THEN</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a> <a s=147>FIRST_X_ASSUM</a> <a s=76>MATCH_MP_TAC</a> <a s=27>THEN</a>
+    <a s=200>ASM_ARITH_TAC</a>;
+    <a s=80>STRIP_TAC</a>] <a s=27>THEN</a>
+  <a s=147>FIRST_X_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=201>SPEC</a> <t>`n:num`</t>) <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=202>ARITH_RULE</a> <t>`n <m c=2>&lt;</m> <a s=203>SUC</a> n`</t>; <a s=204>ADD1</a>] <a s=27>THEN</a> <a s=80>STRIP_TAC</a> <a s=43>THENL</a>
+   [<a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=200>ASM_ARITH_TAC</a>;
+    <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+     [<a s=76>MATCH_MP_TAC</a> <a s=205>GRAPH_REACHABLE_TRANS</a> <a s=27>THEN</a>
+      <a s=62>EXISTS_TAC</a> <t>`(q:num-&gt;A) n`</t> <a s=27>THEN</a>
+      <a s=56>ASM_SIMP_TAC</a>[<a s=206>GRAPH_EDGE_IMP_REACHABLE</a>];
+      <a s=176>TRANS_TAC</a> <a s=207>LE_TRANS</a> <t>`<a s=194>graph_distance</a> E ((q:num-&gt;A) 0) (q n) <m c=1>+</m> 1`</t> <a s=27>THEN</a>
+      <a s=56>ASM_SIMP_TAC</a>[<a s=208>GRAPH_DISTANCE_EDGE</a>; <a s=209>LE_ADD_RCANCEL</a>]]]);;
+
+<c>(* The ends of an edge are lattice_vertex_within 1.                          *)</c>
+<k>let</k> <d s=210>BRUHAT_TITS_EDGE_WITHIN</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>x</v> <v>y</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        {<v>x</v>,<v>y</v>} <a s=11>IN</a> <a s=211>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>
+        <a s=12>==&gt;</a> <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) 1 <v>x</v> <v>y</v>`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=36>MATCH_MP</a> <a s=37>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=186>ring_irreducible</a>]) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`<a s=158>ring_unit</a> K ((h:B-&gt;A) p)`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=56>ASM_SIMP_TAC</a>[<a s=187>FIELD_UNIT</a>] <a s=27>THEN</a>
+    <a s=44>ASM_SMT_TAC</a>[<a s=188>RING_MONOMORPHISM_EQ_0</a>; <a s=143>RING_HOMOMORPHISM_IN_CARRIER</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>L</v> <v>L'</v>. <a s=79>full_lattice</a> (R,K) (h:B-&gt;A) <v>L</v> <a s=5>/\</a> <a s=79>full_lattice</a> (R,K) h <v>L'</v> <a s=5>/\</a>
+           <a s=212>adjacent_lattice</a> (R,K) h <v>L</v> <v>L'</v>
+           <a s=12>==&gt;</a> <a s=150>lattice_vertex_within</a> (R,K) h (h p) 1
+                 (<a s=213>lattice_vertex</a> (R,K) h <v>L</v>) (<a s=213>lattice_vertex</a> (R,K) h <v>L'</v>)`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=73>MAP_EVERY</a> <a s=59>X_GEN_TAC</a> [<t>`L:A^2-&gt;bool`</t>; <t>`L':A^2-&gt;bool`</t>] <a s=27>THEN</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+    <a s=147>FIRST_X_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=214>adjacent_lattice</a>]) <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`w:B`</t> <a s=33>STRIP_ASSUME_TAC</a>) <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=152>lattice_vertex_within</a>; <a s=153>lattice_within</a>] <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`L:A^2-&gt;bool`</t>; <t>`L':A^2-&gt;bool`</t>] <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=56>ASM_SIMP_TAC</a>[<a s=215>RING_POW_1</a>; <a s=164>RING_UNIT_IN_CARRIER</a>] <a s=27>THEN</a>
+    <a s=25>REPEAT</a>(<a s=147>FIRST_X_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=216>REWRITE_RULE</a>[<a s=217>PSUBSET</a>] <a s=35>o</a>
+      <a s=105>check</a> (<a s=112>can</a> (<a s=113>term_match</a> [] <t>`(a:A^2-&gt;bool) <a s=218>PSUBSET</a> b`</t>) <a s=35>o</a> <a s=107>concl</a>))) <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`p:B`</t>; <t>`w:B`</t>] <a s=219>DVR_IRREDUCIBLE_ASSOCIATES</a>) <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`u:B`</t> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+      <a s=220>SUBST_ALL_TAC</a>)) <a s=27>THEN</a>
+    <a s=34>FIRST_ASSUM</a>(<a s=30>ASSUME_TAC</a> <a s=35>o</a> <a s=36>MATCH_MP</a> <a s=164>RING_UNIT_IN_CARRIER</a>) <a s=27>THEN</a>
+    <a s=114>UNDISCH_TAC</a>
+     <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+              (<a s=141>ring_matrix_scalar</a> K ((h:B-&gt;A) (<a s=24>ring_mul</a> R p u)):A^2^2)) L
+      <a s=101>SUBSET</a> L'`</t> <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`L:A^2-&gt;bool`</t>; <t>`u:B`</t>]
+      <a s=221>LATTICE_SCALAR_UNIT</a>) <a s=27>THEN</a>
+    <a s=50>ANTS_TAC</a> <a s=43>THENL</a> [<a s=44>ASM_SMT_TAC</a>[<a s=156>full_lattice</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`K:A ring`</t>; <t>`(h:B-&gt;A) u`</t>; <t>`(h:B-&gt;A) p`</t>; <t>`L:A^2-&gt;bool`</t>]
+      <a s=173>IMAGE_RING_MATRIX_VECTOR_MUL_SCALAR_SCALAR</a>) <a s=27>THEN</a>
+    <a s=50>ANTS_TAC</a> <a s=43>THENL</a>
+     [<a s=44>ASM_SMT_TAC</a>[<a s=169>FULL_LATTICE_IMP_SUBSET</a>; <a s=143>RING_HOMOMORPHISM_IN_CARRIER</a>];
+      <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a> <t>`(h:B-&gt;A) (<a s=24>ring_mul</a> R p u) = <a s=24>ring_mul</a> K (h p) (h u)`</t>
+    <a s=129>SUBST1_TAC</a> <a s=43>THENL</a> [<a s=44>ASM_SMT_TAC</a>[<a s=222>RING_HOMOMORPHISM_MUL</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=129>SUBST1_TAC</a> <a s=35>o</a> <a s=84>SYM</a>) <a s=27>THEN</a> <a s=28>DISCH_THEN</a> <a s=129>SUBST1_TAC</a> <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=114>UNDISCH_TAC</a> <t>`{x,y} <a s=11>IN</a> <a s=211>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t> <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=223>bruhat_tits_edges</a>; <a s=224>IN_RELATION_GRAPH</a>] <a s=27>THEN</a>
+  <a s=80>STRIP_TAC</a> <a s=43>THENL</a>
+   [<a s=155>ASM_MESON_TAC</a>[];
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`(h:B-&gt;A) p`</t>; <t>`1`</t>;
+                   <t>`x:(A^2-&gt;bool)-&gt;bool`</t>; <t>`y:(A^2-&gt;bool)-&gt;bool`</t>]
+      <a s=225>LATTICE_VERTEX_WITHIN_SYM</a>) <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=28>DISCH_THEN</a> <a s=129>SUBST1_TAC</a> <a s=27>THEN</a> <a s=155>ASM_MESON_TAC</a>[]]);;
+
+<c>(* lattice_vertex_within n bounds the distance by n: the chain M + p^k L.    *)</c>
+<k>let</k> <d s=226>LATTICE_VERTEX_WITHIN_IMP_DISTANCE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>n</v> <v>x</v> <v>y</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>n</v> <v>x</v> <v>y</v>
+        <a s=12>==&gt;</a> <a s=194>graph_distance</a> (<a s=211>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>x</v> <v>y</v> <m c=0>&lt;=</m> <v>n</v>`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=152>lattice_vertex_within</a>; <a s=153>lattice_within</a>] <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+   (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+    (<a s=32>X_CHOOSE_THEN</a> <t>`L:A^2-&gt;bool`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`M:A^2-&gt;bool`</t>
+      <a s=33>STRIP_ASSUME_TAC</a>))))) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=36>MATCH_MP</a> <a s=37>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=186>ring_irreducible</a>]) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(h:B-&gt;A) p <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <a s=158>ring_unit</a> K (h p)`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=56>ASM_SIMP_TAC</a>[<a s=187>FIELD_UNIT</a>] <a s=27>THEN</a>
+    <a s=44>ASM_SMT_TAC</a>[<a s=188>RING_MONOMORPHISM_EQ_0</a>; <a s=143>RING_HOMOMORPHISM_IN_CARRIER</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=8>submodule</a> R (<a s=9>lattice_module</a> (R,K) (h:B-&gt;A)) L <a s=5>/\</a>
+    <a s=8>submodule</a> R (<a s=9>lattice_module</a> (R,K) h) M <a s=5>/\</a>
+    L <a s=101>SUBSET</a> <a s=166>group_carrier</a>(<a s=167>ring_vector_group</a> K) <a s=5>/\</a>
+    M <a s=101>SUBSET</a> <a s=166>group_carrier</a>(<a s=167>ring_vector_group</a> K)`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=44>ASM_SMT_TAC</a>[<a s=156>full_lattice</a>; <a s=169>FULL_LATTICE_IMP_SUBSET</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a>
+   <t>`P = \<v>k</v>. <a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                    (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K ((h:B-&gt;A) p) <v>k</v>):A^2^2))
+                  (L:A^2-&gt;bool)`</t> <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a>
+   <t>`S = \<v>k</v>. {(<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> K ((u:A^2)<a s=13>$</a><v>i</v>) ((v:A^2)<a s=13>$</a><v>i</v>)):A^2 |
+             u <a s=11>IN</a> (M:A^2-&gt;bool) <a s=5>/\</a> v <a s=11>IN</a> (P:num-&gt;A^2-&gt;bool) <v>k</v>}`</t> <a s=27>THEN</a>
+  <c>(* the multiples of L *)</c>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>k</v>. <a s=79>full_lattice</a> (R,K) (h:B-&gt;A) ((P:num-&gt;A^2-&gt;bool) <v>k</v>) <a s=5>/\</a>
+        P <v>k</v> <a s=101>SUBSET</a> L <a s=5>/\</a> P(<v>k</v> <m c=1>+</m> 1) <a s=101>SUBSET</a> P <v>k</v> <a s=5>/\</a>
+        <a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                (<a s=141>ring_matrix_scalar</a> K ((h:B-&gt;A) p):A^2^2)) (P <v>k</v>) =
+        P(<v>k</v> <m c=1>+</m> 1)`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=102>EXPAND_TAC</a> <g>"P"</g> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a>
+     <t>`<a s=79>full_lattice</a> (R,K) (h:B-&gt;A)
+       (<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K (h p) k):A^2^2)) L)`</t>
+    <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=76>MATCH_MP_TAC</a> <a s=170>FULL_LATTICE_IMAGE</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+      <a s=76>MATCH_MP_TAC</a> <a s=171>RING_MATRIX_SCALAR_GENERAL_LINEAR_GROUP</a> <a s=27>THEN</a>
+      <a s=56>ASM_SIMP_TAC</a>[<a s=227>RING_UNIT_POW</a>];
+      <a s=51>ASM_REWRITE_TAC</a>[]] <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a>
+     <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+              (<a s=141>ring_matrix_scalar</a> K ((h:B-&gt;A) p):A^2^2))
+       (<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K (h p) k):A^2^2)) L) =
+      <a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+              (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K (h p) (k <m c=1>+</m> 1)):A^2^2)) L`</t>
+    (<k>fun</k> th -&gt; <a s=53>REWRITE_TAC</a>[<a href="#L636">th</a>] <a s=27>THEN</a> <a s=30>ASSUME_TAC</a> <a href="#L636">th</a>) <a s=43>THENL</a>
+     [<a s=56>ASM_SIMP_TAC</a>[<a s=173>IMAGE_RING_MATRIX_VECTOR_MUL_SCALAR_SCALAR</a>; <a s=145>RING_POW</a>] <a s=27>THEN</a>
+      <a s=53>REWRITE_TAC</a>[<a s=94>GSYM</a> <a s=204>ADD1</a>; <a s=228>ring_pow</a>];
+      <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+     [<a s=76>MATCH_MP_TAC</a> <a s=139>LATTICE_SCALAR_POW_SUBSET</a> <a s=27>THEN</a> <a s=62>EXISTS_TAC</a> <t>`R:B ring`</t> <a s=27>THEN</a>
+      <a s=51>ASM_REWRITE_TAC</a>[];
+      <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=147>FIRST_X_ASSUM</a>(<a s=129>SUBST1_TAC</a> <a s=35>o</a> <a s=84>SYM</a>) <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>;
+     <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+              (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K ((h:B-&gt;A) p) k):A^2^2)) L`</t>;
+     <t>`p:B`</t>; <t>`1`</t>] <a s=139>LATTICE_SCALAR_POW_SUBSET</a>) <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=215>RING_POW_1</a>] <a s=27>THEN</a> <a s=28>DISCH_THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=27>THEN</a>
+    <a s=44>ASM_SMT_TAC</a>[<a s=156>full_lattice</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>k</v>. <a s=79>full_lattice</a> (R,K) (h:B-&gt;A) ((S:num-&gt;A^2-&gt;bool) <v>k</v>) <a s=5>/\</a>
+        M <a s=101>SUBSET</a> S <v>k</v> <a s=5>/\</a> (P:num-&gt;A^2-&gt;bool) <v>k</v> <a s=101>SUBSET</a> S <v>k</v> <a s=5>/\</a>
+        S <v>k</v> <a s=101>SUBSET</a> L <a s=5>/\</a> S(<v>k</v> <m c=1>+</m> 1) <a s=101>SUBSET</a> S <v>k</v> <a s=5>/\</a>
+        <a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                (<a s=141>ring_matrix_scalar</a> K ((h:B-&gt;A) p):A^2^2)) (S <v>k</v>)
+        <a s=101>SUBSET</a> S(<v>k</v> <m c=1>+</m> 1)`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=26>GEN_TAC</a> <a s=27>THEN</a>
+    <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=201>SPEC</a> <t>`k:num`</t>) <a s=27>THEN</a>
+    <a s=34>FIRST_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=201>SPEC</a> <t>`k <m c=1>+</m> 1`</t> <a s=35>o</a> <a s=105>check</a> (<a s=229>is_forall</a> <a s=35>o</a> <a s=107>concl</a>)) <a s=27>THEN</a>
+    <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`M:A^2-&gt;bool`</t>;
+                   <t>`(P:num-&gt;A^2-&gt;bool) k`</t>] <a s=127>LATTICE_SUBMODULE_SUM</a>) <a s=27>THEN</a>
+    <a s=50>ANTS_TAC</a> <a s=43>THENL</a> [<a s=44>ASM_SMT_TAC</a>[<a s=156>full_lattice</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=102>EXPAND_TAC</a> <g>"S"</g> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+    <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+      <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=41>SUBMODULE_LATTICE_MODULE_ALT</a>] <a s=35>o</a>
+      <a s=105>check</a> (<k>fun</k> th -&gt; <a s=106>rand</a>(<a s=107>concl</a> <a href="#L670">th</a>) = <t>`L:A^2-&gt;bool`</t>)) <a s=27>THEN</a>
+    <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+      <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=41>SUBMODULE_LATTICE_MODULE_ALT</a>] <a s=35>o</a>
+      <a s=105>check</a> (<k>fun</k> th -&gt; <a s=106>rand</a>(<a s=107>concl</a> <a href="#L673">th</a>) = <t>`M:A^2-&gt;bool`</t>)) <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a>
+     <t>`{(<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> K ((u:A^2)<a s=13>$</a><v>i</v>) ((v:A^2)<a s=13>$</a><v>i</v>)):A^2 |
+       u <a s=11>IN</a> M <a s=5>/\</a> v <a s=11>IN</a> (P:num-&gt;A^2-&gt;bool) k} <a s=101>SUBSET</a> L`</t>
+    <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=70>IN_ELIM_THM</a>] <a s=27>THEN</a> <a s=59>X_GEN_TAC</a> <t>`z:A^2`</t> <a s=27>THEN</a>
+      <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`u:A^2`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`v:A^2`</t>
+        (<a s=29>CONJUNCTS_THEN2</a> <a s=33>STRIP_ASSUME_TAC</a> <a s=129>SUBST1_TAC</a>))) <a s=27>THEN</a>
+      <a s=147>FIRST_X_ASSUM</a>(<a s=76>MATCH_MP_TAC</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt;
+        <a s=112>can</a> (<a s=113>term_match</a> [] <t>`<a s=3>!</a><v>v</v> <v>w</v>. <v>v</v> <a s=11>IN</a> L <a s=5>/\</a> <v>w</v> <a s=11>IN</a> L
+          <a s=12>==&gt;</a> (<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> K ((<v>v</v>:A^2)<a s=13>$</a><v>i</v>) (<v>w</v><a s=13>$</a><v>i</v>)):A^2 <a s=11>IN</a> L`</t>)
+        (<a s=107>concl</a> <a href="#L681">th</a>))) <a s=27>THEN</a>
+      <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+       [<a s=114>UNDISCH_TAC</a> <t>`(M:A^2-&gt;bool) <a s=101>SUBSET</a> L`</t>;
+        <a s=114>UNDISCH_TAC</a> <t>`(P:num-&gt;A^2-&gt;bool) k <a s=101>SUBSET</a> L`</t>] <a s=27>THEN</a>
+      <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>] <a s=27>THEN</a> <a s=28>DISCH_THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=27>THEN</a>
+      <a s=51>ASM_REWRITE_TAC</a>[];
+      <a s=51>ASM_REWRITE_TAC</a>[]] <a s=27>THEN</a>
+    <a s=25>REPEAT</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+     [<a s=76>MATCH_MP_TAC</a> <a s=124>FULL_LATTICE_BETWEEN</a> <a s=27>THEN</a>
+      <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`p:B`</t>; <t>`L:A^2-&gt;bool`</t>; <t>`M:A^2-&gt;bool`</t>] <a s=27>THEN</a>
+      <a s=51>ASM_REWRITE_TAC</a>[];
+      <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=70>IN_ELIM_THM</a>] <a s=27>THEN</a> <a s=59>X_GEN_TAC</a> <t>`z:A^2`</t> <a s=27>THEN</a>
+      <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`u:A^2`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`v:A^2`</t>
+        (<a s=29>CONJUNCTS_THEN2</a> <a s=33>STRIP_ASSUME_TAC</a> <a s=129>SUBST1_TAC</a>))) <a s=27>THEN</a>
+      <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`u:A^2`</t>; <t>`v:A^2`</t>] <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+      <a s=114>UNDISCH_TAC</a> <t>`(P:num-&gt;A^2-&gt;bool)(k <m c=1>+</m> 1) <a s=101>SUBSET</a> P k`</t> <a s=27>THEN</a>
+      <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>] <a s=27>THEN</a> <a s=28>DISCH_THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=27>THEN</a>
+      <a s=51>ASM_REWRITE_TAC</a>[];
+      <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=55>FORALL_IN_IMAGE</a>; <a s=70>IN_ELIM_THM</a>] <a s=27>THEN</a>
+      <a s=59>X_GEN_TAC</a> <t>`z:A^2`</t> <a s=27>THEN</a>
+      <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`u:A^2`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`v:A^2`</t>
+        (<a s=29>CONJUNCTS_THEN2</a> <a s=33>STRIP_ASSUME_TAC</a> <a s=129>SUBST1_TAC</a>))) <a s=27>THEN</a>
+      <a s=42>SUBGOAL_THEN</a> <t>`<a s=230>ring_vector</a> K (u:A^2) <a s=5>/\</a> <a s=230>ring_vector</a> K (v:A^2)`</t>
+      <a s=47>MP_TAC</a> <a s=43>THENL</a>
+       [<a s=52>CONJ_TAC</a> <a s=43>THENL</a> [<a s=56>ASM_SIMP_TAC</a>[]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+        <a s=147>FIRST_X_ASSUM</a>(<a s=76>MATCH_MP_TAC</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt; <a s=107>concl</a> <a href="#L709">th</a> =
+          <t>`<a s=3>!</a><v>v</v>:A^2. <v>v</v> <a s=11>IN</a> L <a s=12>==&gt;</a> <a s=230>ring_vector</a> (K:A ring) <v>v</v>`</t>)) <a s=27>THEN</a>
+        <a s=34>FIRST_ASSUM</a>(<a s=76>MATCH_MP_TAC</a> <a s=35>o</a> <a s=216>REWRITE_RULE</a>[<a s=54>SUBSET</a>] <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt;
+          <a s=107>concl</a> <a href="#L711">th</a> = <t>`(P:num-&gt;A^2-&gt;bool) k <a s=101>SUBSET</a> L`</t>)) <a s=27>THEN</a>
+        <a s=51>ASM_REWRITE_TAC</a>[];
+        <a s=53>REWRITE_TAC</a>[<a s=45>RING_VECTOR_2</a>] <a s=27>THEN</a> <a s=80>STRIP_TAC</a>] <a s=27>THEN</a>
+      <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a>
+       [<t>`(<a s=63>lambda</a> <v>i</v>. <a s=24>ring_mul</a> K ((h:B-&gt;A) p) ((u:A^2)<a s=13>$</a><v>i</v>)):A^2`</t>;
+        <t>`<a s=140>ring_matrix_vector_mul</a> K
+          (<a s=141>ring_matrix_scalar</a> K ((h:B-&gt;A) p):A^2^2) (v:A^2)`</t>] <a s=27>THEN</a>
+      <a s=56>ASM_SIMP_TAC</a>[] <a s=27>THEN</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+       [<a s=147>FIRST_X_ASSUM</a>(<a s=129>SUBST1_TAC</a> <a s=35>o</a> <a s=84>SYM</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt; <a s=107>concl</a> <a href="#L720">th</a> =
+          <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                   (<a s=141>ring_matrix_scalar</a> K ((h:B-&gt;A) p):A^2^2))
+                 ((P:num-&gt;A^2-&gt;bool) k) = P(k <m c=1>+</m> 1)`</t>)) <a s=27>THEN</a>
+        <a s=76>MATCH_MP_TAC</a> <a s=231>FUN_IN_IMAGE</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+        <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+      <a s=56>ASM_SIMP_TAC</a>[<a s=144>RING_MATRIX_VECTOR_MUL_SCALAR</a>; <a s=45>RING_VECTOR_2</a>;
+                   <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=130>RING_ADD</a>] <a s=27>THEN</a>
+      <a s=53>REWRITE_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>] <a s=27>THEN</a>
+      <a s=56>ASM_SIMP_TAC</a>[<a s=137>RING_ADD_LDISTRIB</a>]];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(P:num-&gt;A^2-&gt;bool) 0 = L`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=102>EXPAND_TAC</a> <g>"P"</g> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=228>ring_pow</a>; <a s=174>RING_MATRIX_SCALAR_1</a>] <a s=27>THEN</a>
+    <a s=76>MATCH_MP_TAC</a> <a s=175>IMAGE_RING_MATRIX_VECTOR_MUL_1</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=201>SPEC</a> <t>`0`</t> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt;
+    <a s=112>can</a> (<a s=113>term_match</a> []
+      <t>`<a s=3>!</a><v>k</v>. <a s=79>full_lattice</a> (x:B ring#A ring) (y:B-&gt;A)
+             ((S:num-&gt;A^2-&gt;bool) <v>k</v>) <a s=5>/\</a> q`</t>) (<a s=107>concl</a> <a href="#L735">th</a>))) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=201>SPEC</a> <t>`n:num`</t> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt;
+    <a s=112>can</a> (<a s=113>term_match</a> []
+      <t>`<a s=3>!</a><v>k</v>. <a s=79>full_lattice</a> (x:B ring#A ring) (y:B-&gt;A)
+             ((S:num-&gt;A^2-&gt;bool) <v>k</v>) <a s=5>/\</a> q`</t>) (<a s=107>concl</a> <a href="#L739">th</a>))) <a s=27>THEN</a>
+  <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(S:num-&gt;A^2-&gt;bool) 0 = L <a s=5>/\</a> S n = M`</t> <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=52>CONJ_TAC</a> <a s=27>THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=91>SUBSET_ANTISYM</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=43>THENL</a>
+     [<a s=114>UNDISCH_TAC</a> <t>`(P:num-&gt;A^2-&gt;bool) 0 = L`</t> <a s=27>THEN</a>
+      <a s=28>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=178>GEN_REWRITE_TAC</a> <a s=184>LAND_CONV</a> [<a s=84>SYM</a> <a href="#L747">th</a>]) <a s=27>THEN</a>
+      <a s=51>ASM_REWRITE_TAC</a>[];
+      <a s=102>EXPAND_TAC</a> <g>"S"</g> <a s=27>THEN</a> <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=70>IN_ELIM_THM</a>] <a s=27>THEN</a>
+      <a s=59>X_GEN_TAC</a> <t>`z:A^2`</t> <a s=27>THEN</a>
+      <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`u:A^2`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`v:A^2`</t>
+        (<a s=29>CONJUNCTS_THEN2</a> <a s=33>STRIP_ASSUME_TAC</a> <a s=129>SUBST1_TAC</a>))) <a s=27>THEN</a>
+      <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+        <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=41>SUBMODULE_LATTICE_MODULE_ALT</a>] <a s=35>o</a>
+        <a s=105>check</a> (<k>fun</k> th -&gt; <a s=106>rand</a>(<a s=107>concl</a> <a href="#L755">th</a>) = <t>`M:A^2-&gt;bool`</t>)) <a s=27>THEN</a>
+      <a s=147>FIRST_X_ASSUM</a>(<a s=76>MATCH_MP_TAC</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt; <a s=112>can</a> (<a s=113>term_match</a> []
+        <t>`<a s=3>!</a><v>v</v> <v>w</v>. <v>v</v> <a s=11>IN</a> M <a s=5>/\</a> <v>w</v> <a s=11>IN</a> M
+               <a s=12>==&gt;</a> (<a s=63>lambda</a> <v>i</v>. <a s=111>ring_add</a> K ((<v>v</v>:A^2)<a s=13>$</a><v>i</v>) (<v>w</v><a s=13>$</a><v>i</v>)):A^2 <a s=11>IN</a> M`</t>)
+        (<a s=107>concl</a> <a href="#L756">th</a>))) <a s=27>THEN</a>
+      <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+      <a s=114>UNDISCH_TAC</a> <t>`(v:A^2) <a s=11>IN</a> (P:num-&gt;A^2-&gt;bool) n`</t> <a s=27>THEN</a> <a s=102>EXPAND_TAC</a> <g>"P"</g> <a s=27>THEN</a>
+      <a s=53>REWRITE_TAC</a>[] <a s=27>THEN</a>
+      <a s=114>UNDISCH_TAC</a>
+       <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K ((h:B-&gt;A) p) n):A^2^2)) L
+        <a s=101>SUBSET</a> M`</t> <a s=27>THEN</a>
+      <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>] <a s=27>THEN</a> <a s=168>MESON_TAC</a>[]];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`<a s=211>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)`</t>;
+                 <t>`\<v>k</v>. <a s=213>lattice_vertex</a> (R,K) (h:B-&gt;A) ((S:num-&gt;A^2-&gt;bool) <v>k</v>)`</t>;
+                 <t>`n:num`</t>] <a s=189>GRAPH_DISTANCE_STUTTER</a>) <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=50>ANTS_TAC</a> <a s=43>THENL</a> [<a s=46>ALL_TAC</a>; <a s=131>SIMP_TAC</a>[]] <a s=27>THEN</a>
+  <a s=59>X_GEN_TAC</a> <t>`k:num`</t> <a s=27>THEN</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=201>SPEC</a> <t>`k <m c=1>+</m> 1`</t> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt; <a s=112>can</a> (<a s=113>term_match</a> []
+    <t>`<a s=3>!</a><v>k</v>. <a s=79>full_lattice</a> (x:B ring#A ring) (y:B-&gt;A) ((S:num-&gt;A^2-&gt;bool) <v>k</v>) <a s=5>/\</a>
+         q`</t>) (<a s=107>concl</a> <a href="#L775">th</a>))) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=201>SPEC</a> <t>`k:num`</t> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt; <a s=112>can</a> (<a s=113>term_match</a> []
+    <t>`<a s=3>!</a><v>k</v>. <a s=79>full_lattice</a> (x:B ring#A ring) (y:B-&gt;A) ((S:num-&gt;A^2-&gt;bool) <v>k</v>) <a s=5>/\</a>
+         q`</t>) (<a s=107>concl</a> <a href="#L778">th</a>))) <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`A = (S:num-&gt;A^2-&gt;bool) k`</t> <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`B = (S:num-&gt;A^2-&gt;bool) (k <m c=1>+</m> 1)`</t> <a s=27>THEN</a>
+  <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=232>ASM_CASES_TAC</a> <t>`B:A^2-&gt;bool = A`</t> <a s=43>THENL</a>
+   [<a s=233>DISJ1_TAC</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=232>ASM_CASES_TAC</a>
+   <t>`B = <a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                (<a s=141>ring_matrix_scalar</a> K ((h:B-&gt;A) p):A^2^2)) A`</t>
+  <a s=43>THENL</a>
+   [<a s=233>DISJ1_TAC</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=234>CONV_TAC</a> <a s=235>SYM_CONV</a> <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`A:A^2-&gt;bool`</t>;
+     <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+              (<a s=141>ring_matrix_scalar</a> K ((h:B-&gt;A) p):A^2^2)) A`</t>]
+      <a s=162>LATTICE_VERTEX_EQ</a>) <a s=27>THEN</a>
+    <a s=50>ANTS_TAC</a> <a s=43>THENL</a>
+     [<a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=170>FULL_LATTICE_IMAGE</a> <a s=27>THEN</a>
+      <a s=56>ASM_SIMP_TAC</a>[<a s=171>RING_MATRIX_SCALAR_GENERAL_LINEAR_GROUP</a>];
+      <a s=28>DISCH_THEN</a> <a s=129>SUBST1_TAC</a> <a s=27>THEN</a> <a s=62>EXISTS_TAC</a> <t>`(h:B-&gt;A) p`</t> <a s=27>THEN</a>
+      <a s=51>ASM_REWRITE_TAC</a>[]];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=232>ASM_CASES_TAC</a>
+   <t>`<a s=213>lattice_vertex</a> (R,K) (h:B-&gt;A) B = <a s=213>lattice_vertex</a> (R,K) h A`</t>
+  <a s=43>THENL</a> [<a s=233>DISJ1_TAC</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]; <a s=236>DISJ2_TAC</a>] <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=223>bruhat_tits_edges</a>; <a s=224>IN_RELATION_GRAPH</a>] <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=237>LATTICE_VERTEX_IN_LATTICE_VERTICES</a>] <a s=27>THEN</a>
+  <a s=233>DISJ1_TAC</a> <a s=27>THEN</a>
+  <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`A:A^2-&gt;bool`</t>; <t>`B:A^2-&gt;bool`</t>] <a s=27>THEN</a>
+  <a s=51>ASM_REWRITE_TAC</a>[<a s=214>adjacent_lattice</a>; <a s=217>PSUBSET</a>] <a s=27>THEN</a>
+  <a s=62>EXISTS_TAC</a> <t>`p:B`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=155>ASM_MESON_TAC</a>[]);;
+
+<c>(* A distance at most n gives lattice_vertex_within n, along a shortest      *)</c>
+<c>(* walk.                                                                     *)</c>
+<k>let</k> <d s=238>LATTICE_VERTEX_DISTANCE_IMP_WITHIN</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>n</v> <v>x</v> <v>y</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <v>x</v> <a s=11>IN</a> <a s=149>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <v>y</v> <a s=11>IN</a> <a s=149>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a>
+        <a s=194>graph_distance</a> (<a s=211>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>x</v> <v>y</v> <m c=0>&lt;=</m> <v>n</v>
+        <a s=12>==&gt;</a> <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>n</v> <v>x</v> <v>y</v>`</t>,
+  <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(p:B) <a s=11>IN</a> <a s=22>ring_carrier</a> R`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=44>ASM_SMT_TAC</a>[<a s=186>ring_irreducible</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>] <a s=239>BRUHAT_TITS_TREE</a>) <a s=27>THEN</a>
+  <a s=51>ASM_REWRITE_TAC</a>[<a s=240>graph_tree</a>; <a s=241>connected_graph</a>] <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=242>SPECL</a> [<t>`x:(A^2-&gt;bool)-&gt;bool`</t>; <t>`y:(A^2-&gt;bool)-&gt;bool`</t>] <a s=35>o</a>
+    <a s=243>CONJUNCT1</a> <a s=35>o</a> <a s=244>CONJUNCT2</a> <a s=35>o</a> <a s=244>CONJUNCT2</a>) <a s=27>THEN</a>
+  <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=36>MATCH_MP</a> <a s=245>GRAPH_DISTANCE_WALK</a>) <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`d = <a s=194>graph_distance</a> (<a s=211>bruhat_tits_edges</a> (R,K) (h:B-&gt;A)) x y`</t> <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`q:num-&gt;(A^2-&gt;bool)-&gt;bool`</t> <a s=33>STRIP_ASSUME_TAC</a>) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>k</v>. <v>k</v> <m c=0>&lt;=</m> d <a s=12>==&gt;</a> <a s=150>lattice_vertex_within</a> (R,K) (h:B-&gt;A) (h p) <v>k</v> x (q <v>k</v>)`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=195>INDUCT_TAC</a> <a s=43>THENL</a>
+     [<a s=60>DISCH_TAC</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+      <a s=76>MATCH_MP_TAC</a> <a s=148>LATTICE_VERTEX_WITHIN_REFL</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+      <a s=60>DISCH_TAC</a>] <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=204>ADD1</a>] <a s=27>THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=185>LATTICE_VERTEX_WITHIN_ADD</a> <a s=27>THEN</a>
+    <a s=62>EXISTS_TAC</a> <t>`(q:num-&gt;(A^2-&gt;bool)-&gt;bool) k`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+     [<a s=147>FIRST_X_ASSUM</a> <a s=76>MATCH_MP_TAC</a> <a s=27>THEN</a> <a s=200>ASM_ARITH_TAC</a>;
+      <a s=76>MATCH_MP_TAC</a> <a s=210>BRUHAT_TITS_EDGE_WITHIN</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+      <a s=114>UNDISCH_TAC</a>
+       <t>`<a s=246>graph_walk</a> (<a s=211>bruhat_tits_edges</a> (R,K) (h:B-&gt;A))
+                   (q:num-&gt;(A^2-&gt;bool)-&gt;bool) d`</t> <a s=27>THEN</a>
+      <a s=53>REWRITE_TAC</a>[<a s=247>graph_walk</a>] <a s=27>THEN</a> <a s=28>DISCH_THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=27>THEN</a>
+      <a s=200>ASM_ARITH_TAC</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`n:num = d <m c=1>+</m> (n <m c=3>-</m> d)`</t> <a s=129>SUBST1_TAC</a> <a s=43>THENL</a>
+   [<a s=200>ASM_ARITH_TAC</a>; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=76>MATCH_MP_TAC</a> <a s=185>LATTICE_VERTEX_WITHIN_ADD</a> <a s=27>THEN</a>
+  <a s=62>EXISTS_TAC</a> <t>`y:(A^2-&gt;bool)-&gt;bool`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=252>UNDISCH_THEN</a> <t>`(q:num-&gt;(A^2-&gt;bool)-&gt;bool) d = y`</t> (<a s=129>SUBST1_TAC</a> <a s=35>o</a> <a s=84>SYM</a>) <a s=27>THEN</a>
+    <a s=147>FIRST_X_ASSUM</a> <a s=76>MATCH_MP_TAC</a> <a s=27>THEN</a> <a s=253>ARITH_TAC</a>;
+    <a s=76>MATCH_MP_TAC</a> <a s=148>LATTICE_VERTEX_WITHIN_REFL</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]]);;
+
+<k>let</k> <d s=254>LATTICE_VERTEX_WITHIN_EQ_DISTANCE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>n</v> <v>x</v> <v>y</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <v>x</v> <a s=11>IN</a> <a s=149>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <v>y</v> <a s=11>IN</a> <a s=149>lattice_vertices</a> (<v>R</v>,<v>K</v>) <v>h</v>
+        <a s=12>==&gt;</a> (<a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>n</v> <v>x</v> <v>y</v> &lt;=&gt;
+             <a s=194>graph_distance</a> (<a s=211>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>) <v>x</v> <v>y</v> <m c=0>&lt;=</m> <v>n</v>)`</t>,
+  <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a> <a s=255>EQ_TAC</a> <a s=27>THEN</a> <a s=60>DISCH_TAC</a> <a s=43>THENL</a>
+   [<a s=76>MATCH_MP_TAC</a> <a s=226>LATTICE_VERTEX_WITHIN_IMP_DISTANCE</a> <a s=27>THEN</a>
+    <a s=62>EXISTS_TAC</a> <t>`p:B`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+    <a s=76>MATCH_MP_TAC</a> <a s=238>LATTICE_VERTEX_DISTANCE_IMP_WITHIN</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Integral matrices and the standard vertex.                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The columns of a 2x2 matrix.                                              *)</c>
+<k>let</k> <d s=256>RING_MATRIX_VECTOR_MUL_MAT2_BASIS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>K</v>:A ring) <v>a</v> <v>b</v> <v>c</v> <v>d</v>.
+        <v>a</v> <a s=11>IN</a> <a s=22>ring_carrier</a> <v>K</v> <a s=5>/\</a> <v>b</v> <a s=11>IN</a> <a s=22>ring_carrier</a> <v>K</v> <a s=5>/\</a>
+        <v>c</v> <a s=11>IN</a> <a s=22>ring_carrier</a> <v>K</v> <a s=5>/\</a> <v>d</v> <a s=11>IN</a> <a s=22>ring_carrier</a> <v>K</v>
+        <a s=12>==&gt;</a> <a s=140>ring_matrix_vector_mul</a> <v>K</v> (<a s=257>ring_mat2</a> <v>a</v> <v>b</v> <v>c</v> <v>d</v>)
+              (<a s=258>ring_vector_basis</a> <v>K</v> 1) =
+            (<a s=63>lambda</a> <v>i</v>. if <v>i</v> = 1 then <v>a</v> else <v>c</v>):A^2 <a s=5>/\</a>
+            <a s=140>ring_matrix_vector_mul</a> <v>K</v> (<a s=257>ring_mat2</a> <v>a</v> <v>b</v> <v>c</v> <v>d</v>)
+              (<a s=258>ring_vector_basis</a> <v>K</v> 2) =
+            (<a s=63>lambda</a> <v>i</v>. if <v>i</v> = 1 then <v>b</v> else <v>d</v>):A^2`</t>,
+  <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=259>RING_MATRIX_VECTOR_MUL_MAT2</a>; <a s=260>RING_VECTOR_RING_VECTOR_BASIS</a>] <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=261>ring_vector_basis</a>;
+              <a s=262>ARITH</a>] <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=263>RING_MUL_RID</a>; <a s=71>RING_MUL_RZERO</a>; <a s=138>RING_ADD_RZERO</a>; <a s=132>RING_ADD_LZERO</a>;
+               <a s=264>RING_MUL</a>]);;
+
+<c>(* p^k L0 SUBSET g L0 SUBSET L0, by the adjugate of g.                       *)</c>
+<k>let</k> <d s=265>LATTICE_VERTEX_WITHIN_STANDARD_ACTION</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>g</v> <v>k</v> <v>u</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <v>g</v> <a s=11>IN</a> <a s=166>group_carrier</a>(<a s=266>general_linear_group</a> <v>K</v>) <a s=5>/\</a>
+        (<a s=3>!</a><v>i</v> <v>j</v>. 1 <m c=0>&lt;=</m> <v>i</v> <a s=5>/\</a> <v>i</v> <m c=0>&lt;=</m> <a s=267>dimindex</a>(:2) <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>j</v> <a s=5>/\</a> <v>j</v> <m c=0>&lt;=</m> <a s=267>dimindex</a>(:2)
+               <a s=12>==&gt;</a> (<v>g</v>:A^2^2)<a s=13>$</a><v>i</v><a s=13>$</a><v>j</v> <a s=11>IN</a> <a s=23>IMAGE</a> <v>h</v> (<a s=22>ring_carrier</a> <v>R</v>)) <a s=5>/\</a>
+        <a s=158>ring_unit</a> <v>R</v> <v>u</v> <a s=5>/\</a>
+        <a s=268>ring_matrix_det</a> <v>K</v> <v>g</v> = <a s=24>ring_mul</a> <v>K</v> (<v>h</v> <v>u</v>) (<a s=142>ring_pow</a> <v>K</v> (<v>h</v> <v>p</v>) <v>k</v>)
+        <a s=12>==&gt;</a> <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>k</v>
+              (<a s=269>standard_lattice_vertex</a> (<v>R</v>,<v>K</v>) <v>h</v>)
+              (<a s=270>lattice_vertex_action</a> <v>K</v> <v>g</v> (<a s=269>standard_lattice_vertex</a> (<v>R</v>,<v>K</v>) <v>h</v>))`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+   (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+    (<a s=29>CONJUNCTS_THEN2</a> (<k>fun</k> th -&gt;
+        <a s=73>MAP_EVERY</a> (<k>fun</k> (i,j) -&gt; <a s=47>MP_TAC</a>(<a s=242>SPECL</a> [<a href="#L906">i</a>;<a href="#L906">j</a>] <a href="#L905">th</a>))
+         [<t>`2`</t>,<t>`2`</t>; <t>`2`</t>,<t>`1`</t>; <t>`1`</t>,<t>`2`</t>; <t>`1`</t>,<t>`1`</t>]) <a s=33>STRIP_ASSUME_TAC</a>))))) <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=271>DIMINDEX_2</a>; <a s=262>ARITH</a>] <a s=27>THEN</a>
+  <a s=25>REPEAT</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=272>ISPEC</a> <t>`g:A^2^2`</t> <a s=273>RING_MAT2_EXPAND</a>) <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`a = (g:A^2^2)<a s=13>$</a>1<a s=13>$</a>1`</t> <a s=27>THEN</a> <a s=99>ABBREV_TAC</a> <t>`b = (g:A^2^2)<a s=13>$</a>1<a s=13>$</a>2`</t> <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`c = (g:A^2^2)<a s=13>$</a>2<a s=13>$</a>1`</t> <a s=27>THEN</a> <a s=99>ABBREV_TAC</a> <t>`d = (g:A^2^2)<a s=13>$</a>2<a s=13>$</a>2`</t> <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a> <a s=220>SUBST_ALL_TAC</a> <a s=27>THEN</a>
+  <a s=73>MAP_EVERY</a> (<k>fun</k> (t,t') -&gt;
+    <a s=34>FIRST_ASSUM</a>(<a s=32>X_CHOOSE_THEN</a> <a href="#L914">t'</a> (<a s=29>CONJUNCTS_THEN2</a> (<a s=30>ASSUME_TAC</a> <a s=35>o</a> <a s=84>SYM</a>)
+      <a s=30>ASSUME_TAC</a>) <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=61>IN_IMAGE</a>] <a s=35>o</a>
+      <a s=105>check</a> (<k>fun</k> th -&gt; <a s=107>concl</a> <a href="#L917">th</a> = <a href="#L914">t</a>)))
+   [<t>`(a:A) <a s=11>IN</a> <a s=23>IMAGE</a> (h:B-&gt;A) (<a s=22>ring_carrier</a> R)`</t>,<t>`a':B`</t>;
+    <t>`(b:A) <a s=11>IN</a> <a s=23>IMAGE</a> (h:B-&gt;A) (<a s=22>ring_carrier</a> R)`</t>,<t>`b':B`</t>;
+    <t>`(c:A) <a s=11>IN</a> <a s=23>IMAGE</a> (h:B-&gt;A) (<a s=22>ring_carrier</a> R)`</t>,<t>`c':B`</t>;
+    <t>`(d:A) <a s=11>IN</a> <a s=23>IMAGE</a> (h:B-&gt;A) (<a s=22>ring_carrier</a> R)`</t>,<t>`d':B`</t>] <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=36>MATCH_MP</a> <a s=37>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=186>ring_irreducible</a>]) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=30>ASSUME_TAC</a> <a s=35>o</a> <a s=36>MATCH_MP</a> <a s=274>RING_HOMOMORPHISM_SUB</a>) <a s=27>THEN</a>
+  <a s=38>RING_HOMOMORPHISM_CLAUSES_TAC</a> <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(a:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> (b:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+                (c:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> (d:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=114>UNDISCH_TAC</a>
+     <t>`<a s=257>ring_mat2</a> (a:A) b c d <a s=11>IN</a> <a s=166>group_carrier</a>(<a s=266>general_linear_group</a> K)`</t> <a s=27>THEN</a>
+    <a s=131>SIMP_TAC</a>[<a s=275>IN_GENERAL_LINEAR_GROUP_MAT2</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <c>(* the determinant, and the inverse of u *)</c>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=109>ring_sub</a> K (<a s=24>ring_mul</a> K a d) (<a s=24>ring_mul</a> K b c) =
+    <a s=24>ring_mul</a> K ((h:B-&gt;A) u) (<a s=142>ring_pow</a> K (h p) k)`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=114>UNDISCH_TAC</a>
+     <t>`<a s=268>ring_matrix_det</a> K (<a s=257>ring_mat2</a> (a:A) b c d) =
+      <a s=24>ring_mul</a> K ((h:B-&gt;A) u) (<a s=142>ring_pow</a> K (h p) k)`</t> <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=276>RING_MATRIX_DET_MAT2</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(u:B) <a s=11>IN</a> <a s=22>ring_carrier</a> R`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=44>ASM_SMT_TAC</a>[<a s=164>RING_UNIT_IN_CARRIER</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`(h:B-&gt;A)(<a s=119>ring_inv</a> R u) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+    <a s=24>ring_mul</a> K (h(<a s=119>ring_inv</a> R u)) (h u) = <a s=81>ring_1</a> K <a s=5>/\</a>
+    <a s=142>ring_pow</a> K (h p) k <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=56>ASM_SIMP_TAC</a>[<a s=121>RING_INV</a>; <a s=145>RING_POW</a>] <a s=27>THEN</a>
+    <a s=176>TRANS_TAC</a> <a s=277>EQ_TRANS</a> <t>`(h:B-&gt;A)(<a s=24>ring_mul</a> R (<a s=119>ring_inv</a> R u) u)`</t> <a s=27>THEN</a>
+    <a s=52>CONJ_TAC</a> <a s=43>THENL</a> [<a s=56>ASM_SIMP_TAC</a>[<a s=121>RING_INV</a>]; <a s=56>ASM_SIMP_TAC</a>[<a s=165>RING_MUL_LINV</a>]];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=278>standard_lattice_vertex</a>; <a s=279>LATTICE_VERTEX_ACTION_VERTEX</a>;
+               <a s=280>FULL_LATTICE_STANDARD_LATTICE</a>] <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=152>lattice_vertex_within</a>; <a s=153>lattice_within</a>] <a s=27>THEN</a>
+  <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a>
+   [<t>`<a s=281>standard_lattice</a> (R,K) (h:B-&gt;A)`</t>;
+    <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K (<a s=257>ring_mat2</a> a b c d))
+           (<a s=281>standard_lattice</a> (R,K) (h:B-&gt;A))`</t>] <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=280>FULL_LATTICE_STANDARD_LATTICE</a>; <a s=170>FULL_LATTICE_IMAGE</a>] <a s=27>THEN</a>
+  <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=46>ALL_TAC</a>;
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`a:A`</t>; <t>`b:A`</t>; <t>`c:A`</t>;
+                   <t>`d:A`</t>] <a s=282>IMAGE_MAT2_STANDARD_LATTICE_SUBSET</a>) <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=28>DISCH_THEN</a> <a s=129>SUBST1_TAC</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]] <a s=27>THEN</a>
+  <c>(* p^k v is the image of (1/u) adj(g) v *)</c>
+  <a s=53>REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=55>FORALL_IN_IMAGE</a>] <a s=27>THEN</a> <a s=59>X_GEN_TAC</a> <t>`v:A^2`</t> <a s=27>THEN</a>
+  <a s=178>GEN_REWRITE_TAC</a> <a s=184>LAND_CONV</a> [<a s=283>IN_STANDARD_LATTICE</a>] <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=61>IN_IMAGE</a>] <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a> (<a s=32>X_CHOOSE_THEN</a> <t>`x:B`</t> <a s=33>STRIP_ASSUME_TAC</a>)
+    (<a s=32>X_CHOOSE_THEN</a> <t>`y:B`</t> <a s=33>STRIP_ASSUME_TAC</a>)) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(h:B-&gt;A) x <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> h y <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+                <a s=119>ring_inv</a> R (u:B) <a s=11>IN</a> <a s=22>ring_carrier</a> R`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a> [<a s=56>ASM_SIMP_TAC</a>[<a s=121>RING_INV</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=62>EXISTS_TAC</a>
+   <t>`(<a s=63>lambda</a> <v>j</v>. if <v>j</v> = 1
+               then <a s=24>ring_mul</a> K ((h:B-&gt;A)(<a s=119>ring_inv</a> R u))
+                      (<a s=109>ring_sub</a> K (<a s=24>ring_mul</a> K d ((v:A^2)<a s=13>$</a>1))
+                                  (<a s=24>ring_mul</a> K b (v<a s=13>$</a>2)))
+               else <a s=24>ring_mul</a> K (h(<a s=119>ring_inv</a> R u))
+                      (<a s=109>ring_sub</a> K (<a s=24>ring_mul</a> K a (v<a s=13>$</a>2))
+                                  (<a s=24>ring_mul</a> K c (v<a s=13>$</a>1)))):A^2`</t> <a s=27>THEN</a>
+  <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=46>ALL_TAC</a>;
+    <a s=53>REWRITE_TAC</a>[<a s=283>IN_STANDARD_LATTICE</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=61>IN_IMAGE</a>; <a s=262>ARITH</a>]
+    <a s=27>THEN</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+     [<a s=62>EXISTS_TAC</a> <t>`<a s=24>ring_mul</a> R (<a s=119>ring_inv</a> R u)
+                   (<a s=109>ring_sub</a> R (<a s=24>ring_mul</a> R d' x) (<a s=24>ring_mul</a> R (b':B) y))`</t>;
+      <a s=62>EXISTS_TAC</a> <t>`<a s=24>ring_mul</a> R (<a s=119>ring_inv</a> R u)
+                   (<a s=109>ring_sub</a> R (<a s=24>ring_mul</a> R a' y) (<a s=24>ring_mul</a> R (c':B) x))`</t>] <a s=27>THEN</a>
+    (<a s=52>CONJ_TAC</a> <a s=43>THENL</a> [<a s=56>ASM_SIMP_TAC</a>[<a s=264>RING_MUL</a>; <a s=284>RING_SUB</a>]; <a s=110>RING_CARRIER_TAC</a>])]
+  <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`<a s=230>ring_vector</a> K (v:A^2)`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=56>ASM_SIMP_TAC</a>[<a s=45>RING_VECTOR_2</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=285>W</a>(<k>fun</k> (_,w) -&gt;
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`K:A ring`</t>; <t>`a:A`</t>; <t>`b:A`</t>; <t>`c:A`</t>; <t>`d:A`</t>;
+                   <a s=106>rand</a>(<a s=106>rand</a> <a href="#L997">w</a>)] <a s=259>RING_MATRIX_VECTOR_MUL_MAT2</a>)) <a s=27>THEN</a>
+  <a s=50>ANTS_TAC</a> <a s=43>THENL</a>
+   [<a s=51>ASM_REWRITE_TAC</a>[<a s=45>RING_VECTOR_2</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=262>ARITH</a>] <a s=27>THEN</a>
+    <a s=52>CONJ_TAC</a> <a s=27>THEN</a> <a s=110>RING_CARRIER_TAC</a>;
+    <a s=28>DISCH_THEN</a> <a s=129>SUBST1_TAC</a>] <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=144>RING_MATRIX_VECTOR_MUL_SCALAR</a>] <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=262>ARITH</a>] <a s=27>THEN</a>
+  <a s=252>UNDISCH_THEN</a> <t>`(v:A^2)<a s=13>$</a>1 = (h:B-&gt;A) x`</t> <a s=129>SUBST1_TAC</a> <a s=27>THEN</a>
+  <a s=252>UNDISCH_THEN</a> <t>`(v:A^2)<a s=13>$</a>2 = (h:B-&gt;A) y`</t> <a s=129>SUBST1_TAC</a> <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=286>CONJ</a>
+   (<a s=287>ASSUME</a> <t>`<a s=109>ring_sub</a> K (<a s=24>ring_mul</a> K a d) (<a s=24>ring_mul</a> K b c) =
+            <a s=24>ring_mul</a> K ((h:B-&gt;A) u) (<a s=142>ring_pow</a> K (h p) k)`</t>)
+   (<a s=287>ASSUME</a> <t>`<a s=24>ring_mul</a> K ((h:B-&gt;A)(<a s=119>ring_inv</a> R u)) (h u) = <a s=81>ring_1</a> K`</t>)) <a s=27>THEN</a>
+  <a s=76>MATCH_MP_TAC</a>(<m c=4>TAUT</m> <t>`(p <a s=12>==&gt;</a> q) <a s=5>/\</a> (p <a s=12>==&gt;</a> r) <a s=12>==&gt;</a> p <a s=12>==&gt;</a> q <a s=5>/\</a> r`</t>) <a s=27>THEN</a>
+  <a s=52>CONJ_TAC</a> <a s=27>THEN</a> <a s=136>RING_IDENTITY_TAC</a>);;
+
+<c>(* The valuation count behind the exact distance: if c2 z = c1 s and c2 (u   *)</c>
+<c>(* p^k) t = z p^m c1, with z = h w and u for units w, u of R, units c1, c2   *)</c>
+<c>(* of K and integral s, t, then k &lt;= m.                                      *)</c>
+<k>let</k> <d s=290>DVR_UNIT_ENTRY_BOUND</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>k</v> <v>m</v> <v>u</v> <v>w</v> <v>c1</v> <v>c2</v> <v>s</v> <v>t</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <a s=158>ring_unit</a> <v>R</v> <v>u</v> <a s=5>/\</a> <a s=158>ring_unit</a> <v>R</v> <v>w</v> <a s=5>/\</a> <a s=158>ring_unit</a> <v>K</v> <v>c1</v> <a s=5>/\</a> <a s=158>ring_unit</a> <v>K</v> <v>c2</v> <a s=5>/\</a>
+        <v>s</v> <a s=11>IN</a> <a s=23>IMAGE</a> <v>h</v> (<a s=22>ring_carrier</a> <v>R</v>) <a s=5>/\</a> <v>t</v> <a s=11>IN</a> <a s=23>IMAGE</a> <v>h</v> (<a s=22>ring_carrier</a> <v>R</v>) <a s=5>/\</a>
+        <a s=24>ring_mul</a> <v>K</v> <v>c2</v> (<v>h</v> <v>w</v>) = <a s=24>ring_mul</a> <v>K</v> <v>c1</v> <v>s</v> <a s=5>/\</a>
+        <a s=24>ring_mul</a> <v>K</v> <v>c2</v> (<a s=24>ring_mul</a> <v>K</v> (<a s=24>ring_mul</a> <v>K</v> (<v>h</v> <v>u</v>) (<a s=142>ring_pow</a> <v>K</v> (<v>h</v> <v>p</v>) <v>k</v>)) <v>t</v>) =
+        <a s=24>ring_mul</a> <v>K</v> (<v>h</v> <v>w</v>) (<a s=24>ring_mul</a> <v>K</v> (<a s=142>ring_pow</a> <v>K</v> (<v>h</v> <v>p</v>) <v>m</v>) <v>c1</v>)
+        <a s=12>==&gt;</a> <v>k</v> <m c=0>&lt;=</m> <v>m</v>`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>]
+    <a s=291>DVR_UNIFORMIZER_VALUATION</a>) <a s=27>THEN</a>
+  <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+   (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a>
+    (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> (<a s=29>CONJUNCTS_THEN2</a>
+      (<a s=292>LABEL_TAC</a> <g>"int"</g>) (<a s=292>LABEL_TAC</a> <g>"unit"</g>))))))) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=36>MATCH_MP</a> <a s=37>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=186>ring_irreducible</a>]) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`<a s=293>integral_domain</a>(K:A ring)`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=56>ASM_SIMP_TAC</a>[<a s=294>FIELD_IMP_INTEGRAL_DOMAIN</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`ip = <a s=20>ideal_generated</a> R {p:B}`</t> <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`v = <a s=19>dedekind_valuation</a> (R,K) (h:B-&gt;A) ip`</t> <a s=27>THEN</a>
+  <c>(* products of nonzero elements *)</c>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>x</v> <v>y</v>. <v>x</v> <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <a s=21>~</a>(<v>x</v> = <a s=14>ring_0</a> K) <a s=5>/\</a>
+          <v>y</v> <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <a s=21>~</a>(<v>y</v> = <a s=14>ring_0</a> K)
+          <a s=12>==&gt;</a> <a s=24>ring_mul</a> K <v>x</v> <v>y</v> <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+              <a s=21>~</a>(<a s=24>ring_mul</a> K <v>x</v> <v>y</v> = <a s=14>ring_0</a> K) <a s=5>/\</a>
+              (v:A-&gt;int)(<a s=24>ring_mul</a> K <v>x</v> <v>y</v>) = v <v>x</v> <m c=1>+</m> v <v>y</v>`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=264>RING_MUL</a>; <a s=295>INTEGRAL_DOMAIN_MUL_EQ_0</a>] <a s=27>THEN</a>
+    <a s=102>EXPAND_TAC</a> <g>"v"</g> <a s=27>THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=296>DEDEKIND_VALUATION_MUL</a> <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <c>(* the uniformizer, its powers and the units *)</c>
+  <a s=42>SUBGOAL_THEN</a> <t>`(h:B-&gt;A) p <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <a s=21>~</a>(h p = <a s=14>ring_0</a> K)`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=44>ASM_SMT_TAC</a>[<a s=188>RING_MONOMORPHISM_EQ_0</a>; <a s=143>RING_HOMOMORPHISM_IN_CARRIER</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>n</v>. <a s=142>ring_pow</a> K ((h:B-&gt;A) p) <v>n</v> <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+        <a s=21>~</a>(<a s=142>ring_pow</a> K (h p) <v>n</v> = <a s=14>ring_0</a> K) <a s=5>/\</a>
+        (v:A-&gt;int)(<a s=142>ring_pow</a> K (h p) <v>n</v>) = <m c=5>&amp;</m><v>n</v>`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=56>ASM_SIMP_TAC</a>[<a s=145>RING_POW</a>; <a s=299>INTEGRAL_DOMAIN_POW_EQ_0</a>] <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`ip:B-&gt;bool`</t>;
+                   <t>`(h:B-&gt;A) p`</t>; <t>`n:num`</t>] <a s=300>DEDEKIND_VALUATION_POW</a>) <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[<a s=301>INT_MUL_RID</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>x</v>:B. <a s=158>ring_unit</a> R <v>x</v>
+          <a s=12>==&gt;</a> (h:B-&gt;A) <v>x</v> <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <a s=21>~</a>(h <v>x</v> = <a s=14>ring_0</a> K) <a s=5>/\</a>
+              (v:A-&gt;int)(h <v>x</v>) = <m c=5>&amp;</m>0`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=59>X_GEN_TAC</a> <t>`x:B`</t> <a s=27>THEN</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a> <t>`(h:B-&gt;A) x <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=44>ASM_SMT_TAC</a>[<a s=164>RING_UNIT_IN_CARRIER</a>; <a s=143>RING_HOMOMORPHISM_IN_CARRIER</a>];
+      <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=302>USE_THEN</a> <g>"unit"</g> (<k>fun</k> th -&gt; <a s=53>REWRITE_TAC</a>[<a s=94>GSYM</a>(<a s=303>MP</a> (<a s=201>SPEC</a> <t>`(h:B-&gt;A) x`</t> <a href="#L1080">th</a>)
+      (<a s=287>ASSUME</a> <t>`(h:B-&gt;A) x <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>))]) <a s=27>THEN</a>
+    <a s=76>MATCH_MP_TAC</a> <a s=231>FUN_IN_IMAGE</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[<a s=70>IN_ELIM_THM</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=201>SPEC</a> <t>`u:B`</t>) <a s=27>THEN</a> <a s=34>FIRST_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=201>SPEC</a> <t>`w:B`</t>) <a s=27>THEN</a>
+  <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<k>fun</k> th -&gt;
+    <a s=33>STRIP_ASSUME_TAC</a>(<a s=201>SPEC</a> <t>`k:num`</t> <a href="#L1086">th</a>) <a s=27>THEN</a>
+    <a s=33>STRIP_ASSUME_TAC</a>(<a s=201>SPEC</a> <t>`m:num`</t> <a href="#L1086">th</a>)) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`(c1:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <a s=21>~</a>(c1 = <a s=14>ring_0</a> K) <a s=5>/\</a>
+    (c2:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <a s=21>~</a>(c2 = <a s=14>ring_0</a> K)`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a> [<a s=44>ASM_SMT_TAC</a>[<a s=187>FIELD_UNIT</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(s:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> (t:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=44>ASM_SMT_TAC</a>[<a s=304>ring_homomorphism</a>; <a s=54>SUBSET</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=24>ring_mul</a> K ((h:B-&gt;A) u) (<a s=142>ring_pow</a> K (h p) k) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+    <a s=21>~</a>(<a s=24>ring_mul</a> K (h u) (<a s=142>ring_pow</a> K (h p) k) = <a s=14>ring_0</a> K) <a s=5>/\</a>
+    (v:A-&gt;int)(<a s=24>ring_mul</a> K (h u) (<a s=142>ring_pow</a> K (h p) k)) = <m c=5>&amp;</m>k`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a> [<a s=56>ASM_SIMP_TAC</a>[<a s=305>INT_ADD_LID</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <c>(* s and t are nonzero, with nonnegative valuations *)</c>
+  <a s=42>SUBGOAL_THEN</a> <t>`<a s=21>~</a>(s:A = <a s=14>ring_0</a> K)`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=28>DISCH_THEN</a> <a s=220>SUBST_ALL_TAC</a> <a s=27>THEN</a>
+    <a s=114>UNDISCH_TAC</a> <t>`<a s=24>ring_mul</a> K c2 ((h:B-&gt;A) w) = <a s=24>ring_mul</a> K c1 (<a s=14>ring_0</a> K)`</t> <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=71>RING_MUL_RZERO</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`<a s=21>~</a>(t:A = <a s=14>ring_0</a> K)`</t> <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=28>DISCH_THEN</a> <a s=220>SUBST_ALL_TAC</a> <a s=27>THEN</a>
+    <a s=114>UNDISCH_TAC</a>
+     <t>`<a s=24>ring_mul</a> K c2
+       (<a s=24>ring_mul</a> K (<a s=24>ring_mul</a> K ((h:B-&gt;A) u) (<a s=142>ring_pow</a> K (h p) k))
+                   (<a s=14>ring_0</a> K)) =
+      <a s=24>ring_mul</a> K (h w) (<a s=24>ring_mul</a> K (<a s=142>ring_pow</a> K (h p) m) c1)`</t> <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=71>RING_MUL_RZERO</a>] <a s=27>THEN</a> <a s=28>DISCH_THEN</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=84>SYM</a>) <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=302>USE_THEN</a> <g>"int"</g> (<k>fun</k> th -&gt;
+    <a s=47>MP_TAC</a>(<a s=303>MP</a> (<a s=201>SPEC</a> <t>`s:A`</t> <a href="#L1117">th</a>) (<a s=287>ASSUME</a> <t>`(s:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>)) <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=303>MP</a> (<a s=201>SPEC</a> <t>`t:A`</t> <a href="#L1117">th</a>) (<a s=287>ASSUME</a> <t>`(t:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>))) <a s=27>THEN</a>
+  <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=114>UNDISCH_TAC</a> <t>`<a s=24>ring_mul</a> K c2 ((h:B-&gt;A) w) = <a s=24>ring_mul</a> K c1 s`</t> <a s=27>THEN</a>
+  <a s=114>UNDISCH_TAC</a>
+   <t>`<a s=24>ring_mul</a> K c2
+     (<a s=24>ring_mul</a> K (<a s=24>ring_mul</a> K ((h:B-&gt;A) u) (<a s=142>ring_pow</a> K (h p) k)) t) =
+    <a s=24>ring_mul</a> K (h w) (<a s=24>ring_mul</a> K (<a s=142>ring_pow</a> K (h p) m) c1)`</t> <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=306>AP_TERM</a> <t>`v:A-&gt;int`</t>) <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=28>DISCH_THEN</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=306>AP_TERM</a> <t>`v:A-&gt;int`</t>) <a s=27>THEN</a>
+    <a s=47>MP_TAC</a> <a href="#L1127">th</a>) <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[] <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=94>GSYM</a> <a s=307>INT_OF_NUM_LE</a>] <a s=27>THEN</a> <m c=6>INT_ARITH_TAC</m>);;
+
+<c>(* A matrix of determinant u p^k with a unit entry does not move the         *)</c>
+<c>(* standard vertex lattice_vertex_within m for any m &lt; k.                    *)</c>
+<k>let</k> <d s=310>LATTICE_VERTEX_WITHIN_STANDARD_ACTION_LOWER</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>g</v> <v>k</v> <v>u</v> <v>m</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <v>g</v> <a s=11>IN</a> <a s=166>group_carrier</a>(<a s=266>general_linear_group</a> <v>K</v>) <a s=5>/\</a> <a s=158>ring_unit</a> <v>R</v> <v>u</v> <a s=5>/\</a>
+        <a s=268>ring_matrix_det</a> <v>K</v> <v>g</v> = <a s=24>ring_mul</a> <v>K</v> (<v>h</v> <v>u</v>) (<a s=142>ring_pow</a> <v>K</v> (<v>h</v> <v>p</v>) <v>k</v>) <a s=5>/\</a>
+        (<a s=10>?</a><v>i</v> <v>j</v> <v>w</v>. 1 <m c=0>&lt;=</m> <v>i</v> <a s=5>/\</a> <v>i</v> <m c=0>&lt;=</m> <a s=267>dimindex</a>(:2) <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>j</v> <a s=5>/\</a> <v>j</v> <m c=0>&lt;=</m> <a s=267>dimindex</a>(:2) <a s=5>/\</a>
+                 <a s=158>ring_unit</a> <v>R</v> <v>w</v> <a s=5>/\</a> (<v>g</v>:A^2^2)<a s=13>$</a><v>i</v><a s=13>$</a><v>j</v> = <v>h</v> <v>w</v>) <a s=5>/\</a>
+        <a s=150>lattice_vertex_within</a> (<v>R</v>,<v>K</v>) <v>h</v> (<v>h</v> <v>p</v>) <v>m</v>
+          (<a s=269>standard_lattice_vertex</a> (<v>R</v>,<v>K</v>) <v>h</v>)
+          (<a s=270>lattice_vertex_action</a> <v>K</v> <v>g</v> (<a s=269>standard_lattice_vertex</a> (<v>R</v>,<v>K</v>) <v>h</v>))
+        <a s=12>==&gt;</a> <v>k</v> <m c=0>&lt;=</m> <v>m</v>`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+    <a s=36>MATCH_MP</a> <a s=37>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=27>THEN</a>
+  <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=39>GEN_REWRITE_RULE</a> <a s=40>I</a> [<a s=186>ring_irreducible</a>]) <a s=27>THEN</a>
+  <c>(* the unit entry *)</c>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`(h:B-&gt;A) w = (g:A^2^2)<a s=13>$</a>1<a s=13>$</a>1 <a s=15>\/</a> h w = g<a s=13>$</a>1<a s=13>$</a>2 <a s=15>\/</a> h w = g<a s=13>$</a>2<a s=13>$</a>1 <a s=15>\/</a>
+    h w = g<a s=13>$</a>2<a s=13>$</a>2`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=114>UNDISCH_TAC</a> <t>`(g:A^2^2)<a s=13>$</a>i<a s=13>$</a>j = (h:B-&gt;A) w`</t> <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=129>SUBST1_TAC</a> <a s=35>o</a> <a s=84>SYM</a>) <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a> <t>`(i = 1 <a s=15>\/</a> i = 2) <a s=5>/\</a> (j = 1 <a s=15>\/</a> j = 2)`</t> <a s=47>MP_TAC</a> <a s=43>THENL</a>
+     [<a s=311>RULE_ASSUM_TAC</a>(<a s=216>REWRITE_RULE</a>[<a s=271>DIMINDEX_2</a>]) <a s=27>THEN</a> <a s=200>ASM_ARITH_TAC</a>;
+      <a s=80>STRIP_TAC</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=272>ISPEC</a> <t>`g:A^2^2`</t> <a s=273>RING_MAT2_EXPAND</a>) <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`a = (g:A^2^2)<a s=13>$</a>1<a s=13>$</a>1`</t> <a s=27>THEN</a> <a s=99>ABBREV_TAC</a> <t>`b = (g:A^2^2)<a s=13>$</a>1<a s=13>$</a>2`</t> <a s=27>THEN</a>
+  <a s=99>ABBREV_TAC</a> <t>`c = (g:A^2^2)<a s=13>$</a>2<a s=13>$</a>1`</t> <a s=27>THEN</a> <a s=99>ABBREV_TAC</a> <t>`d = (g:A^2^2)<a s=13>$</a>2<a s=13>$</a>2`</t> <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a> <a s=220>SUBST_ALL_TAC</a> <a s=27>THEN</a>
+  <a s=38>RING_HOMOMORPHISM_CLAUSES_TAC</a> <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a> <t>`(a:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> (b:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+                (c:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> (d:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=114>UNDISCH_TAC</a>
+     <t>`<a s=257>ring_mat2</a> (a:A) b c d <a s=11>IN</a> <a s=166>group_carrier</a>(<a s=266>general_linear_group</a> K)`</t> <a s=27>THEN</a>
+    <a s=131>SIMP_TAC</a>[<a s=275>IN_GENERAL_LINEAR_GROUP_MAT2</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=109>ring_sub</a> K (<a s=24>ring_mul</a> K a d) (<a s=24>ring_mul</a> K b c) =
+    <a s=24>ring_mul</a> K ((h:B-&gt;A) u) (<a s=142>ring_pow</a> K (h p) k)`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=114>UNDISCH_TAC</a>
+     <t>`<a s=268>ring_matrix_det</a> K (<a s=257>ring_mat2</a> (a:A) b c d) =
+      <a s=24>ring_mul</a> K ((h:B-&gt;A) u) (<a s=142>ring_pow</a> K (h p) k)`</t> <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=276>RING_MATRIX_DET_MAT2</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <c>(* the two lattices are c1 L0 and c2 g L0 *)</c>
+  <a s=114>UNDISCH_TAC</a>
+   <t>`<a s=150>lattice_vertex_within</a> (R,K) (h:B-&gt;A) (h p) m
+      (<a s=269>standard_lattice_vertex</a> (R,K) h)
+      (<a s=270>lattice_vertex_action</a> K (<a s=257>ring_mat2</a> a b c d)
+        (<a s=269>standard_lattice_vertex</a> (R,K) h))`</t> <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=278>standard_lattice_vertex</a>; <a s=279>LATTICE_VERTEX_ACTION_VERTEX</a>;
+               <a s=280>FULL_LATTICE_STANDARD_LATTICE</a>] <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=152>lattice_vertex_within</a>; <a s=153>lattice_within</a>] <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`L:A^2-&gt;bool`</t> (<a s=32>X_CHOOSE_THEN</a> <t>`M:A^2-&gt;bool`</t>
+    <a s=33>STRIP_ASSUME_TAC</a>)) <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>;
+                 <t>`<a s=281>standard_lattice</a> (R,K) (h:B-&gt;A)`</t>; <t>`L:A^2-&gt;bool`</t>]
+    <a s=162>LATTICE_VERTEX_EQ</a>) <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=280>FULL_LATTICE_STANDARD_LATTICE</a>] <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`c1:A`</t>
+    (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> <a s=220>SUBST_ALL_TAC</a>)) <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>;
+                 <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K (<a s=257>ring_mat2</a> a b c d))
+                        (<a s=281>standard_lattice</a> (R,K) (h:B-&gt;A))`</t>; <t>`M:A^2-&gt;bool`</t>]
+    <a s=162>LATTICE_VERTEX_EQ</a>) <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[<a s=280>FULL_LATTICE_STANDARD_LATTICE</a>; <a s=170>FULL_LATTICE_IMAGE</a>] <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=32>X_CHOOSE_THEN</a> <t>`c2:A`</t>
+    (<a s=29>CONJUNCTS_THEN2</a> <a s=30>ASSUME_TAC</a> <a s=220>SUBST_ALL_TAC</a>)) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`(c1:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> (c2:A) <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+    <a s=142>ring_pow</a> K ((h:B-&gt;A) p) m <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+    (h:B-&gt;A) u <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> <a s=142>ring_pow</a> K (h p) k <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=56>ASM_SIMP_TAC</a>[<a s=164>RING_UNIT_IN_CARRIER</a>; <a s=145>RING_POW</a>] <a s=27>THEN</a>
+    <a s=155>ASM_MESON_TAC</a>[<a s=164>RING_UNIT_IN_CARRIER</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>v</v>:A^2. <v>v</v> <a s=11>IN</a> <a s=281>standard_lattice</a> (R,K) (h:B-&gt;A) <a s=12>==&gt;</a> <a s=230>ring_vector</a> K <v>v</v>`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=47>MP_TAC</a>(<a s=48>ISPECL</a> [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>]
+       <a s=312>STANDARD_LATTICE_SUBSET</a>) <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[<a s=54>SUBSET</a>; <a s=104>RING_VECTOR_GROUP</a>; <a s=70>IN_ELIM_THM</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <c>(* c2 g L0 SUBSET c1 L0, on the basis *)</c>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=10>?</a><v>s1</v> <v>s2</v>:A^2.
+      <v>s1</v> <a s=11>IN</a> <a s=281>standard_lattice</a> (R,K) (h:B-&gt;A) <a s=5>/\</a>
+      <v>s2</v> <a s=11>IN</a> <a s=281>standard_lattice</a> (R,K) h <a s=5>/\</a>
+      <a s=24>ring_mul</a> K c2 a = <a s=24>ring_mul</a> K c1 (<v>s1</v><a s=13>$</a>1) <a s=5>/\</a>
+      <a s=24>ring_mul</a> K c2 c = <a s=24>ring_mul</a> K c1 (<v>s1</v><a s=13>$</a>2) <a s=5>/\</a>
+      <a s=24>ring_mul</a> K c2 b = <a s=24>ring_mul</a> K c1 (<v>s2</v><a s=13>$</a>1) <a s=5>/\</a>
+      <a s=24>ring_mul</a> K c2 d = <a s=24>ring_mul</a> K c1 (<v>s2</v><a s=13>$</a>2)`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=147>FIRST_X_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=216>REWRITE_RULE</a>[<a s=54>SUBSET</a>; <a s=55>FORALL_IN_IMAGE</a>] <a s=35>o</a>
+      <a s=105>check</a> (<k>fun</k> th -&gt; <a s=107>concl</a> <a href="#L1231">th</a> =
+       <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K (<a s=141>ring_matrix_scalar</a> K c2))
+          (<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K (<a s=257>ring_mat2</a> a b c d))
+                 (<a s=281>standard_lattice</a> (R,K) (h:B-&gt;A))) <a s=101>SUBSET</a>
+        <a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K (<a s=141>ring_matrix_scalar</a> K c1))
+              (<a s=281>standard_lattice</a> (R,K) h)`</t>)) <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=47>MP_TAC</a>(<a s=286>CONJ</a>
+      (<a s=201>SPEC</a> <t>`<a s=258>ring_vector_basis</a> K 1:A^2`</t> <a href="#L1237">th</a>)
+      (<a s=201>SPEC</a> <t>`<a s=258>ring_vector_basis</a> K 2:A^2`</t> <a href="#L1237">th</a>))) <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=313>RING_VECTOR_BASIS_IN_STANDARD_LATTICE</a>;
+                 <a s=256>RING_MATRIX_VECTOR_MUL_MAT2_BASIS</a>] <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=61>IN_IMAGE</a>] <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a>
+     (<a s=32>X_CHOOSE_THEN</a> <t>`s1:A^2`</t> <a s=33>STRIP_ASSUME_TAC</a>)
+     (<a s=32>X_CHOOSE_THEN</a> <t>`s2:A^2`</t> <a s=33>STRIP_ASSUME_TAC</a>)) <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a>
+     <t>`<a s=230>ring_vector</a> K (s1:A^2) <a s=5>/\</a> <a s=230>ring_vector</a> K (s2:A^2) <a s=5>/\</a>
+      (s1:A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> s1<a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+      (s2:A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> s2<a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+    <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=44>ASM_SMT_TAC</a>[<a s=45>RING_VECTOR_2</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`s1:A^2`</t>; <t>`s2:A^2`</t>] <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=25>REPEAT</a>(<a s=147>FIRST_X_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt;
+      <a s=314>is_eq</a>(<a s=107>concl</a> <a href="#L1253">th</a>) &amp;&amp; <a s=315>type_of</a>(<a s=316>lhand</a>(<a s=107>concl</a> <a href="#L1253">th</a>)) = <t>`:A^2`</t>))) <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=144>RING_MATRIX_VECTOR_MUL_SCALAR</a>; <a s=45>RING_VECTOR_2</a>;
+                 <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=262>ARITH</a>] <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=262>ARITH</a>] <a s=27>THEN</a>
+    <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <c>(* p^m c1 L0 SUBSET c2 g L0, on the basis *)</c>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=10>?</a><v>x</v> <v>y</v>:A^2.
+      <v>x</v> <a s=11>IN</a> <a s=281>standard_lattice</a> (R,K) (h:B-&gt;A) <a s=5>/\</a>
+      <v>y</v> <a s=11>IN</a> <a s=281>standard_lattice</a> (R,K) h <a s=5>/\</a>
+      <a s=24>ring_mul</a> K c2 (<a s=111>ring_add</a> K (<a s=24>ring_mul</a> K a (<v>x</v><a s=13>$</a>1)) (<a s=24>ring_mul</a> K b (<v>x</v><a s=13>$</a>2))) =
+      <a s=24>ring_mul</a> K (<a s=142>ring_pow</a> K (h p) m) c1 <a s=5>/\</a>
+      <a s=24>ring_mul</a> K c2 (<a s=111>ring_add</a> K (<a s=24>ring_mul</a> K c (<v>x</v><a s=13>$</a>1)) (<a s=24>ring_mul</a> K d (<v>x</v><a s=13>$</a>2))) =
+      <a s=14>ring_0</a> K <a s=5>/\</a>
+      <a s=24>ring_mul</a> K c2 (<a s=111>ring_add</a> K (<a s=24>ring_mul</a> K a (<v>y</v><a s=13>$</a>1)) (<a s=24>ring_mul</a> K b (<v>y</v><a s=13>$</a>2))) =
+      <a s=14>ring_0</a> K <a s=5>/\</a>
+      <a s=24>ring_mul</a> K c2 (<a s=111>ring_add</a> K (<a s=24>ring_mul</a> K c (<v>y</v><a s=13>$</a>1)) (<a s=24>ring_mul</a> K d (<v>y</v><a s=13>$</a>2))) =
+      <a s=24>ring_mul</a> K (<a s=142>ring_pow</a> K (h p) m) c1`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=147>FIRST_X_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a>
+      <a s=216>REWRITE_RULE</a>[<a s=54>SUBSET</a>; <a s=55>FORALL_IN_IMAGE</a>; <a s=94>GSYM</a> <a s=317>IMAGE_o</a>; <a s=318>o_THM</a>] <a s=35>o</a>
+      <a s=105>check</a> (<k>fun</k> th -&gt; <a s=107>concl</a> <a href="#L1276">th</a> =
+       <t>`<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K
+                (<a s=141>ring_matrix_scalar</a> K (<a s=142>ring_pow</a> K ((h:B-&gt;A) p) m)))
+          (<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K (<a s=141>ring_matrix_scalar</a> K c1))
+                 (<a s=281>standard_lattice</a> (R,K) h)) <a s=101>SUBSET</a>
+        <a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K (<a s=141>ring_matrix_scalar</a> K c2))
+          (<a s=23>IMAGE</a> (<a s=140>ring_matrix_vector_mul</a> K (<a s=257>ring_mat2</a> a b c d))
+                 (<a s=281>standard_lattice</a> (R,K) h))`</t>)) <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=47>MP_TAC</a>(<a s=286>CONJ</a>
+      (<a s=201>SPEC</a> <t>`<a s=258>ring_vector_basis</a> K 1:A^2`</t> <a href="#L1284">th</a>)
+      (<a s=201>SPEC</a> <t>`<a s=258>ring_vector_basis</a> K 2:A^2`</t> <a href="#L1284">th</a>))) <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=313>RING_VECTOR_BASIS_IN_STANDARD_LATTICE</a>;
+                 <a s=319>RING_MATRIX_VECTOR_MUL_SCALAR_BASIS</a>] <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=61>IN_IMAGE</a>; <a s=318>o_THM</a>] <a s=27>THEN</a>
+    <a s=28>DISCH_THEN</a>(<a s=29>CONJUNCTS_THEN2</a>
+     (<a s=32>X_CHOOSE_THEN</a> <t>`x:A^2`</t> <a s=33>STRIP_ASSUME_TAC</a>)
+     (<a s=32>X_CHOOSE_THEN</a> <t>`y:A^2`</t> <a s=33>STRIP_ASSUME_TAC</a>)) <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a>
+     <t>`<a s=230>ring_vector</a> K (x:A^2) <a s=5>/\</a> <a s=230>ring_vector</a> K (y:A^2) <a s=5>/\</a>
+      (x:A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> x<a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+      (y:A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> y<a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+    <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=44>ASM_SMT_TAC</a>[<a s=45>RING_VECTOR_2</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`x:A^2`</t>; <t>`y:A^2`</t>] <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=42>SUBGOAL_THEN</a>
+     <t>`<a s=24>ring_mul</a> K (<a s=142>ring_pow</a> K ((h:B-&gt;A) p) m) (<a s=14>ring_0</a> K) = <a s=14>ring_0</a> K`</t>
+    <a s=30>ASSUME_TAC</a> <a s=43>THENL</a> [<a s=56>ASM_SIMP_TAC</a>[<a s=71>RING_MUL_RZERO</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=25>REPEAT</a>(<a s=147>FIRST_X_ASSUM</a>(<a s=47>MP_TAC</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt;
+      <a s=314>is_eq</a>(<a s=107>concl</a> <a href="#L1303">th</a>) &amp;&amp; <a s=315>type_of</a>(<a s=316>lhand</a>(<a s=107>concl</a> <a href="#L1303">th</a>)) = <t>`:A^2`</t>))) <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=144>RING_MATRIX_VECTOR_MUL_SCALAR</a>; <a s=259>RING_MATRIX_VECTOR_MUL_MAT2</a>;
+                 <a s=45>RING_VECTOR_2</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=262>ARITH</a>;
+                 <a s=133>RING_0</a>; <a s=130>RING_ADD</a>; <a s=264>RING_MUL</a>] <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=118>RING_VECTOR_2_EQ</a>; <a s=64>LAMBDA_2_COMPONENTS</a>; <a s=262>ARITH</a>] <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a> <a s=34>FIRST_ASSUM</a>(<a s=320>ACCEPT_TAC</a> <a s=35>o</a> <a s=84>SYM</a>);
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <c>(* the bound, entry by entry *)</c>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>z</v> <v>s</v> <v>t</v>. (h:B-&gt;A) w = <v>z</v> <a s=5>/\</a>
+            <v>s</v> <a s=11>IN</a> <a s=23>IMAGE</a> h (<a s=22>ring_carrier</a> R) <a s=5>/\</a> <v>t</v> <a s=11>IN</a> <a s=23>IMAGE</a> h (<a s=22>ring_carrier</a> R) <a s=5>/\</a>
+            <a s=24>ring_mul</a> K c2 <v>z</v> = <a s=24>ring_mul</a> K c1 <v>s</v> <a s=5>/\</a>
+            <a s=24>ring_mul</a> K c2
+              (<a s=24>ring_mul</a> K (<a s=24>ring_mul</a> K (h u) (<a s=142>ring_pow</a> K (h p) k)) <v>t</v>) =
+            <a s=24>ring_mul</a> K <v>z</v> (<a s=24>ring_mul</a> K (<a s=142>ring_pow</a> K (h p) m) c1)
+            <a s=12>==&gt;</a> k <m c=0>&lt;=</m> m`</t>
+  (<a s=292>LABEL_TAC</a> <g>"bound"</g>) <a s=43>THENL</a>
+   [<a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+    <a s=147>FIRST_X_ASSUM</a>(<a s=220>SUBST_ALL_TAC</a> <a s=35>o</a> <a s=84>SYM</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt;
+      <a s=107>concl</a> <a href="#L1323">th</a> = <t>`(h:B-&gt;A) w = z`</t>)) <a s=27>THEN</a>
+    <a s=76>MATCH_MP_TAC</a> <a s=290>DVR_UNIT_ENTRY_BOUND</a> <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a>
+     [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>; <t>`u:B`</t>; <t>`w:B`</t>; <t>`c1:A`</t>;
+      <t>`c2:A`</t>; <t>`s:A`</t>; <t>`t:A`</t>] <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>x</v>. <v>x</v> <a s=11>IN</a> <a s=23>IMAGE</a> (h:B-&gt;A) (<a s=22>ring_carrier</a> R)
+        <a s=12>==&gt;</a> <a s=134>ring_neg</a> K <v>x</v> <a s=11>IN</a> <a s=23>IMAGE</a> h (<a s=22>ring_carrier</a> R)`</t>
+  <a s=30>ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=53>REWRITE_TAC</a>[<a s=55>FORALL_IN_IMAGE</a>] <a s=27>THEN</a> <a s=59>X_GEN_TAC</a> <t>`r:B`</t> <a s=27>THEN</a> <a s=60>DISCH_TAC</a> <a s=27>THEN</a>
+    <a s=53>REWRITE_TAC</a>[<a s=61>IN_IMAGE</a>] <a s=27>THEN</a> <a s=62>EXISTS_TAC</a> <t>`<a s=134>ring_neg</a> R (r:B)`</t> <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=321>RING_NEG</a>];
+    <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=311>RULE_ASSUM_TAC</a>(<a s=216>REWRITE_RULE</a>[<a s=283>IN_STANDARD_LATTICE</a>]) <a s=27>THEN</a>
+  <a s=42>SUBGOAL_THEN</a>
+   <t>`(x:A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> x<a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a>
+    (y:A^2)<a s=13>$</a>1 <a s=11>IN</a> <a s=22>ring_carrier</a> K <a s=5>/\</a> y<a s=13>$</a>2 <a s=11>IN</a> <a s=22>ring_carrier</a> K`</t>
+  <a s=33>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+   [<a s=44>ASM_SMT_TAC</a>[<a s=304>ring_homomorphism</a>; <a s=54>SUBSET</a>]; <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=47>MP_TAC</a>(<a s=322>end_itlist</a> <a s=286>CONJ</a> (<a s=323>map</a> <a s=287>ASSUME</a>
+   [<t>`<a s=109>ring_sub</a> K (<a s=24>ring_mul</a> K a d) (<a s=24>ring_mul</a> K b c) =
+     <a s=24>ring_mul</a> K ((h:B-&gt;A) u) (<a s=142>ring_pow</a> K (h p) k)`</t>;
+    <t>`<a s=24>ring_mul</a> K c2 (<a s=111>ring_add</a> K (<a s=24>ring_mul</a> K a ((x:A^2)<a s=13>$</a>1))
+                               (<a s=24>ring_mul</a> K b (x<a s=13>$</a>2))) =
+     <a s=24>ring_mul</a> K (<a s=142>ring_pow</a> K ((h:B-&gt;A) p) m) c1`</t>;
+    <t>`<a s=24>ring_mul</a> K c2 (<a s=111>ring_add</a> K (<a s=24>ring_mul</a> K c ((x:A^2)<a s=13>$</a>1))
+                               (<a s=24>ring_mul</a> K d (x<a s=13>$</a>2))) = <a s=14>ring_0</a> K`</t>;
+    <t>`<a s=24>ring_mul</a> K c2 (<a s=111>ring_add</a> K (<a s=24>ring_mul</a> K a ((y:A^2)<a s=13>$</a>1))
+                               (<a s=24>ring_mul</a> K b (y<a s=13>$</a>2))) = <a s=14>ring_0</a> K`</t>;
+    <t>`<a s=24>ring_mul</a> K c2 (<a s=111>ring_add</a> K (<a s=24>ring_mul</a> K c ((y:A^2)<a s=13>$</a>1))
+                               (<a s=24>ring_mul</a> K d (y<a s=13>$</a>2))) =
+     <a s=24>ring_mul</a> K (<a s=142>ring_pow</a> K ((h:B-&gt;A) p) m) c1`</t>])) <a s=27>THEN</a>
+  <a s=28>DISCH_THEN</a>(<a s=292>LABEL_TAC</a> <g>"eqs"</g>) <a s=27>THEN</a>
+  <a s=147>FIRST_X_ASSUM</a>(<a s=324>REPEAT_TCL</a> <a s=325>DISJ_CASES_THEN</a> <a s=30>ASSUME_TAC</a> <a s=35>o</a> <a s=105>check</a> (<k>fun</k> th -&gt;
+    <a s=107>concl</a> <a href="#L1359">th</a> = <t>`(h:B-&gt;A) w = a <a s=15>\/</a> h w = b <a s=15>\/</a> h w = c <a s=15>\/</a> h w = d`</t>)) <a s=27>THEN</a>
+  <a s=326>REMOVE_THEN</a> <g>"bound"</g> <a s=76>MATCH_MP_TAC</a> <a s=43>THENL</a>
+   [<a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`a:A`</t>; <t>`(s1:A^2)<a s=13>$</a>1`</t>; <t>`(y:A^2)<a s=13>$</a>2`</t>];
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`b:A`</t>; <t>`(s2:A^2)<a s=13>$</a>1`</t>; <t>`<a s=134>ring_neg</a> K ((y:A^2)<a s=13>$</a>1)`</t>];
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`c:A`</t>; <t>`(s1:A^2)<a s=13>$</a>2`</t>; <t>`<a s=134>ring_neg</a> K ((x:A^2)<a s=13>$</a>2)`</t>];
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`d:A`</t>; <t>`(s2:A^2)<a s=13>$</a>2`</t>; <t>`(x:A^2)<a s=13>$</a>1`</t>]] <a s=27>THEN</a>
+  <a s=56>ASM_SIMP_TAC</a>[] <a s=27>THEN</a> <a s=326>REMOVE_THEN</a> <g>"eqs"</g> <a s=47>MP_TAC</a> <a s=27>THEN</a> <a s=136>RING_IDENTITY_TAC</a>);;
+
+<k>let</k> <d s=327>BRUHAT_TITS_DISTANCE_STANDARD_ACTION_LE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>g</v> <v>k</v> <v>u</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <v>g</v> <a s=11>IN</a> <a s=166>group_carrier</a>(<a s=266>general_linear_group</a> <v>K</v>) <a s=5>/\</a>
+        (<a s=3>!</a><v>i</v> <v>j</v>. 1 <m c=0>&lt;=</m> <v>i</v> <a s=5>/\</a> <v>i</v> <m c=0>&lt;=</m> <a s=267>dimindex</a>(:2) <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>j</v> <a s=5>/\</a> <v>j</v> <m c=0>&lt;=</m> <a s=267>dimindex</a>(:2)
+               <a s=12>==&gt;</a> (<v>g</v>:A^2^2)<a s=13>$</a><v>i</v><a s=13>$</a><v>j</v> <a s=11>IN</a> <a s=23>IMAGE</a> <v>h</v> (<a s=22>ring_carrier</a> <v>R</v>)) <a s=5>/\</a>
+        <a s=158>ring_unit</a> <v>R</v> <v>u</v> <a s=5>/\</a>
+        <a s=268>ring_matrix_det</a> <v>K</v> <v>g</v> = <a s=24>ring_mul</a> <v>K</v> (<v>h</v> <v>u</v>) (<a s=142>ring_pow</a> <v>K</v> (<v>h</v> <v>p</v>) <v>k</v>)
+        <a s=12>==&gt;</a> <a s=194>graph_distance</a> (<a s=211>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>)
+              (<a s=269>standard_lattice_vertex</a> (<v>R</v>,<v>K</v>) <v>h</v>)
+              (<a s=270>lattice_vertex_action</a> <v>K</v> <v>g</v> (<a s=269>standard_lattice_vertex</a> (<v>R</v>,<v>K</v>) <v>h</v>))
+            <m c=0>&lt;=</m> <v>k</v>`</t>,
+  <a s=25>REPEAT</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a> <a s=76>MATCH_MP_TAC</a> <a s=226>LATTICE_VERTEX_WITHIN_IMP_DISTANCE</a> <a s=27>THEN</a>
+  <a s=62>EXISTS_TAC</a> <t>`p:B`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=76>MATCH_MP_TAC</a> <a s=265>LATTICE_VERTEX_WITHIN_STANDARD_ACTION</a> <a s=27>THEN</a>
+  <a s=62>EXISTS_TAC</a> <t>`u:B`</t> <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[]);;
+
+<k>let</k> <d s=328>BRUHAT_TITS_DISTANCE_STANDARD_ACTION_EQ</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>R</v>:B ring) (<v>K</v>:A ring) <v>h</v> <v>p</v> <v>g</v> <v>k</v> <v>u</v>.
+        <a s=4>DVR</a> <v>R</v> <a s=5>/\</a> <a s=6>field_of_fractions</a> (<v>R</v>,<v>K</v>) <v>h</v> <a s=5>/\</a> <a s=7>ring_irreducible</a> <v>R</v> <v>p</v> <a s=5>/\</a>
+        <v>g</v> <a s=11>IN</a> <a s=166>group_carrier</a>(<a s=266>general_linear_group</a> <v>K</v>) <a s=5>/\</a>
+        (<a s=3>!</a><v>i</v> <v>j</v>. 1 <m c=0>&lt;=</m> <v>i</v> <a s=5>/\</a> <v>i</v> <m c=0>&lt;=</m> <a s=267>dimindex</a>(:2) <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>j</v> <a s=5>/\</a> <v>j</v> <m c=0>&lt;=</m> <a s=267>dimindex</a>(:2)
+               <a s=12>==&gt;</a> (<v>g</v>:A^2^2)<a s=13>$</a><v>i</v><a s=13>$</a><v>j</v> <a s=11>IN</a> <a s=23>IMAGE</a> <v>h</v> (<a s=22>ring_carrier</a> <v>R</v>)) <a s=5>/\</a>
+        <a s=158>ring_unit</a> <v>R</v> <v>u</v> <a s=5>/\</a>
+        <a s=268>ring_matrix_det</a> <v>K</v> <v>g</v> = <a s=24>ring_mul</a> <v>K</v> (<v>h</v> <v>u</v>) (<a s=142>ring_pow</a> <v>K</v> (<v>h</v> <v>p</v>) <v>k</v>) <a s=5>/\</a>
+        (<a s=10>?</a><v>i</v> <v>j</v> <v>w</v>. 1 <m c=0>&lt;=</m> <v>i</v> <a s=5>/\</a> <v>i</v> <m c=0>&lt;=</m> <a s=267>dimindex</a>(:2) <a s=5>/\</a> 1 <m c=0>&lt;=</m> <v>j</v> <a s=5>/\</a> <v>j</v> <m c=0>&lt;=</m> <a s=267>dimindex</a>(:2) <a s=5>/\</a>
+                 <a s=158>ring_unit</a> <v>R</v> <v>w</v> <a s=5>/\</a> <v>g</v><a s=13>$</a><v>i</v><a s=13>$</a><v>j</v> = <v>h</v> <v>w</v>)
+        <a s=12>==&gt;</a> <a s=194>graph_distance</a> (<a s=211>bruhat_tits_edges</a> (<v>R</v>,<v>K</v>) <v>h</v>)
+              (<a s=269>standard_lattice_vertex</a> (<v>R</v>,<v>K</v>) <v>h</v>)
+              (<a s=270>lattice_vertex_action</a> <v>K</v> <v>g</v> (<a s=269>standard_lattice_vertex</a> (<v>R</v>,<v>K</v>) <v>h</v>)) =
+            <v>k</v>`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=80>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=53>REWRITE_TAC</a>[<a s=94>GSYM</a> <a s=329>LE_ANTISYM</a>] <a s=27>THEN</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+   [<a s=76>MATCH_MP_TAC</a> <a s=327>BRUHAT_TITS_DISTANCE_STANDARD_ACTION_LE</a> <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`p:B`</t>; <t>`u:B`</t>] <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+    <a s=76>MATCH_MP_TAC</a> <a s=310>LATTICE_VERTEX_WITHIN_STANDARD_ACTION_LOWER</a> <a s=27>THEN</a>
+    <a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a>
+     [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>; <t>`g:A^2^2`</t>; <t>`u:B`</t>] <a s=27>THEN</a>
+    <a s=51>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=52>CONJ_TAC</a> <a s=43>THENL</a>
+     [<a s=73>MAP_EVERY</a> <a s=62>EXISTS_TAC</a> [<t>`i:num`</t>; <t>`j:num`</t>; <t>`w:B`</t>] <a s=27>THEN</a> <a s=51>ASM_REWRITE_TAC</a>[];
+      <a s=46>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=34>FIRST_ASSUM</a>(<a s=33>STRIP_ASSUME_TAC</a> <a s=35>o</a>
+      <a s=36>MATCH_MP</a> <a s=37>FIELD_OF_FRACTIONS_IMP_MONOMORPHISM</a>) <a s=27>THEN</a>
+    <a s=47>MP_TAC</a>(<a s=48>ISPECL</a>
+     [<t>`R:B ring`</t>; <t>`K:A ring`</t>; <t>`h:B-&gt;A`</t>; <t>`p:B`</t>;
+      <t>`<a s=194>graph_distance</a> (<a s=211>bruhat_tits_edges</a> (R,K) (h:B-&gt;A))
+         (<a s=269>standard_lattice_vertex</a> (R,K) h)
+         (<a s=270>lattice_vertex_action</a> K (g:A^2^2)
+           (<a s=269>standard_lattice_vertex</a> (R,K) h))`</t>;
+      <t>`<a s=269>standard_lattice_vertex</a> (R,K) (h:B-&gt;A)`</t>;
+      <t>`<a s=270>lattice_vertex_action</a> K (g:A^2^2)
+         (<a s=269>standard_lattice_vertex</a> (R,K) (h:B-&gt;A))`</t>]
+     <a s=254>LATTICE_VERTEX_WITHIN_EQ_DISTANCE</a>) <a s=27>THEN</a>
+    <a s=56>ASM_SIMP_TAC</a>[<a s=330>STANDARD_LATTICE_VERTEX_IN_LATTICE_VERTICES</a>;
+                 <a s=331>LATTICE_VERTEX_ACTION_IN_LATTICE_VERTICES</a>; <a s=198>LE_REFL</a>]]);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[255,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2871,"../../hol-light/ANT/dedekind_struct.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[2772,"../Library/modules.ml.html"],[968,"lattice_tree.ml.html"],[3068,"../../hol-light/sets.ml.html"],[3025,"../../hol-light/cart.ml.html"],[3045,"../../hol-light/int.ml.html"],[3017,"../../hol-light/arith.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[2872,"../../hol-light/ANT/dedekind_valuation.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3029,"../../hol-light/drule.ml.html"],[253,"bruhat_tits.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3070,"../../hol-light/smt.ml.html"],[2758,"../Library/dickson.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[3026,"../../hol-light/class.ml.html"],[3030,"../../hol-light/equal.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[967,"lattice_orbital.ml.html"],[3053,"../../hol-light/meson.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[3065,"../../hol-light/realax.ml.html"],[829,"graphs.ml.html"],[3057,"../../hol-light/nums.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[3075,"../../hol-light/trivia.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,43,0],[2,907,115],[3,244,70],[4,52,33],[3,98,68],[5,14188,2729],[5,11217,2721],[6,640,593],[7,120,52],[3,326,71],[8,39,680],[3,159,69],[9,116,107],[5,49,2674],[3,373,72],[10,75,564],[11,274,273],[12,44795,2797],[13,82,42],[5,4567,2702],[3,429,74],[5,45,2673],[8,145,698],[5,65,2678],[2,183,16],[2,518,65],[2,134,8],[2,639,79],[2,620,75],[2,249,32],[2,473,63],[2,642,80],[2,671,85],[2,273,38],[14,28,7],[15,501,17],[5,14199,1177],[16,49,0],[17,640,44],[14,20,3],[16,616,18],[2,705,92],[2,134,9],[18,1875,62],[19,463,4],[2,177,14],[2,446,58],[3,294,36],[16,299,8],[2,762,100],[17,675,59],[2,538,67],[17,666,55],[8,116,15],[8,253,45],[17,738,76],[20,91,14],[20,329,53],[2,472,62],[2,432,57],[8,225,39],[2,474,64],[9,127,108],[16,630,19],[8,221,38],[21,245,29],[21,191,22],[8,257,46],[8,261,47],[8,63,4],[5,315,47],[8,274,48],[2,192,19],[2,319,43],[8,334,54],[2,582,73],[16,245,7],[1,117,1],[7,132,54],[2,688,89],[5,53,2675],[5,96,11],[5,169,24],[22,66,7],[7,368,25],[8,1461,254],[8,1414,248],[8,742,133],[8,414,67],[16,1267,34],[8,406,65],[23,2823,166],[6,729,64],[22,373,43],[23,2828,167],[23,2824,385],[6,718,63],[16,634,20],[17,748,79],[6,714,594],[8,117,692],[17,766,80],[6,739,66],[23,2798,164],[14,95,20],[24,410,41],[24,492,52],[5,2227,2695],[5,69,2679],[5,5948,629],[5,61,2677],[14,93,19],[15,165,10],[2,458,60],[20,129,21],[2,396,51],[2,392,50],[19,468,5],[5,2221,2694],[5,5619,604],[5,2269,233],[5,2226,224],[5,9689,939],[1,228,2],[16,838,28],[16,922,29],[1,253,3],[5,6139,2705],[2,404,53],[5,104,13],[17,732,73],[5,160,22],[5,92,10],[5,57,2676],[5,334,50],[16,57,1],[5,145,20],[5,165,23],[1,323,4],[23,2837,386],[23,1422,375],[5,718,2684],[5,6282,652],[23,3299,194],[5,721,107],[5,6325,659],[2,698,91],[1,347,5],[7,149,56],[25,135,45],[7,503,32],[25,134,11],[25,127,10],[8,402,64],[26,979,70],[7,131,6],[1,366,6],[5,2208,2691],[10,105,570],[11,49,270],[27,2659,1253],[7,474,31],[5,2467,258],[5,2254,230],[5,2278,235],[28,30,1464],[23,2792,384],[26,981,71],[7,360,24],[7,388,26],[23,7913,326],[22,24,1],[7,67,1],[23,1438,95],[23,7961,330],[2,603,74],[8,398,63],[17,662,53],[22,139,22],[8,991,185],[5,748,113],[7,54,0],[23,1432,94],[22,145,23],[1,475,7],[5,11216,1027],[5,5609,602],[5,6566,681],[1,495,8],[10,78,565],[29,1767,256],[11,278,274],[30,103,66],[30,194,72],[31,165,21],[30,133,11],[30,525,42],[11,334,57],[32,327,40],[10,2192,494],[3,249,31],[10,2159,492],[31,69,36],[11,137,19],[30,143,13],[30,138,12],[11,372,64],[30,606,48],[11,530,87],[1,518,9],[7,194,63],[7,185,62],[7,141,55],[7,184,14],[5,736,110],[17,644,46],[8,119,16],[8,120,693],[16,182,4],[2,407,54],[16,791,27],[5,6310,657],[7,193,15],[30,226,23],[25,526,34],[1,578,10],[5,2502,263],[5,717,106],[32,330,42],[23,2788,383],[8,1057,197],[21,165,18],[2,544,68],[2,350,46],[22,333,39],[2,550,69],[7,509,33],[1,813,11],[16,2935,54],[30,200,20],[30,107,7],[3,263,32],[3,124,13],[3,136,14],[30,514,40],[30,183,70],[30,182,17],[10,122,571],[29,1764,255],[11,842,281],[27,2662,1254],[2,693,90],[10,2190,493],[1,857,12],[2,451,59],[1,873,13],[23,643,369],[23,2966,387],[23,7810,317],[23,2969,176],[23,2965,175],[33,196,17],[5,174,25],[5,114,15],[1,891,14],[23,349,366],[9,15,106],[23,90,364],[7,153,57],[7,159,58],[9,442,69],[3,286,35],[23,653,50],[5,6317,658],[23,735,58],[23,693,55],[20,33,4],[7,152,9],[7,560,38],[7,425,27],[7,126,53],[16,691,24],[16,683,23],[5,109,14],[14,26,6],[3,103,12],[24,541,57],[21,171,19],[21,371,52],[1,1018,15],[13,1654,37],[2,244,31],[5,5361,2703],[5,5723,610],[5,5417,584],[13,207,5],[10,87,568],[29,397,242],[5,5424,585],[13,276,8],[10,490,211],[2,285,40],[3,163,19],[5,6138,633],[10,352,73],[22,57,5],[10,516,237],[10,701,332],[10,2327,496],[1,1134,16],[2,276,39],[7,241,20],[7,282,22],[24,652,71],[24,234,19],[22,22,0],[8,987,184],[34,24,2],[23,7824,318],[2,337,45],[5,100,12],[14,128,25],[14,48,12],[2,218,25],[2,636,78],[2,291,41],[1,1368,17],[1,1385,18],[11,350,60],[7,549,37],[7,619,40]];window.HOLDOC_SETS=[[16,17,18],[159,160,161],[190,191,192],[248,249,250,251],[288,289],[297,298],[308,309]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

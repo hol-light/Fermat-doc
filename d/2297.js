@@ -1,0 +1,1 @@
+HOLDOC.defs(2297,[["value","modcurve_frickefullprime_saved_interface","","FLT/modcurve_frickefullprime.ml:203"],["theorem","IS_FRICKE_AUT_FULL_FRICKE_INVOLUTION_FULL_PRIME","|- !l:num. prime l ==> is_fricke_aut_full l (fricke_involution_full l)","FLT/modcurve_frickefullprime.ml:210"]]);

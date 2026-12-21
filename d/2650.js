@@ -1,0 +1,1 @@
+HOLDOC.defs(2650,[["value","SELF_DUAL_HAAR_INTEGERS_MUL_LEVEL_BALL","","FLT/tatelocal_selfdual.ml:18"],["value","TATE_FOURIER_FOURIER_STANDARD_LOCAL_CHARACTER_SELF_DUAL","","FLT/tatelocal_selfdual.ml:19"],["value","HAAR_MEASURE_ADIC_VALUATION_BALL_ZPOW","","FLT/tatelocal_selfdual.ml:20"]]);

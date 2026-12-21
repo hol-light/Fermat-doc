@@ -1,0 +1,1 @@
+HOLDOC.shard("qf",[["QF3_FROB_NORM","QF3_FROB_NORM","theorem","src/Elliptic/ecfrob.ml.html#L65","Elliptic/ecfrob.ml"],["QF3_FROB_TRACE","QF3_FROB_TRACE","theorem","src/Elliptic/ecfrob.ml.html#L75","Elliptic/ecfrob.ml"],["QFUNCTION_VANISHING_0","QFUNCTION_VANISHING_0","theorem","src/FLT/mf_perinj.ml.html#L40","FLT/mf_perinj.ml"]]);

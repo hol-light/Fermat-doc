@@ -1,0 +1,1 @@
+HOLDOC.defs(472,[["definition","hcoh_c_top","|- hcoh_c_top (l:num) (m:int^2^2) = cohcarrier_conj_upper l m","FLT/cohheckedclass.ml:26"],["constant","hcoh_c_top","|- hcoh_c_top (l:num) (m:int^2^2) = cohcarrier_conj_upper l m","defined by hcoh_c_top, FLT/cohheckedclass.ml:27"]]);

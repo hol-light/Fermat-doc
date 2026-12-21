@@ -1,0 +1,1 @@
+HOLDOC.defs(1202,[["value","SIEGEL_UNIT_SUM_LEVEL_BERNOULLI_WEIGHT_ADD_MUL","","FLT/mf_siegelunit_bernoulli.ml:45"],["value","SIEGEL_UNIT_SUM_TOTIENT_MUL_LEVEL_BERNOULLI_WEIGHT_DILATE_EQ_ZERO","","FLT/mf_siegelunit_bernoulli.ml:253"],["value","SIEGEL_UNIT_MEM_SPAN_LEVEL_BERNOULLI_WEIGHT_DILATE_IFF_EVEN","","FLT/mf_siegelunit_bernoulli.ml:535"]]);

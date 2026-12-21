@@ -1,0 +1,1 @@
+HOLDOC.shard("za",[["ZARISKI_LEMMA","ZARISKI_LEMMA","theorem","src/Algebra/nullstellensatz.ml.html#L539","Algebra/nullstellensatz.ml"],["ZARISKI_LEMMA_MAXIMAL_IDEAL","ZARISKI_LEMMA_MAXIMAL_IDEAL","theorem","src/Algebra/nullstellensatz.ml.html#L569","Algebra/nullstellensatz.ml"]]);

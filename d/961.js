@@ -1,0 +1,1 @@
+HOLDOC.defs(961,[["theorem","POINTWISE_TOPOLOGY_OPEN_SUBGROUPS","|- !X G w:(A->A)->bool.\n        G subgroup_of symmetric_group X /\\\n        open_in (pointwise_topology G) w /\\ I IN w\n        ==> ?k. FINITE k /\\ k SUBSET X /\\\n                {g | g IN G /\\ !x. x IN k ==> g x = x} SUBSET w","FLT/krull.ml:36"]]);

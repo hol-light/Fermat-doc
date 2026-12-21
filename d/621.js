@@ -1,0 +1,1 @@
+HOLDOC.defs(621,[["theorem","DEST_FRAG_EXTEND_FRAG_OF_SUM","|- !(f:A->B) d y.\n        dest_frag (frag_extend (\\x. frag_of (f x)) d) y =\n        isum (frag_support d) (\\x. if f x = y then dest_frag d x else &0)","FLT/curveplacemapcompat.ml:43"]]);

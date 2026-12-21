@@ -1,0 +1,1 @@
+HOLDOC.defs(476,[["value","cohjdegtrans_saved_interface","","FLT/cohjdegtrans.ml:29"],["value","COHCARRIER_J_DEG_TRANS_LEFT","","FLT/cohjdegtrans.ml:38"],["value","COHCARRIER_J_DEG_TRANS_RIGHT","","FLT/cohjdegtrans.ml:155"]]);

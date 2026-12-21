@@ -1,0 +1,1 @@
+HOLDOC.defs(502,[["theorem","FINITE_ALGEBRA_COMPLETE_DOMAIN_LOCAL_RING","|- !r s (h:A->B) m.\n        noetherian_ring r /\\ maximal_ideal r m /\\ adically_complete r m /\\\n        integral_domain s /\\ finite_algebra (r,s) h\n        ==> local_ring s","FLT/completedomain.ml:13"]]);

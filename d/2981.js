@@ -1,0 +1,1 @@
+HOLDOC.defs(2981,[["theorem","ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING","|- algebraically_closed_field complex_ring","HOL Light: Multivariate/complex_field.ml:11"],["theorem","RING_ORDER_COMPLEX_ROOT_OF_UNITY","|- !m:num. ~(m = 0)\n        ==> ring_order complex_ring (cexp(Cx(&2 * pi) * ii / Cx(&m))) = m","HOL Light: Multivariate/complex_field.ml:27"]]);

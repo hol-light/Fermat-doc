@@ -1,0 +1,1 @@
+HOLDOC.defs(1724,[["value","mg_pair_det_end_saved_tie","","FLT/mg_pair_det_end.ml:17"],["value","mg_pair_det_end_saved_interface","","FLT/mg_pair_det_end.ml:25"],["value","mg_pair_det_end_prove","","FLT/mg_pair_det_end.ml:31"],["value","DIAMOND_MUL_COORD_DET_EQ_OF_BASIS_RATIONAL_TATE_MODULE_JH","","FLT/mg_pair_det_end.ml:39"]]);

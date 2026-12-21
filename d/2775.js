@@ -1,0 +1,1 @@
+HOLDOC.defs(2775,[["theorem","ORDER_EXP_DIVIDES_COFACTOR","|- !n a e f. order n a divides e * f ==> order n (a EXP f) divides e","Library/pocklington_lemmas.ml:8"],["theorem","INT_PRIME_NOT_DIVIDES_POW_PRED_ADD_1","|- !p (c:int). prime p /\\ ~(p = 2) ==> ~(&p divides c pow (p - 1) + &1)","Library/pocklington_lemmas.ml:12"]]);

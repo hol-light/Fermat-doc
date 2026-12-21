@@ -1,0 +1,1 @@
+HOLDOC.defs(523,[["theorem","INT_EXISTS_COPRIME_CONG_PAIR","|- !n c d:int.\n     (?x y z. x * c + y * d + z * n = &1)\n     ==> ?c' d'. (c' == c) (mod n) /\\ (d' == d) (mod n) /\\ coprime(c',d')","FLT/coprimelift.ml:17"]]);

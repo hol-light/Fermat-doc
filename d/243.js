@@ -1,0 +1,1 @@
+HOLDOC.defs(243,[["theorem","AUXLEVEL_LEVEL_LE_TOP","|- !N r d. ~(N = 0) /\\ (d = 1 \\/ d = r)\n           ==> cohcarrier_level_le N (N * r)\n                (group_carrier(unit_group(integer_mod_ring N)))\n                (group_carrier(unit_group(integer_mod_ring (N * r)))) d","FLT/auxlevel.ml:30"]]);

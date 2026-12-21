@@ -1,0 +1,1 @@
+HOLDOC.defs(942,[["value","FINITE_EXTENSION_POLY_DEGREE_BOUND","","FLT/jonefinite_alg.ml:22"],["value","FIELD_EXTENSION_RELATION_DESCENT","","FLT/jonefinite_alg.ml:142"],["value","CPRODUCT_LINEAR_POLYFUN","","FLT/jonefinite_alg.ml:282"],["value","COMPLEX_POLYFUN_LAGRANGE_COEFF","","FLT/jonefinite_alg.ml:346"]]);

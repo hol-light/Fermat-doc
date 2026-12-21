@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/mf_eisdim.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/mf_eisdim.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/mf_eisdim.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (5)</summary><ul class="outline"><li class="k-value"><a href="#L46" title="mf_eisdim_saved_interface">mf_eisdim_saved_interface</a></li>
+<li class="k-theorem"><a href="#L55" title="FSPACE_MODULAR_FORM">FSPACE_MODULAR_FORM</a></li>
+<li class="k-theorem"><a href="#L67" title="FSPACE_CUSP_FORM">FSPACE_CUSP_FORM</a></li>
+<li class="k-theorem"><a href="#L79" title="CUSP_FORM_CHAR_GAMMA1">CUSP_FORM_CHAR_GAMMA1</a></li>
+<li class="k-theorem"><a href="#L99" title="CHARPROJ_CUSP_FORM">CHARPROJ_CUSP_FORM</a></li></ul></details>
+<details open><summary>Loads (1)</summary><ul><li><a href="mf_eisbasis.ml.html">FLT/mf_eisbasis.ml</a></li></ul></details>
+<details><summary>Loaded by (7)</summary><ul><li><a href="fibremodelpifin_state.ml.html">FLT/fibremodelpifin_state.ml</a></li><li><a href="mf_eis2.ml.html">FLT/mf_eis2.ml</a></li><li><a href="mf_nebenbasis.ml.html">FLT/mf_nebenbasis.ml</a></li><li><a href="mg_ram_orbits.ml.html">FLT/mg_ram_orbits.ml</a></li><li><a href="mg_x0_integral_lift_jcharts.ml.html">FLT/mg_x0_integral_lift_jcharts.ml</a></li><li><a href="modcurve_prolongmul.ml.html">FLT/modcurve_prolongmul.ml</a></li><li><a href="modcurve_valltoneinf.ml.html">FLT/modcurve_valltoneinf.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="158"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* The Eisenstein space, part 4: dimensions. Let N &gt;= 1, chi a Dirichlet     *)</c>
+<c>(* character mod N and k &gt;= 3. The span eisspace k N chi of the admissible   *)</c>
+<c>(* dilates E_i of mf_eisbasis.ml (i in eisadm k N chi) has the basis {E_i},  *)</c>
+<c>(* so its dimension is the number of admissible quintuples (EISSPACE_FBASIS, *)</c>
+<c>(* FDIM_EISSPACE), and                                                       *)</c>
+<c>(*   dim M_k(N,chi) = #eisadm k N chi + dim S_k(N,chi)                       *)</c>
+<c>(* (FDIM_MODULAR_FORM_CHAR). For the trivial character and even k &gt;= 4 the   *)</c>
+<c>(* count is the number of cusps of Gamma0(N),                                *)</c>
+<c>(*   dim M_k(Gamma0(N)) = sum_{d | N} phi(gcd(d,N/d)) + dim S_k(Gamma0(N))   *)</c>
+<c>(* (FDIM_MODULAR_FORM_GAMMA0), and for Gamma1(N)                             *)</c>
+<c>(*   dim M_k(Gamma1(N)) = sum_chi #eisadm k N chi + dim S_k(Gamma1(N))       *)</c>
+<c>(* (FDIM_MODULAR_FORM_GAMMA1).                                               *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Direct sums. Dimensions are those of mf_albasis.ml (findep, fbasis,       *)</c>
+<c>(* fdim). If S1 and S2 are subspaces of S with bases B1 and B2, S = S1 + S2  *)</c>
+<c>(* on the upper half-plane and S1 meets S2 only in 0, then B1 and B2 are     *)</c>
+<c>(* disjoint and their union is a basis of S (FBASIS_DIRECT_SUM,              *)</c>
+<c>(* FDIM_DIRECT_SUM). By induction the same holds for finite families         *)</c>
+<c>(* (fsumspace, fdirect, FBASIS_FSUMSPACE, FDIM_FSUMSPACE). M_k(N,chi) is the *)</c>
+<c>(* direct sum of eisspace k N chi and S_k(N,chi) by EISENSTEIN_DECOMPOSITION *)</c>
+<c>(* and EISENSTEIN_INDEP_MOD_CUSP, and S_k(N,chi) has a basis by              *)</c>
+<c>(* HECKE_EIGENBASIS_CHAR (CUSP_CHAR_FBASIS, MODULAR_FORM_CHAR_FBASIS).       *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Counting. There are phi(d) characters mod d (CARD_DIRICHLET_CHARACTERS),  *)</c>
+<c>(* and each is induced by exactly one primitive character mod a divisor of d *)</c>
+<c>(* (PRIMIND_LIFT), so sum_{u | m} #prim(u) = phi(m), where #prim(u) is the   *)</c>
+<c>(* number of primitive characters mod u (NSUM_PRIMITIVE_CHARACTERS). For the *)</c>
+<c>(* trivial character and even k, psi xi = 1 on the units mod N forces u = v  *)</c>
+<c>(* and xi = cnj psi (PRIMCHAR_UNIQUE). So the admissible quintuples are the  *)</c>
+<c>(* (u,u,t,psi,cnj psi) with u^2 t dividing N and psi primitive mod u         *)</c>
+<c>(* (IN_EISADM_CHI_0, CARD_EISADM_CHI_0). Writing phi(gcd(d,N/d)) as a sum    *)</c>
+<c>(* over the u dividing gcd(d,N/d) and putting d = u t gives the number of    *)</c>
+<c>(* cusps (NSUM_CUSPS_GAMMA0).                                                *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Gamma1(N). The projections charproj split M_k(Gamma1(N)) and              *)</c>
+<c>(* S_k(Gamma1(N)) into the spaces with character (GAMMA1_MODULAR_FSUMSPACE,  *)</c>
+<c>(* GAMMA1_CUSP_FSUMSPACE, with CHARPROJ_CUSP_FORM for cusp forms). These     *)</c>
+<c>(* sums are direct, since charproj for chi fixes M_k(N,chi) and kills        *)</c>
+<c>(* M_k(N,psi) for psi /= chi (FDIRECT_MODULAR_FORM_CHAR,                     *)</c>
+<c>(* FDIRECT_CUSP_FORM_CHAR).                                                  *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 4 of the 44 theorems of this file are kept.   *)</c>
+
+<a s=0>needs</a> <a href="mf_eisbasis.ml.html"><g>"FLT/mf_eisbasis.ml"</g></a>;;
+<k>let</k> <d s=1>mf_eisdim_saved_interface</d> = !<a s=2>the_interface</a>;;
+<a s=3>prioritize_num</a>();;
+<a s=4>prioritize_real</a>();;
+<a s=5>prioritize_complex</a>();;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Finite direct sums, and the dimension formula for Gamma1(N).              *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=6>FSPACE_MODULAR_FORM</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>k</v> <v>G</v>. <v>G</v> <a s=9>SUBSET</a> <a s=10>group_carrier</a> <a s=11>modular_group</a>
+  <a s=12>==&gt;</a> <a s=13>fspace</a> {f | <a s=14>modular_form</a> <v>k</v> <v>G</v> f}`</t>,
+  <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=19>fspace</a>; <a s=20>IN_ELIM_THM</a>] <a s=17>THEN</a>
+  <a s=15>REPEAT</a> <a s=21>CONJ_TAC</a> <a s=22>THENL</a>
+   [<a s=18>REWRITE_TAC</a>[<a s=23>MODULAR_FORM_ALT</a>; <a s=24>MODULAR_FORM_MULT_0</a>];
+    <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=23>MODULAR_FORM_ALT</a>] <a s=17>THEN</a>
+    <a s=25>MATCH_MP_TAC</a> <a s=26>MODULAR_FORM_MULT_ADD</a> <a s=17>THEN</a> <a s=21>CONJ_TAC</a> <a s=17>THEN</a>
+    <a s=25>MATCH_MP_TAC</a> <a s=27>MODULAR_FORM_MULT_CMUL</a> <a s=17>THEN</a>
+    <a s=28>ASM_REWRITE_TAC</a>[<a s=29>GSYM</a> <a s=23>MODULAR_FORM_ALT</a>; <a s=30>ETA_AX</a>];
+    <a s=31>ASM_MESON_TAC</a>[<a s=32>MODULAR_FORM_EQ</a>]]);;
+
+<k>let</k> <d s=33>FSPACE_CUSP_FORM</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>k</v> <v>G</v>. <v>G</v> <a s=9>SUBSET</a> <a s=10>group_carrier</a> <a s=11>modular_group</a>
+  <a s=12>==&gt;</a> <a s=13>fspace</a> {f | <a s=34>cusp_form</a> <v>k</v> <v>G</v> f}`</t>,
+  <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=19>fspace</a>; <a s=20>IN_ELIM_THM</a>] <a s=17>THEN</a>
+  <a s=15>REPEAT</a> <a s=21>CONJ_TAC</a> <a s=22>THENL</a>
+   [<a s=18>REWRITE_TAC</a>[<a s=35>CUSP_FORM_ZERO</a>];
+    <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=36>CUSP_FORM_ALT</a>] <a s=17>THEN</a>
+    <a s=25>MATCH_MP_TAC</a> <a s=37>CUSP_FORM_MULT_ADD</a> <a s=17>THEN</a> <a s=21>CONJ_TAC</a> <a s=17>THEN</a>
+    <a s=25>MATCH_MP_TAC</a> <a s=38>CUSP_FORM_MULT_CMUL</a> <a s=17>THEN</a>
+    <a s=28>ASM_REWRITE_TAC</a>[<a s=29>GSYM</a> <a s=36>CUSP_FORM_ALT</a>; <a s=30>ETA_AX</a>];
+    <a s=31>ASM_MESON_TAC</a>[<a s=39>CUSP_FORM_EQ</a>]]);;
+
+<k>let</k> <d s=40>CUSP_FORM_CHAR_GAMMA1</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>N</v> <v>k</v> <v>chi</v> <v>f</v>.
+        <a s=41>~</a>(<v>N</v> = 0) <a s=42>/\</a> <a s=43>dirichlet_character</a> <v>N</v> <v>chi</v> <a s=42>/\</a> <a s=44>cusp_form_char</a> <v>k</v> <v>N</v> <v>chi</v> <v>f</v>
+        <a s=12>==&gt;</a> <a s=34>cusp_form</a> <v>k</v> (<a s=45>congruence_subgroup_1</a> <v>N</v>) <v>f</v>`</t>,
+  <a s=18>REWRITE_TAC</a>[<a s=46>CUSP_FORM_CHAR_MULT</a>; <a s=36>CUSP_FORM_ALT</a>; <a s=47>cusp_form_mult</a>] <a s=17>THEN</a>
+  <a s=15>REPEAT</a> <a s=48>GEN_TAC</a> <a s=17>THEN</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a> <a s=28>ASM_REWRITE_TAC</a>[] <a s=17>THEN</a>
+  <a s=18>REWRITE_TAC</a>[<a s=49>FORALL_MAT2</a>] <a s=17>THEN</a> <a s=50>MAP_EVERY</a> <a s=51>X_GEN_TAC</a>
+   [<t>`a:int`</t>; <t>`b:int`</t>; <t>`c:int`</t>; <t>`d:int`</t>; <t>`z:<a s=52>complex</a>`</t>] <a s=17>THEN</a>
+  <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+  <a s=53>SUBGOAL_THEN</a> <t>`<a s=54>ring_mat2</a> a b c d <a s=55>IN</a> <a s=56>congruence_subgroup_0</a> N`</t> <a s=57>ASSUME_TAC</a> <a s=22>THENL</a>
+   [<a s=31>ASM_MESON_TAC</a>[<a s=58>GAMMA1_SUBSET_GAMMA0</a>; <a s=59>SUBSET</a>]; <a s=60>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=61>ASM_SIMP_TAC</a>[<a s=62>RING_MAT2_COMPONENT</a>] <a s=17>THEN</a> <a s=63>AP_THM_TAC</a> <a s=17>THEN</a> <a s=64>AP_TERM_TAC</a> <a s=17>THEN</a>
+  <a s=65>MP_TAC</a>(<a s=66>SPECL</a> [<t>`N:num`</t>; <t>`chi:num-&gt;<a s=52>complex</a>`</t>; <t>`d:int`</t>; <t>`1`</t>]
+         <a s=67>DIRICHLET_CHARACTER_NUM_OF_INT_REM</a>) <a s=17>THEN</a>
+  <a s=68>ANTS_TAC</a> <a s=22>THENL</a>
+   [<a s=28>ASM_REWRITE_TAC</a>[] <a s=17>THEN</a>
+    <a s=69>UNDISCH_TAC</a> <t>`<a s=54>ring_mat2</a> a b c d <a s=55>IN</a> <a s=45>congruence_subgroup_1</a> N`</t> <a s=17>THEN</a>
+    <a s=70>SIMP_TAC</a>[<a s=71>IN_GAMMA1</a>];
+    <a s=72>DISCH_THEN</a> <a s=73>SUBST1_TAC</a> <a s=17>THEN</a> <a s=31>ASM_MESON_TAC</a>[<a s=74>DIRICHLET_CHARACTER_EQ_1</a>]]);;
+
+<k>let</k> <d s=75>CHARPROJ_CUSP_FORM</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>N</v> <v>k</v> <v>chi</v> <v>f</v>.
+        <a s=41>~</a>(<v>N</v> = 0) <a s=42>/\</a> <a s=43>dirichlet_character</a> <v>N</v> <v>chi</v> <a s=42>/\</a>
+            <a s=34>cusp_form</a> <v>k</v> (<a s=45>congruence_subgroup_1</a> <v>N</v>) <v>f</v>
+        <a s=12>==&gt;</a> <a s=44>cusp_form_char</a> <v>k</v> <v>N</v> <v>chi</v> (<a s=76>charproj</a> <v>N</v> <v>k</v> <v>chi</v> <v>f</v>)`</t>,
+  <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+  <a s=53>SUBGOAL_THEN</a> <t>`<a s=14>modular_form</a> k (<a s=45>congruence_subgroup_1</a> N) f`</t> <a s=57>ASSUME_TAC</a> <a s=22>THENL</a>
+   [<a s=61>ASM_SIMP_TAC</a>[<a s=77>CUSP_FORM_IMP_MODULAR_FORM</a>]; <a s=60>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=18>REWRITE_TAC</a>[<a s=46>CUSP_FORM_CHAR_MULT</a>; <a s=47>cusp_form_mult</a>] <a s=17>THEN</a>
+  <a s=61>ASM_SIMP_TAC</a>[<a s=78>CHARPROJ_SLASH</a>] <a s=17>THEN</a>
+  <a s=53>SUBGOAL_THEN</a>
+   <t>`<a s=76>charproj</a> N k chi f =
+    \<v>w</v>. <a s=79>inv</a>(<a s=80>Cx</a>(<m c=0>&amp;</m>(<a s=83>phi</a> N))) <m c=1>*</m>
+        <a s=87>vsum</a> {d | d <m c=2>&lt;</m> N <a s=42>/\</a> <m c=3>coprime</m>(d,N)}
+             (\<v>d</v>. <a s=93>cnj</a>(chi <v>d</v>) <m c=1>*</m> <a s=94>diamond</a> N k (<m c=0>&amp;</m><v>d</v>) f <v>w</v>)`</t>
+  <a s=73>SUBST1_TAC</a> <a s=22>THENL</a> [<a s=18>REWRITE_TAC</a>[<a s=95>FUN_EQ_THM</a>; <a s=96>charproj</a>]; <a s=60>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=53>SUBGOAL_THEN</a> <t>`<a s=8>!</a><v>d</v>. <v>d</v> <a s=55>IN</a> {<v>d</v> | <v>d</v> <m c=2>&lt;</m> N <a s=42>/\</a> <m c=3>coprime</m>(<v>d</v>,N)}
+                    <a s=12>==&gt;</a> <a s=97>gamma0d</a> N (<m c=0>&amp;</m><v>d</v>) <a s=55>IN</a> <a s=10>group_carrier</a> <a s=11>modular_group</a>`</t>
+  <a s=57>ASSUME_TAC</a> <a s=22>THENL</a>
+   [<a s=18>REWRITE_TAC</a>[<a s=20>IN_ELIM_THM</a>] <a s=17>THEN</a> <a s=15>REPEAT</a> <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+    <a s=25>MATCH_MP_TAC</a> <a s=98>GAMMA0D_SL2Z</a> <a s=17>THEN</a> <a s=28>ASM_REWRITE_TAC</a>[<a s=29>GSYM</a> <a s=99>num_coprime</a>];
+    <a s=60>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=65>MP_TAC</a>(<a s=100>REWRITE_RULE</a>[<a s=36>CUSP_FORM_ALT</a>; <a s=47>cusp_form_mult</a>]
+   (<a s=101>ASSUME</a> <t>`<a s=34>cusp_form</a> k (<a s=45>congruence_subgroup_1</a> N) f`</t>)) <a s=17>THEN</a>
+  <a s=16>STRIP_TAC</a> <a s=17>THEN</a>
+  <a s=21>CONJ_TAC</a> <a s=22>THENL</a>
+   [<a s=25>MATCH_MP_TAC</a> <a s=102>HOLOMORPHIC_ON_MUL</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=103>HOLOMORPHIC_ON_CONST</a>] <a s=17>THEN</a>
+    <a s=25>MATCH_MP_TAC</a> <a s=104>HOLOMORPHIC_ON_VSUM</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=105>FINITE_UNITS_MOD</a>] <a s=17>THEN</a>
+    <a s=51>X_GEN_TAC</a> <t>`d:num`</t> <a s=17>THEN</a> <a s=106>DISCH_TAC</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[] <a s=17>THEN</a>
+    <a s=25>MATCH_MP_TAC</a> <a s=102>HOLOMORPHIC_ON_MUL</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=103>HOLOMORPHIC_ON_CONST</a>] <a s=17>THEN</a>
+    <a s=18>REWRITE_TAC</a>[<a s=107>diamond</a>; <a s=30>ETA_AX</a>] <a s=17>THEN</a> <a s=25>MATCH_MP_TAC</a> <a s=108>HOLOMORPHIC_ON_SLASH</a> <a s=17>THEN</a>
+    <a s=61>ASM_SIMP_TAC</a>[<a s=109>SL2Z_DET_POS</a>];
+    <a s=60>ALL_TAC</a>] <a s=17>THEN</a>
+  <a s=51>X_GEN_TAC</a> <t>`A:mat2`</t> <a s=17>THEN</a> <a s=106>DISCH_TAC</a> <a s=17>THEN</a>
+  <a s=65>MP_TAC</a>(<a s=110>ISPECL</a>
+   [<t>`<a s=111>modular_slash</a> (<m c=0>&amp;</m>k) A (\<v>w</v>. <a s=79>inv</a>(<a s=80>Cx</a>(<m c=0>&amp;</m>(<a s=83>phi</a> N))) <m c=1>*</m>
+                               <a s=87>vsum</a> {d | d <m c=2>&lt;</m> N <a s=42>/\</a> <m c=3>coprime</m>(d,N)}
+                                    (\<v>d</v>. <a s=93>cnj</a>(chi <v>d</v>) <m c=1>*</m> <a s=94>diamond</a> N k (<m c=0>&amp;</m><v>d</v>) f <v>w</v>))`</t>;
+    <t>`\<v>z</v>. <a s=79>inv</a>(<a s=80>Cx</a>(<m c=0>&amp;</m>(<a s=83>phi</a> N))) <m c=1>*</m>
+         <a s=87>vsum</a> {d | d <m c=2>&lt;</m> N <a s=42>/\</a> <m c=3>coprime</m>(d,N)}
+              (\<v>d</v>. <a s=93>cnj</a>((chi:num-&gt;<a s=52>complex</a>) <v>d</v>) <m c=1>*</m>
+                   <a s=111>modular_slash</a> (<m c=0>&amp;</m>k)
+                       (<a s=112>ring_matrix_mul</a> <a s=113>integer_ring</a> (<a s=97>gamma0d</a> N (<m c=0>&amp;</m><v>d</v>)) A) f <v>z</v>)`</t>]
+    <a s=114>VANISHING_AT_INFINITY_EQ</a>) <a s=17>THEN</a>
+  <a s=68>ANTS_TAC</a> <a s=22>THENL</a>
+   [<a s=51>X_GEN_TAC</a> <t>`z:<a s=52>complex</a>`</t> <a s=17>THEN</a> <a s=106>DISCH_TAC</a> <a s=17>THEN</a>
+    <a s=70>SIMP_TAC</a>[<a s=115>SLASH_CMUL_VSUM</a>; <a s=105>FINITE_UNITS_MOD</a>; <a s=30>ETA_AX</a>] <a s=17>THEN</a>
+    <a s=64>AP_TERM_TAC</a> <a s=17>THEN</a> <a s=25>MATCH_MP_TAC</a> <a s=116>VSUM_EQ</a> <a s=17>THEN</a> <a s=51>X_GEN_TAC</a> <t>`d:num`</t> <a s=17>THEN</a>
+    <a s=106>DISCH_TAC</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=107>diamond</a>] <a s=17>THEN</a> <a s=64>AP_TERM_TAC</a> <a s=17>THEN</a>
+    <a s=117>CONV_TAC</a> <a s=118>SYM_CONV</a> <a s=17>THEN</a> <a s=25>MATCH_MP_TAC</a> <a s=119>SLASH_MUL_SL2Z</a> <a s=17>THEN</a>
+    <a s=61>ASM_SIMP_TAC</a>[];
+    <a s=72>DISCH_THEN</a> <a s=73>SUBST1_TAC</a>] <a s=17>THEN</a>
+  <a s=25>MATCH_MP_TAC</a> <a s=120>VANISHING_AT_INFINITY_CMUL</a> <a s=17>THEN</a>
+  <a s=25>MATCH_MP_TAC</a> <a s=121>VANISHING_AT_INFINITY_VSUM</a> <a s=17>THEN</a>
+  <a s=18>REWRITE_TAC</a>[<a s=105>FINITE_UNITS_MOD</a>] <a s=17>THEN</a>
+  <a s=51>X_GEN_TAC</a> <t>`d:num`</t> <a s=17>THEN</a> <a s=106>DISCH_TAC</a> <a s=17>THEN</a>
+  <a s=25>MATCH_MP_TAC</a> <a s=120>VANISHING_AT_INFINITY_CMUL</a> <a s=17>THEN</a> <a s=18>REWRITE_TAC</a>[<a s=30>ETA_AX</a>] <a s=17>THEN</a>
+  <a s=122>FIRST_X_ASSUM</a> <a s=25>MATCH_MP_TAC</a> <a s=17>THEN</a> <a s=25>MATCH_MP_TAC</a> <a s=123>MAT2_MUL_IN_SL2Z</a> <a s=17>THEN</a>
+  <a s=61>ASM_SIMP_TAC</a>[]);;
+<a s=2>the_interface</a> := <a s=1>mf_eisdim_saved_interface</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[1085,""],[3061,"../../hol-light/printer.ml.html"],[3065,"../../hol-light/realax.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[2813,"../Modular/modular_group.ml.html"],[1178,"mf_newform_tools.ml.html"],[1096,"mf_forms.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3026,"../../hol-light/class.ml.html"],[3053,"../../hol-light/meson.ml.html"],[1207,"mf_structure.ml.html"],[2838,"../../hol-light/100/dirichlet.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[1119,"mf_group.ml.html"],[2792,"../Modular/congruence_forms.ml.html"],[1062,"mf_character.ml.html"],[3045,"../../hol-light/int.ml.html"],[2965,"../../hol-light/Library/pocklington.ml.html"],[3017,"../../hol-light/arith.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[2978,"../../hol-light/Multivariate/canal.ml.html"],[1120,"mf_hecke.ml.html"],[2812,"../Modular/modular_forms.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,46,0],[2,99,23],[3,48,0],[3,1757,225],[4,14,0],[1,55,1],[5,907,115],[6,244,70],[7,117,692],[8,30,1464],[9,141,95],[6,159,69],[10,1847,386],[11,358,105],[5,183,16],[5,688,89],[5,134,8],[12,666,55],[10,1846,72],[7,63,4],[5,538,67],[5,134,9],[11,360,37],[11,484,52],[5,582,73],[11,468,50],[11,476,51],[12,675,59],[13,373,43],[14,16,0],[15,979,70],[16,562,24],[1,67,2],[11,366,106],[10,1692,61],[11,368,39],[11,498,54],[11,506,55],[16,569,25],[1,79,3],[6,429,74],[6,98,68],[17,107,83],[11,377,108],[18,1334,373],[11,423,44],[11,349,35],[5,518,65],[19,75,4],[5,192,19],[5,472,62],[4,41,370],[5,705,92],[18,643,369],[7,39,680],[18,1329,372],[5,249,32],[19,441,43],[7,116,15],[5,177,14],[12,738,76],[18,647,49],[5,396,51],[5,392,50],[5,446,58],[6,263,32],[20,1295,69],[5,762,100],[5,458,60],[12,732,73],[19,419,40],[5,639,79],[5,404,53],[17,124,9],[1,99,4],[21,337,35],[16,431,10],[21,378,24],[4,58,374],[4,44,371],[22,87,568],[3,397,242],[23,1160,237],[22,130,572],[24,146,271],[4,54,373],[25,1229,1245],[22,78,565],[3,1767,256],[24,278,274],[22,1220,582],[22,2131,587],[4,1034,377],[21,177,34],[14,35,3],[21,336,21],[21,107,33],[21,435,25],[22,2130,488],[12,644,46],[26,541,57],[27,1647,206],[27,1617,200],[27,1677,212],[21,341,22],[5,432,57],[21,176,10],[11,162,18],[28,188,5],[6,294,36],[29,132,114],[18,81,362],[30,21986,2752],[11,324,33],[21,327,20],[25,1314,185],[5,350,46],[13,333,39],[11,78,5],[11,306,31],[28,391,17],[5,698,91],[19,227,31]];window.HOLDOC_SETS=[[81,82],[84,85,86],[88,89,90],[91,92]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

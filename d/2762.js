@@ -1,0 +1,1 @@
+HOLDOC.defs(2762,[["theorem","FIELD_EXTENSION_POW_CARD_RING_ENDOMORPHISM","|- !k l (h:A->B).\n        field_extension (k,l) h /\\ FINITE (ring_carrier k)\n        ==> ring_endomorphism l (\\x. ring_pow l x (CARD (ring_carrier k)))","Library/finite_fields_lemmas.ml:8"]]);

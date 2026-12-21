@@ -1,0 +1,1 @@
+HOLDOC.defs(691,[["value","drmodelclosedpt_saved_interface","","FLT/drmodelclosedpt.ml:186"],["theorem","MODULAR_JQ_IN_LAURENT_INTEGRAL_COEFFS","|- !(l:B ring) v.\n        field l /\\ v subring_of l\n        ==> modular_jq l IN laurent_integral_coeffs l v","FLT/drmodelclosedpt.ml:189"]]);

@@ -1,0 +1,1 @@
+HOLDOC.defs(2242,[["value","MODULAR_FORM_ATKINLEHNERSLASH_GAMMA1_INTER_GAMMA0","","FLT/modcurve_alintegral.ml:70"],["value","EXISTS_ISINTEGRALQEXP_SMUL_ATKINLEHNERSLASH_OF_EVEN","","FLT/modcurve_alintegral.ml:168"]]);

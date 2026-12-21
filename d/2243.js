@@ -1,0 +1,1 @@
+HOLDOC.defs(2243,[["value","EXISTS_MODULARFORM_COE_EQ_ATKINLEHNERSLASH_GAMMA1_MUL","","FLT/modcurve_alslashp.ml:51"],["value","QCOEFF_ATKINLEHNERSLASH_MEM_ADJOIN_EXP_GAMMA1_EVEN","","FLT/modcurve_alslashp.ml:147"]]);

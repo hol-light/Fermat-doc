@@ -1,0 +1,1 @@
+HOLDOC.defs(2555,[["theorem","ALGEBRAICALLY_CLOSED_FIELD_PRIMITIVE_ROOT_TOWER","|- !(k:A ring) (l:num).\n     algebraically_closed_field k /\\ prime l /\\ ~(ring_of_num k l = ring_0 k)\n     ==> ?z:num->A.\n           (!n. z n IN ring_carrier k /\\ ring_order k (z n) = l EXP n) /\\\n           (!n. ring_pow k (z(SUC n)) l = z n)","FLT/primroottower.ml:18"]]);

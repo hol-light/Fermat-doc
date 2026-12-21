@@ -1,0 +1,1 @@
+HOLDOC.defs(768,[["theorem","FINITE_FREE_MODULE_BASIS_CARD","|- !r (M:B group#(A->B->B)) b.\n        ~(ring_1 r = ring_0 r) /\\ module r M /\\ finite_free_module r M /\\\n        module_basis r M b\n        ==> FINITE b /\\ CARD b = module_dimension r M","FLT/finitefreemodule.ml:19"]]);

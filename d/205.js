@@ -1,0 +1,1 @@
+HOLDOC.defs(205,[["value","algebra_small_lemmas_saved_tie","","FLT/algebra_small_lemmas.ml:14"],["value","algebra_small_lemmas_saved_interface","","FLT/algebra_small_lemmas.ml:23"],["theorem","RING_OF_INT_POLY_RING","|- !(r:A ring) (s:V->bool) n.\n        ring_of_int (poly_ring r s) n = poly_const r (ring_of_int r n)","FLT/algebra_small_lemmas.ml:33"]]);

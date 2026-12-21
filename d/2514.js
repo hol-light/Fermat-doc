@@ -1,0 +1,1 @@
+HOLDOC.defs(2514,[["value","nodeinertiaroots_saved_interface","","FLT/nodeinertiaroots.ml:19"],["theorem","RATIONAL_FIELD_HOMOMORPHISM_IMAGE_SUBSET_SUBFIELD","|- !(k:A ring) (h:real->A) s.\n        ring_homomorphism(rational_field,k) h /\\ s subfield_of k\n        ==> IMAGE h (ring_carrier rational_field) SUBSET s","FLT/nodeinertiaroots.ml:179"]]);

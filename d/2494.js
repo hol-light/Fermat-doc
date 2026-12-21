@@ -1,0 +1,1 @@
+HOLDOC.defs(2494,[["value","modcurve_x0gen_saved_interface","","FLT/modcurve_x0gen.ml:212"],["theorem","X0_FUNCTION_FIELD_GENERATION","|- !n d. ~(n = 0) /\\ d divides n\n         ==> laurent_qexpand rational_field d (modular_jq rational_field) IN\n             ring_carrier(x0_function_field rational_field n)","FLT/modcurve_x0gen.ml:220"]]);

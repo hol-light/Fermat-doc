@@ -1,0 +1,1 @@
+HOLDOC.defs(2267,[["value","modcurve_coeffsmul_saved_interface","","FLT/modcurve_coeffsmul.ml:18"],["theorem","ALGEBRAIC_EXTENSION_RATIONAL_PRIME_SUBFIELD","|- !(k:A ring) (h:real->A) x.\n        algebraic_extension(rational_field,k) h /\\ x IN ring_carrier k\n        ==> algebraic_over(subfield_generated k {},k) I x","FLT/modcurve_coeffsmul.ml:249"]]);

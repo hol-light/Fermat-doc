@@ -1,0 +1,1 @@
+HOLDOC.defs(1147,[["value","EXISTS_WEIGHT_ONE_GAMMA1_THREE_SLASH_FRICKE_EQ_SMUL","","FLT/mf_hextheta2.ml:62"],["value","HEXAGONAL_THETA_MODULAR_FORM_QCOEFF_CARD","","FLT/mf_hextheta2.ml:63"]]);

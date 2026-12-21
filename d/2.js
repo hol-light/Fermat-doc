@@ -1,0 +1,1 @@
+HOLDOC.defs(2,[["theorem","RING_OF_INTEGERS_COMPLEX_INT","|- !n. Cx(real_of_int n) IN ring_carrier(ring_of_integers complex_ring)","ANT/complex_embeddings_lemmas.ml:8"],["theorem","RING_OF_INTEGERS_COMPLEX_SUB","|- !x y. ring_sub (ring_of_integers complex_ring) x y = x - y","ANT/complex_embeddings_lemmas.ml:14"]]);

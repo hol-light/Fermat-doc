@@ -1,0 +1,1 @@
+HOLDOC.defs(2462,[["value","STARBANK_COUNT","","FLT/modcurve_starbank.ml:37"],["value","BERNOULLI_VSC_PRIME_CONG","","FLT/modcurve_starbank.ml:391"],["theorem","BERNOULLI_PRED_PRIME_CONG","|- !l. prime l /\\ 3 <= l\n       ==> ?b c. ~(l divides b) /\\ integer c /\\\n                 &b * (&l * bernoulli (l - 1) (&0) + &1) = &l * c","FLT/modcurve_starbank.ml:676"]]);

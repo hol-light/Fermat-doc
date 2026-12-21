@@ -1,0 +1,1 @@
+HOLDOC.defs(723,[["theorem","EC_RESIDUALLY_MODULAR_OF_LEVEL_DIVIDES","|- !(w:int#int#int#int#int) (p:num) (M:num) (N:num).\n     ~(N = 0) /\\ M divides N /\\ ec_residually_modular_of_level w p M\n     ==> ec_residually_modular_of_level w p N","FLT/ecmodlevel.ml:20"]]);

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/mf_modular_bridge.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/mf_modular_bridge.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/mf_modular_bridge.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (2)</summary><ul class="outline"><li class="k-value"><a href="#L142" title="mf_modular_bridge_saved_interface">mf_modular_bridge_saved_interface</a></li>
+<li class="k-theorem"><a href="#L152" title="MF_BRIDGE_HECKEREL_EIGENFORM">MF_BRIDGE_HECKEREL_EIGENFORM</a></li></ul></details>
+<details open><summary>Loads (3)</summary><ul><li><a href="../Modular/newforms.ml.html">Modular/newforms.ml</a></li><li><a href="mf_bridge_base.ml.html">FLT/mf_bridge_base.ml</a></li><li><a href="mf_heckealgeigen.ml.html">FLT/mf_heckealgeigen.ml</a></li></ul></details>
+<details><summary>Loaded by (8)</summary><ul><li><a href="ltclassicalform.ml.html">FLT/ltclassicalform.ml</a></li><li><a href="mg_s_defs.ml.html">FLT/mg_s_defs.ml</a></li><li><a href="mg_s_galois2.ml.html">FLT/mg_s_galois2.ml</a></li><li><a href="mg_s_phi.ml.html">FLT/mg_s_phi.ml</a></li><li><a href="mg_tie_diffcusp.ml.html">FLT/mg_tie_diffcusp.ml</a></li><li><a href="ml_aut_chiperiod.ml.html">FLT/ml_aut_chiperiod.ml</a></li><li><a href="ml_aut_shapiro_prod.ml.html">FLT/ml_aut_shapiro_prod.ml</a></li><li><a href="rds_integral.ml.html">FLT/rds_integral.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="198"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* The notions of classical modular forms of FLT (FLT/mf_group.ml,           *)</c>
+<c>(* mf_forms.ml and the further files FLT/mf_*.ml) beside those of the        *)</c>
+<c>(* library (Modular/): what is one notion, and what is a second phrasing     *)</c>
+<c>(* with a theorem MF_BRIDGE_x between the two.                               *)</c>
+<c>(*                                                                           *)</c>
+<c>(* One notion. An integer matrix is of the library's type int^2^2 (the       *)</c>
+<c>(* abbreviation mat2) and is written ring_mat2 a b c d. The modular group as *)</c>
+<c>(* a set, the congruence subgroups, the upper half-plane and the fundamental *)</c>
+<c>(* domain, the action and the automorphy factor, the slash operator, the     *)</c>
+<c>(* nome, the limit at the cusp at infinity, the matrices of the Hecke        *)</c>
+<c>(* operators and the Petersson product are the library's constants in the    *)</c>
+<c>(* files of FLT.                                                             *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Second phrasings. FLT has weights that are natural numbers, and           *)</c>
+<c>(* forms as predicates (modular_form k G f). The library has integer         *)</c>
+<c>(* weights, and forms as sets (f IN modular_forms k G). For each notion of   *)</c>
+<c>(* FLT in the table a theorem MF_BRIDGE_x has the term of FLT on             *)</c>
+<c>(* the left and the library's on the right, so that it can be used as a      *)</c>
+<c>(* rewrite rule (GSYM for the other direction).                              *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   FLT                         library                                     *)</c>
+<c>(*   ----------------------------     -------------------------------------- *)</c>
+<c>(*   mat2_adj A (for A in SL2(Z))     group_inv modular_group A              *)</c>
+<c>(*   bounded_at_infinity f            ?B. eventually (\z. norm(f z) &lt;= B)    *)</c>
+<c>(*                                        at_im_posinfinity                  *)</c>
+<c>(*   modular_form k G f               f IN modular_forms (&amp;k) G              *)</c>
+<c>(*   cusp_form k G f                  f IN cusp_forms (&amp;k) G                 *)</c>
+<c>(*   modular_form_char k N chi f      f IN modular_forms_character (&amp;k) N    *)</c>
+<c>(*                                         chi                               *)</c>
+<c>(*   cusp_form_char k N chi f         f IN cusp_forms_character (&amp;k) N chi   *)</c>
+<c>(*   qexp1 f                          f is the sum of its series in          *)</c>
+<c>(*                                    nome (&amp;1) on the upper half-plane      *)</c>
+<c>(*   hecke n k f,                     hecke_operator n (&amp;k) f,               *)</c>
+<c>(*   heckecoeff n k c                 hecke_coefficient n (&amp;k) c             *)</c>
+<c>(*   heckew chi n k f, hecke n k f,   hecke_operator_level N n (&amp;k) f        *)</c>
+<c>(*   uop p k f, heckeg1 N n k f       (on the forms of level N in question)  *)</c>
+<c>(*   heckewcoeff wt n k c             general_hecke_coefficient              *)</c>
+<c>(*   diamond N k (&amp;d) f               diamond_operator N (&amp;k) d f            *)</c>
+<c>(*   charproj N k chi f               the average of the diamond operators   *)</c>
+<c>(*                                    against cnj o chi, written out         *)</c>
+<c>(*   heckerel chi k a                 multiplicativity and the recursion at  *)</c>
+<c>(*                                    prime powers, written out              *)</c>
+<c>(*   gamma0_normalized_eigenform      a cusp form for Gamma_0(N) with        *)</c>
+<c>(*     N k f                          a(1) = 1 that is an eigenfunction of   *)</c>
+<c>(*                                    all hecke_operator_level N n (&amp;k)      *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The group. The group of FLT is the library's modular_group, whose         *)</c>
+<c>(* inverse is the inverse in the ring of matrices: mat2_adj A is             *)</c>
+<c>(* group_inv modular_group A for the matrices of determinant 1               *)</c>
+<c>(* (MF_BRIDGE_MAT2_ADJ; MF_BRIDGE_MAT2_ADJ_GEN gives the entries in          *)</c>
+<c>(* general).                                                                 *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The conditions at the cusps and the forms. bounded_at_infinity f is       *)</c>
+<c>(* defined with the library's net at_im_posinfinity                          *)</c>
+<c>(* (MF_BRIDGE_BOUNDED_AT_INFINITY); written out it is ?B c. !z. c &lt;= Im z    *)</c>
+<c>(* ==&gt; norm(f z) &lt;= B (BOUNDED_AT_INFINITY_ALT of FLT/mf_forms.ml).          *)</c>
+<c>(* modular_form k G f is defined as f IN modular_forms (&amp;k) G, for every set *)</c>
+<c>(* G of matrices, not only for subsets of SL2(Z), and cusp_form likewise.    *)</c>
+<c>(* The library also has forms of negative weight; the weights of FLT         *)</c>
+<c>(* are the natural numbers.                                                  *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Forms with a character. modular_forms_character k n c is the set of the   *)</c>
+<c>(* forms for Gamma_1(n) that satisfy the law f | g = c(d) f for g in         *)</c>
+<c>(* Gamma_0(n), and modular_form_char k N chi f is the membership in it. To   *)</c>
+<c>(* ask only for the law on Gamma_0(N) is the same, for all N and all         *)</c>
+<c>(* functions chi: the law at the identity matrix gives f = chi(1 MOD N) f on *)</c>
+<c>(* the upper half-plane, and the law on Gamma_1(N) gives f | A = chi(1 MOD   *)</c>
+<c>(* N) f, so f is invariant under Gamma_1(N) (MF_BRIDGE_CHARACTER_LAW_GAMMA1, *)</c>
+<c>(* MODULAR_FORM_CHAR_MULT and CUSP_FORM_CHAR_MULT of FLT/mf_forms.ml).       *)</c>
+<c>(* The value of the character at an integer d is chi(num_of_int(d rem &amp;N)).  *)</c>
+<c>(*                                                                           *)</c>
+<c>(* q-coefficients. Both developments have the library's qcoefficient h f,    *)</c>
+<c>(* the choice of a sequence a such that the series of the a n * nome h z     *)</c>
+<c>(* pow n sums to f z on SOME half-plane b &lt; Im z. For &amp;0 &lt; h such an         *)</c>
+<c>(* expansion on the whole upper half-plane exists iff f is holomorphic       *)</c>
+<c>(* there, has the period h and is bounded at +i oo (MF_BRIDGE_QEXPANSION).   *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Hecke operators. hecke n k f and heckew wt n k f have the factor Cx(&amp;n)   *)</c>
+<c>(* pow (k - 1) with the subtraction of natural numbers, the library          *)</c>
+<c>(* complex_zpow (Cx(&amp;n)) (k - &amp;1); these agree for 1 &lt;= k, and for k = 0 the *)</c>
+<c>(* operator of FLT is Cx(&amp;n) times the library's                             *)</c>
+<c>(* (MF_BRIDGE_HECKE_WEIGHT_ZERO). So the theorems about them assume 1 &lt;= k   *)</c>
+<c>(* (MF_BRIDGE_HECKE, MF_BRIDGE_HECKEW). The operator of level N of the       *)</c>
+<c>(* library, hecke_operator_level N n k, is defined on all functions, with    *)</c>
+<c>(* the diamond operators inside; FLT has heckew chi n k on the forms         *)</c>
+<c>(* with character chi, hecke n k and uop p k on the forms for Gamma_0(N) (n  *)</c>
+<c>(* coprime to N, p dividing N), and heckeg1 N n k, the sum over the          *)</c>
+<c>(* characters of the heckew chi n k (charproj N k chi f), on the forms for   *)</c>
+<c>(* Gamma_1(N). On these forms, and on the upper half-plane, they agree with  *)</c>
+<c>(* the library's operator for N and n other than 0                           *)</c>
+<c>(* (MF_BRIDGE_HECKEW_MODULAR_FORM_CHAR, MF_BRIDGE_HECKE_GAMMA0,              *)</c>
+<c>(* MF_BRIDGE_UOP, MF_BRIDGE_HECKEG1; FLT proves the properties of            *)</c>
+<c>(* heckeg1 only for n coprime to N, but the agreement holds for every n).    *)</c>
+<c>(* The diamond operators of both sides are slashes by a matrix picked by the *)</c>
+<c>(* choice operator, so the two are compared on the functions that are        *)</c>
+<c>(* invariant under Gamma_1(N), where the choice does not matter, and on the  *)</c>
+<c>(* upper half-plane (MF_BRIDGE_DIAMOND); the diamond of FLT takes an         *)</c>
+<c>(* integer d, the library's a natural number, and the library's is zero if d *)</c>
+<c>(* is not coprime to N.                                                      *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Eigenforms. gamma0_normalized_eigenform N k f says that f is a cusp form  *)</c>
+<c>(* for Gamma_0(N) with qcoefficient (&amp;1) f 1 = Cx(&amp;1) whose coefficients     *)</c>
+<c>(* satisfy heckerel (chi_0 N) k. For N other than 0 and 1 &lt;= k this is: f is *)</c>
+<c>(* in cusp_forms (&amp;k) (congruence_subgroup_0 N), qcoefficient (&amp;1) f 1 =     *)</c>
+<c>(* Cx(&amp;1), and f is an eigenfunction of hecke_operator_level N n (&amp;k) for    *)</c>
+<c>(* every n other than 0, with the eigenvalue qcoefficient (&amp;1) f n           *)</c>
+<c>(* (MF_BRIDGE_GAMMA0_NORMALIZED_EIGENFORM, _ALT). For N = 1 these are the    *)</c>
+<c>(* cusp forms in hecke_eigenforms (&amp;k)                                       *)</c>
+<c>(* (MF_BRIDGE_GAMMA0_NORMALIZED_EIGENFORM_LEVEL_ONE of                       *)</c>
+<c>(* FLT/mf_modular_bridge_levelone.ml), and for every N the elements of       *)</c>
+<c>(* hecke_newforms (&amp;k) N that are forms for Gamma_0(N) are the normalized    *)</c>
+<c>(* eigenforms in the new subspace cusp_newforms (&amp;k) N                       *)</c>
+<c>(* (MF_BRIDGE_HECKE_NEWFORMS_GAMMA0). The notions of newforms of FLT         *)</c>
+<c>(* are not treated here.                                                     *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Use. Rewriting with the theorems MF_BRIDGE_x turns a statement in the     *)</c>
+<c>(* predicates of FLT into one about the library's sets. The theorems         *)</c>
+<c>(* with hypotheses (q-coefficients, Hecke operators, eigenforms) have them   *)</c>
+<c>(* in the library's vocabulary; those about q-coefficients exist for the     *)</c>
+<c>(* predicates too. The last section has three samples: a weight one cusp     *)</c>
+<c>(* form with character, given as a predicate, as an element of               *)</c>
+<c>(* cusp_forms_character, a theorem of the library restated for the           *)</c>
+<c>(* predicates, and a theorem of FLT turned into a statement about the        *)</c>
+<c>(* library's sets by rewriting alone.                                        *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Loading. The first part stands in the file FLT/mf_bridge_base.ml:         *)</c>
+<c>(* the theorems on the group, the forms, the q-expansions and the            *)</c>
+<c>(* operators (up to MF_BRIDGE_HECKEG1); it needs Modular/hecke_level.ml and  *)</c>
+<c>(* the files of FLT up to FLT/mf_heckechar.ml. This file adds the            *)</c>
+<c>(* theorems on heckerel and the eigenforms, which need the two other         *)</c>
+<c>(* files below. A file that needs this one should load its other files of    *)</c>
+<c>(* FLT first, so that they are read in the numeral priorities they have      *)</c>
+<c>(* without it.                                                               *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 1 of the 8 theorems of this file is kept.     *)</c>
+
+<a s=0>needs</a> <a href="../Modular/newforms.ml.html"><g>"Modular/newforms.ml"</g></a>;;
+<a s=0>needs</a> <a href="mf_bridge_base.ml.html"><g>"FLT/mf_bridge_base.ml"</g></a>;;
+<a s=0>needs</a> <a href="mf_heckealgeigen.ml.html"><g>"FLT/mf_heckealgeigen.ml"</g></a>;;
+
+<k>let</k> <d s=1>mf_modular_bridge_saved_interface</d> = !<a s=2>the_interface</a>;;
+<a s=3>prioritize_num</a>();;
+<a s=4>prioritize_real</a>();;
+<a s=5>prioritize_complex</a>();;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The Hecke relations for a sequence of coefficients (heckerel) and         *)</c>
+<c>(* normalized eigenforms.                                                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=6>MF_BRIDGE_HECKEREL_EIGENFORM</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>N</v> <v>k</v> <v>chi</v> <v>f</v>.
+        <a s=9>~</a>(<v>N</v> = 0) <a s=10>/\</a> 1 <m c=0>&lt;=</m> <v>k</v> <a s=10>/\</a> <a s=14>dirichlet_character</a> <v>N</v> <v>chi</v> <a s=10>/\</a>
+        <v>f</v> <a s=15>IN</a> <a s=16>cusp_forms_character</a> (<m c=1>&amp;</m><v>k</v>) <v>N</v> <v>chi</v> <a s=10>/\</a>
+        <a s=19>qcoefficient</a> (<m c=1>&amp;</m>1) <v>f</v> 1 = <a s=20>Cx</a>(<m c=1>&amp;</m>1)
+        <a s=21>==&gt;</a> (<a s=22>heckerel</a> <v>chi</v> <v>k</v> (<a s=19>qcoefficient</a> (<m c=1>&amp;</m>1) <v>f</v>) &lt;=&gt;
+             <a s=8>!</a><v>n</v>. <a s=9>~</a>(<v>n</v> = 0)
+                 <a s=21>==&gt;</a> <a s=23>?</a><v>c</v>. <a s=8>!</a><v>z</v>. <v>z</v> <a s=15>IN</a> <a s=24>upper_halfplane</a>
+                             <a s=21>==&gt;</a> <a s=25>hecke_operator_level</a> <v>N</v> <v>n</v> (<m c=1>&amp;</m><v>k</v>) <v>f</v> <v>z</v> =
+                                 <v>c</v> <m c=2>*</m> <v>f</v> <v>z</v>)`</t>,
+  <a s=29>REPEAT</a> <a s=30>STRIP_TAC</a> <a s=31>THEN</a>
+  <a s=32>SUBGOAL_THEN</a> <t>`<a s=33>cusp_form_char</a> k N chi f`</t> <a s=34>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=36>ASM_REWRITE_TAC</a>[<a s=37>cusp_form_char</a>]; <a s=38>ALL_TAC</a>] <a s=31>THEN</a>
+  <a s=32>SUBGOAL_THEN</a> <t>`f <a s=15>IN</a> <a s=39>modular_forms_character</a> (<m c=1>&amp;</m>k) N chi`</t> <a s=34>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=40>UNDISCH_TAC</a> <t>`f <a s=15>IN</a> <a s=16>cusp_forms_character</a> (<m c=1>&amp;</m>k) N chi`</t> <a s=31>THEN</a>
+    <a s=41>SIMP_TAC</a>[<a s=42>IN_CUSP_FORMS_CHARACTER</a>; <a s=43>IN_MODULAR_FORMS_CHARACTER</a>;
+             <a s=44>CUSP_FORMS_IMP_MODULAR_FORMS</a>];
+    <a s=38>ALL_TAC</a>] <a s=31>THEN</a>
+  <a s=32>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>n</v> <v>z</v>. <a s=9>~</a>(<v>n</v> = 0) <a s=10>/\</a> <v>z</v> <a s=15>IN</a> <a s=24>upper_halfplane</a>
+          <a s=21>==&gt;</a> <a s=45>heckew</a> chi <v>n</v> k f <v>z</v> = <a s=25>hecke_operator_level</a> N <v>n</v> (<m c=1>&amp;</m>k) f <v>z</v>`</t>
+  <a s=34>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=29>REPEAT</a> <a s=30>STRIP_TAC</a> <a s=31>THEN</a>
+    <a s=46>MATCH_MP_TAC</a> <a s=47>MF_BRIDGE_HECKEW_MODULAR_FORMS_CHARACTER</a> <a s=31>THEN</a>
+    <a s=36>ASM_REWRITE_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=31>THEN</a>
+  <a s=48>MP_TAC</a>(<a s=49>SPECL</a> [<t>`N:num`</t>; <t>`k:num`</t>; <t>`chi:num-&gt;<a s=50>complex</a>`</t>; <t>`f:<a s=50>complex</a>-&gt;<a s=50>complex</a>`</t>]
+    <a s=51>EIGENFORM_IFF_HECKEREL</a>) <a s=31>THEN</a>
+  <a s=36>ASM_REWRITE_TAC</a>[] <a s=31>THEN</a> <a s=52>DISCH_THEN</a>(<a s=53>SUBST1_TAC</a> <a s=54>o</a> <a s=55>SYM</a>) <a s=31>THEN</a>
+  <a s=56>REWRITE_TAC</a>[] <a s=31>THEN</a>
+  <a s=57>EQ_TAC</a> <a s=31>THEN</a> <a s=58>DISCH_TAC</a> <a s=31>THEN</a> <a s=59>X_GEN_TAC</a> <t>`n:num`</t> <a s=31>THEN</a> <a s=58>DISCH_TAC</a> <a s=31>THEN</a>
+  <a s=60>FIRST_X_ASSUM</a>(<a s=48>MP_TAC</a> <a s=54>o</a> <a s=61>SPEC</a> <t>`n:num`</t>) <a s=31>THEN</a> <a s=36>ASM_REWRITE_TAC</a>[] <a s=31>THEN</a>
+  <a s=46>MATCH_MP_TAC</a> <a s=62>MONO_EXISTS</a> <a s=31>THEN</a> <a s=59>X_GEN_TAC</a> <t>`c:<a s=50>complex</a>`</t> <a s=31>THEN</a>
+  <a s=46>MATCH_MP_TAC</a> <a s=63>MONO_FORALL</a> <a s=31>THEN</a> <a s=59>X_GEN_TAC</a> <t>`z:<a s=50>complex</a>`</t> <a s=31>THEN</a>
+  <a s=64>ASM_CASES_TAC</a> <t>`z <a s=15>IN</a> <a s=24>upper_halfplane</a>`</t> <a s=31>THEN</a> <a s=65>ASM_SIMP_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Samples. A cusp form of weight one with a character in the sense of       *)</c>
+<c>(* FLT (as in the conclusion of WEIGHT_ONE_CUSP_FORM_OF_IS_CUSP_GENERAL      *)</c>
+<c>(* of FLT/cuspw1general.ml; the first hypothesis follows from the            *)</c>
+<c>(* second) is an element of cusp_forms_character; a theorem of the library   *)</c>
+<c>(* (MODULAR_FORMS_CHARACTER_PARITY) for the predicate of FLT; and a          *)</c>
+<c>(* theorem of FLT (MODULAR_FORM_LEVEL_ONE of FLT/mf_forms.ml) as a           *)</c>
+<c>(* statement about the library's sets, by rewriting alone.                   *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<a s=2>the_interface</a> := <a s=1>mf_modular_bridge_saved_interface</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[1171,""],[3061,"../../hol-light/printer.ml.html"],[3065,"../../hol-light/realax.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[3045,"../../hol-light/int.ml.html"],[3017,"../../hol-light/arith.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[2838,"../../hol-light/100/dirichlet.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2792,"../Modular/congruence_forms.ml.html"],[3000,"../../hol-light/Multivariate/periodic_holomorphic.ml.html"],[1093,"mf_eulerconv.ml.html"],[2813,"../Modular/modular_group.ml.html"],[2800,"../Modular/hecke_level.ml.html"],[1096,"mf_forms.ml.html"],[3069,"../../hol-light/simp.ml.html"],[2812,"../Modular/modular_forms.ml.html"],[1126,"mf_heckechar.ml.html"],[1061,"mf_bridge_base.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[3026,"../../hol-light/class.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,142,0],[2,99,23],[3,48,0],[3,1757,225],[4,14,0],[1,152,1],[5,907,115],[6,244,70],[6,429,74],[6,98,68],[7,75,564],[8,274,273],[9,44795,2797],[10,107,83],[11,39,680],[12,293,167],[7,87,568],[3,397,242],[13,693,116],[4,44,371],[6,159,69],[14,29,12],[6,326,71],[15,220,96],[16,224,89],[7,130,572],[8,146,271],[4,54,373],[5,183,16],[5,688,89],[5,134,8],[5,705,92],[17,377,108],[5,249,32],[5,134,9],[18,675,59],[17,376,41],[5,177,14],[12,286,166],[5,458,60],[18,732,73],[12,1322,71],[12,1313,70],[19,387,26],[20,125,43],[5,582,73],[21,79,5],[5,446,58],[6,263,32],[4,41,370],[14,320,10],[5,639,79],[5,404,53],[22,28,7],[23,66,7],[18,666,55],[5,451,59],[5,432,57],[5,472,62],[5,698,91],[6,249,31],[24,366,63],[24,361,62],[25,165,18],[18,738,76]];window.HOLDOC_SETS=[[11,12,13],[17,18],[26,27,28]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

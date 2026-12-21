@@ -1,0 +1,1 @@
+HOLDOC.defs(2365,[["value","modcurve_jqsqdeg_saved_interface","","FLT/modcurve_jqsqdeg.ml:210"],["value","ROOT_OF_UNITY_RATIONAL_AUTOMORPHISM_EXISTS","","FLT/modcurve_jqsqdeg.ml:218"],["value","JQN_PRIME_MINPOLY_OF_NOT_MEM","","FLT/modcurve_jqsqdeg.ml:401"]]);

@@ -1,0 +1,1 @@
+HOLDOC.defs(789,[["value","flt_regular_three_saved_interface","","FLT/flt_regular_three.ml:24"],["value","CYCLOTOMIC_FIELD_PID_3","","FLT/flt_regular_three.ml:33"],["theorem","FLT_3_REGULAR","|- !x y z:int. x pow 3 + y pow 3 = z pow 3 ==> x = &0 \\/ y = &0 \\/ z = &0","FLT/flt_regular_three.ml:39"]]);

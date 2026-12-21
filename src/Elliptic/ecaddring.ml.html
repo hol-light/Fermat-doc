@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Elliptic/ecaddring.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">Elliptic/ecaddring.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/Elliptic/ecaddring.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (19)</summary><ul class="outline"><li class="k-value"><a href="#L30" title="ellport_ecaddring_iface">ellport_ecaddring_iface</a></li>
+<li class="k-value"><a href="#L31" title="ellport_ecaddring_tie">ellport_ecaddring_tie</a></li>
+<li class="k-theorem"><a href="#L48" title="RLW_CHORD_CUBIC">RLW_CHORD_CUBIC</a></li>
+<li class="k-theorem"><a href="#L101" title="EC_PADD_PCURVE">EC_PADD_PCURVE</a></li>
+<li class="k-theorem"><a href="#L154" title="EC_PADD3_PCURVE_SCALED">EC_PADD3_PCURVE_SCALED</a></li>
+<li class="k-theorem"><a href="#L223" title="EC_PNEG_PCURVE">EC_PNEG_PCURVE</a></li>
+<li class="k-theorem"><a href="#L248" title="EC_PADD_ANTISYM">EC_PADD_ANTISYM</a></li>
+<li class="k-theorem"><a href="#L262" title="EC_PADD_ZERO_LAWS">EC_PADD_ZERO_LAWS</a></li>
+<li class="k-theorem"><a href="#L278" title="EC_PADD3_ZERO_LAWS">EC_PADD3_ZERO_LAWS</a></li>
+<li class="k-theorem"><a href="#L298" title="EC_PADD_NEG">EC_PADD_NEG</a></li>
+<li class="k-theorem"><a href="#L328" title="PFD_PCURVE_MUL">PFD_PCURVE_MUL</a></li>
+<li class="k-theorem"><a href="#L353" title="PFD_PCURVE_SCALE_EQ">PFD_PCURVE_SCALE_EQ</a></li>
+<li class="k-theorem"><a href="#L391" title="PFD_PCURVE_ZERO">PFD_PCURVE_ZERO</a></li>
+<li class="k-theorem"><a href="#L412" title="PFD_EQ_OF_CUBES">PFD_EQ_OF_CUBES</a></li>
+<li class="k-theorem"><a href="#L433" title="PFD_PADD3_ZERO">PFD_PADD3_ZERO</a></li>
+<li class="k-theorem"><a href="#L448" title="PFD_PROJ_NONZERO">PFD_PROJ_NONZERO</a></li>
+<li class="k-theorem"><a href="#L460" title="PFD_DIAG_CURVE">PFD_DIAG_CURVE</a></li>
+<li class="k-theorem"><a href="#L542" title="PFD_PADD_ZERO_CURVE">PFD_PADD_ZERO_CURVE</a></li>
+<li class="k-theorem"><a href="#L570" title="EC_PADD3_PCURVE_FIELD">EC_PADD3_PCURVE_FIELD</a></li></ul></details>
+<details open><summary>Loads (2)</summary><ul><li><a href="elliptic_base.ml.html">Elliptic/elliptic_base.ml</a></li><li><a href="ecaddlaws.ml.html">Elliptic/ecaddlaws.ml</a></li></ul></details>
+<details><summary>Loaded by (5)</summary><ul><li><a href="ecaddlocal.ml.html">Elliptic/ecaddlocal.ml</a></li><li><a href="ecindextwo.ml.html">Elliptic/ecindextwo.ml</a></li><li><a href="../FLT/ecofjplacered.ml.html">FLT/ecofjplacered.ml</a></li><li><a href="../FLT/mg_x0moduli_base.ml.html">FLT/mg_x0moduli_base.ml</a></li><li><a href="../FLT/ml_frame_lift_good.ml.html">FLT/ml_frame_lift_good.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="678"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Ring-level identities of the two projective addition laws of              *)</c>
+<c>(* ecaddlaws.ml (the chord law ec_padd and the third law ec_padd3): the      *)</c>
+<c>(* curve-side inputs for gluing them into the relative group law             *)</c>
+<c>(* E x E -&gt; E over a base ring:                                              *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   the chord law maps pairs of solutions of the projective equation to a   *)</c>
+<c>(*   solution, over any ring (EC_PADD_PCURVE, from the Taylor expansion of   *)</c>
+<c>(*   the cubic along the chord)                                              *)</c>
+<c>(*   the third law does so over a field with Delta &lt;&gt; 0                      *)</c>
+<c>(*   (EC_PADD3_PCURVE_FIELD), and over any ring after multiplying by the     *)</c>
+<c>(*   cube of any coordinate of the chord law (EC_PADD3_PCURVE_SCALED)        *)</c>
+<c>(*   the negation keeps the curve, the chord law is antisymmetric, the       *)</c>
+<c>(*   unit laws at O = (0:1:0) for both laws, and P + (-P) is a multiple      *)</c>
+<c>(*   of O (EC_PNEG_PCURVE, EC_PADD_ANTISYM, EC_PADD_ZERO_LAWS,               *)</c>
+<c>(*   EC_PADD3_ZERO_LAWS, EC_PADD_NEG)                                        *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* The common needs lines of the files on elliptic curves, and the priority  *)</c>
+<c>(* wrapper below; see Elliptic/elliptic_base.ml.                             *)</c>
+<a s=0>needs</a> <a href="elliptic_base.ml.html"><g>"Elliptic/elliptic_base.ml"</g></a>;;
+
+<a s=0>needs</a> <a href="ecaddlaws.ml.html"><g>"Elliptic/ecaddlaws.ml"</g></a>;;
+
+<c>(* This file's body runs under prioritize_real() and type_invention_error := *)</c>
+<c>(* true, with the caller's interface and flag saved here and restored at the *)</c>
+<c>(* end of the file. prioritize_num() comes first, so that num has priority   *)</c>
+<c>(* under real: a symbol without a real instance (divides, coprime, gcd)      *)</c>
+<c>(* takes num whatever the caller's priority.                                 *)</c>
+<k>let</k> <d s=1>ellport_ecaddring_iface</d> = !<a s=2>the_interface</a>;;
+<k>let</k> <d s=3>ellport_ecaddring_tie</d> = !<a s=4>type_invention_error</a>;;
+<a s=5>prioritize_num</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=4>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Ring-level identities over any ring.                                      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The cubic along the chord. For G = lhs - rhs of the projective curve      *)</c>
+<c>(* equation, G(uP - wQ) = u^3 G(P) - u^2 w D_Q G(P) + u w^2 D_P G(Q) - w^3   *)</c>
+<c>(* G(Q) (the polars D are ec_ppolar), and the negation (X,-Y-a1 X-a3 Z,Z)    *)</c>
+<c>(* keeps G. With u = D_P G(Q) and w = D_Q G(P) the middle terms cancel, so   *)</c>
+<c>(* the chord law ec_padd = -(uP - wQ) stays on the curve over any ring.      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=7>RLW_CHORD_CUBIC</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X1</v> <v>Y1</v> <v>Z1</v> <v>X2</v> <v>Y2</v> <v>Z2</v> <v>u</v> <v>w</v> <v>X3</v> <v>Y3</v> <v>Z3</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>u</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>w</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <a s=13>ring_sub</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>u</v> <v>X1</v>) (<a s=14>ring_mul</a> <v>R</v> <v>w</v> <v>X2</v>) = <v>X3</v> <a s=12>/\</a>
+        <a s=13>ring_sub</a> <v>R</v>
+         (<a s=13>ring_sub</a> <v>R</v>
+           (<a s=15>ring_neg</a> <v>R</v> (<a s=13>ring_sub</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>u</v> <v>Y1</v>) (<a s=14>ring_mul</a> <v>R</v> <v>w</v> <v>Y2</v>)))
+           (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=13>ring_sub</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>u</v> <v>X1</v>) (<a s=14>ring_mul</a> <v>R</v> <v>w</v> <v>X2</v>))))
+         (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=13>ring_sub</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>u</v> <v>Z1</v>) (<a s=14>ring_mul</a> <v>R</v> <v>w</v> <v>Z2</v>))) =
+        <v>Y3</v> <a s=12>/\</a>
+        <a s=13>ring_sub</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>u</v> <v>Z1</v>) (<a s=14>ring_mul</a> <v>R</v> <v>w</v> <v>Z2</v>) = <v>Z3</v>
+        <a s=16>==&gt;</a> <a s=13>ring_sub</a> <v>R</v>
+             (<a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y3</v> 2) <v>Z3</v>)
+                           (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y3</v> <v>Z3</v>))))
+               (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y3</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z3</v> 2))))
+             (<a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X3</v> 3)
+               (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X3</v> 2) <v>Z3</v>))
+                 (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X3</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z3</v> 2)))
+                           (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z3</v> 3))))) =
+            <a s=17>ring_add</a> <v>R</v>
+             (<a s=13>ring_sub</a> <v>R</v>
+               (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>u</v> 3)
+         (<a s=13>ring_sub</a> <v>R</v>
+          (<a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y1</v> 2) <v>Z1</v>)
+                        (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> <v>Z1</v>))))
+            (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2))))
+          (<a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 3)
+            (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 2) <v>Z1</v>))
+              (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2)))
+                        (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 3)))))))
+               (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>w</v> 3)
+         (<a s=13>ring_sub</a> <v>R</v>
+          (<a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y2</v> 2) <v>Z2</v>)
+                        (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X2</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y2</v> <v>Z2</v>))))
+            (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y2</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z2</v> 2))))
+          (<a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X2</v> 3)
+            (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X2</v> 2) <v>Z2</v>))
+              (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X2</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z2</v> 2)))
+                        (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z2</v> 3))))))))
+             (<a s=13>ring_sub</a> <v>R</v>
+               (<a s=14>ring_mul</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>u</v> (<a s=18>ring_pow</a> <v>R</v> <v>w</v> 2))
+                 (<a s=19>ec_ppolar</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X2</v>,<v>Y2</v>,<v>Z2</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>)))
+               (<a s=14>ring_mul</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>u</v> 2) <v>w</v>)
+                 (<a s=19>ec_ppolar</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>) (<v>X2</v>,<v>Y2</v>,<v>Z2</v>))))`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a>
+  <a s=23>DISCH_THEN</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=26>ASSUME_TAC</a>) <a s=22>THEN</a>
+  <a s=20>REPEAT</a>(<a s=27>FIRST_X_ASSUM</a>(<a s=28>SUBST1_TAC</a> <a s=29>o</a> <a s=30>SYM</a> <a s=29>o</a> <a s=31>check</a> (<a s=32>is_var</a> <a s=29>o</a> <a s=33>rhs</a> <a s=29>o</a> <a s=34>concl</a>))) <a s=22>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=36>ec_ppolar</a>] <a s=22>THEN</a> <a s=37>RING_TAC</a>);;
+
+<k>let</k> <d s=38>EC_PADD_PCURVE</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X1</v> <v>Y1</v> <v>Z1</v> <v>X2</v> <v>Y2</v> <v>Z2</v> <v>X3</v> <v>Y3</v> <v>Z3</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y1</v> 2) <v>Z1</v>)
+                       (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> <v>Z1</v>))))
+          (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2))) =
+        <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 3)
+          (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 2) <v>Z1</v>))
+            (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2)))
+                      (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 3)))) <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y2</v> 2) <v>Z2</v>)
+                       (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X2</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y2</v> <v>Z2</v>))))
+          (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y2</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z2</v> 2))) =
+        <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X2</v> 3)
+          (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X2</v> 2) <v>Z2</v>))
+            (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X2</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z2</v> 2)))
+                      (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z2</v> 3)))) <a s=12>/\</a>
+        <a s=39>ec_padd</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>) (<v>X2</v>,<v>Y2</v>,<v>Z2</v>) = (<v>X3</v>,<v>Y3</v>,<v>Z3</v>)
+        <a s=16>==&gt;</a> <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y3</v> 2) <v>Z3</v>)
+                       (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y3</v> <v>Z3</v>))))
+          (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y3</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z3</v> 2))) =
+        <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X3</v> 3)
+          (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X3</v> 2) <v>Z3</v>))
+            (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X3</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z3</v> 2)))
+                      (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z3</v> 3))))`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=40>ec_padd</a>; <a s=41>PAIR_EQ</a>] <a s=22>THEN</a>
+  <a s=23>DISCH_THEN</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=26>ASSUME_TAC</a>) <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`R:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>; <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>;
+                 <t>`<a s=19>ec_ppolar</a> (R:A ring,a1,a2,a3,a4,a6) (X2,Y2,Z2) (X1,Y1,Z1)`</t>;
+                 <t>`<a s=19>ec_ppolar</a> (R:A ring,a1,a2,a3,a4,a6) (X1,Y1,Z1) (X2,Y2,Z2)`</t>;
+                 <t>`X3:A`</t>; <t>`Y3:A`</t>; <t>`Z3:A`</t>] <a s=7>RLW_CHORD_CUBIC</a>) <a s=22>THEN</a>
+  <a s=44>ANTS_TAC</a> <a s=45>THENL</a>
+   [<a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=36>ec_ppolar</a>] <a s=22>THEN</a>
+    <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=48>RING_CARRIER_TAC</a>;
+    <a s=49>ALL_TAC</a>] <a s=22>THEN</a>
+  <a s=50>SUBGOAL_THEN</a>
+   <t>`X3 <a s=10>IN</a> <a s=11>ring_carrier</a> R <a s=12>/\</a> Y3 <a s=10>IN</a> <a s=11>ring_carrier</a> R <a s=12>/\</a> Z3 <a s=10>IN</a> <a s=11>ring_carrier</a> R <a s=12>/\</a>
+    <a s=19>ec_ppolar</a> (R:A ring,a1,a2,a3,a4,a6) (X1,Y1,Z1) (X2,Y2,Z2)
+      <a s=10>IN</a> <a s=11>ring_carrier</a> R <a s=12>/\</a>
+    <a s=19>ec_ppolar</a> (R:A ring,a1,a2,a3,a4,a6) (X2,Y2,Z2) (X1,Y1,Z1)
+      <a s=10>IN</a> <a s=11>ring_carrier</a> R`</t>
+  <a s=51>STRIP_ASSUME_TAC</a> <a s=45>THENL</a>
+   [<a s=52>MAP_EVERY</a> <a s=53>EXPAND_TAC</a> [<g>"X3"</g>; <g>"Y3"</g>; <g>"Z3"</g>] <a s=22>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=36>ec_ppolar</a>] <a s=22>THEN</a>
+    <a s=20>REPEAT</a> <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=48>RING_CARRIER_TAC</a>;
+    <a s=49>ALL_TAC</a>] <a s=22>THEN</a>
+  <a s=20>REPEAT</a>(<a s=27>FIRST_X_ASSUM</a>(<a s=54>K</a> <a s=49>ALL_TAC</a> <a s=29>o</a>
+    <a s=31>check</a> (<k>fun</k> th -&gt; <a s=55>is_eq</a>(<a s=34>concl</a> <a href="#L151">th</a>) &amp;&amp; <a s=32>is_var</a>(<a s=33>rhs</a>(<a s=34>concl</a> <a href="#L151">th</a>))))) <a s=22>THEN</a>
+  <a s=56>DISCH_TAC</a> <a s=22>THEN</a> <a s=37>RING_TAC</a>);;
+
+<k>let</k> <d s=57>EC_PADD3_PCURVE_SCALED</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X1</v> <v>Y1</v> <v>Z1</v> <v>X2</v> <v>Y2</v> <v>Z2</v> <v>X3</v> <v>Y3</v> <v>Z3</v> <v>X4</v> <v>Y4</v> <v>Z4</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y1</v> 2) <v>Z1</v>)
+                       (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> <v>Z1</v>))))
+          (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2))) =
+        <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 3)
+          (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 2) <v>Z1</v>))
+            (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2)))
+                      (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 3)))) <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y2</v> 2) <v>Z2</v>)
+                       (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X2</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y2</v> <v>Z2</v>))))
+          (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y2</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z2</v> 2))) =
+        <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X2</v> 3)
+          (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X2</v> 2) <v>Z2</v>))
+            (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X2</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z2</v> 2)))
+                      (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z2</v> 3)))) <a s=12>/\</a>
+        <a s=39>ec_padd</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>) (<v>X2</v>,<v>Y2</v>,<v>Z2</v>) = (<v>X3</v>,<v>Y3</v>,<v>Z3</v>) <a s=12>/\</a>
+        <a s=58>ec_padd3</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>) (<v>X2</v>,<v>Y2</v>,<v>Z2</v>) = (<v>X4</v>,<v>Y4</v>,<v>Z4</v>)
+        <a s=16>==&gt;</a> <a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X3</v> 3)
+             (<a s=13>ring_sub</a> <v>R</v>
+               (<a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y4</v> 2) <v>Z4</v>)
+                  (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X4</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y4</v> <v>Z4</v>))))
+                (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y4</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z4</v> 2))))
+               (<a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X4</v> 3)
+                (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X4</v> 2) <v>Z4</v>))
+                  (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X4</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z4</v> 2)))
+                    (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z4</v> 3)))))) = <a s=59>ring_0</a> <v>R</v> <a s=12>/\</a>
+            <a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y3</v> 3)
+             (<a s=13>ring_sub</a> <v>R</v>
+               (<a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y4</v> 2) <v>Z4</v>)
+                  (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X4</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y4</v> <v>Z4</v>))))
+                (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y4</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z4</v> 2))))
+               (<a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X4</v> 3)
+                (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X4</v> 2) <v>Z4</v>))
+                  (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X4</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z4</v> 2)))
+                    (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z4</v> 3)))))) = <a s=59>ring_0</a> <v>R</v> <a s=12>/\</a>
+            <a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z3</v> 3)
+             (<a s=13>ring_sub</a> <v>R</v>
+               (<a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y4</v> 2) <v>Z4</v>)
+                  (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X4</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y4</v> <v>Z4</v>))))
+                (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y4</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z4</v> 2))))
+               (<a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X4</v> 3)
+                (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X4</v> 2) <v>Z4</v>))
+                  (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X4</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z4</v> 2)))
+                    (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z4</v> 3)))))) = <a s=59>ring_0</a> <v>R</v>`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a> <a s=23>DISCH_THEN</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=26>ASSUME_TAC</a>) <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> ([<t>`R:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>; <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>;
+                 <t>`X3:A`</t>; <t>`Y3:A`</t>; <t>`Z3:A`</t>; <t>`X4:A`</t>; <t>`Y4:A`</t>; <t>`Z4:A`</t>])
+    <a s=60>EC_PADD_MINORS</a>) <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> ([<t>`R:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>; <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>;
+                 <t>`X3:A`</t>; <t>`Y3:A`</t>; <t>`Z3:A`</t>]) <a s=38>EC_PADD_PCURVE</a>) <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> ([<t>`R:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>; <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>;
+                 <t>`X3:A`</t>; <t>`Y3:A`</t>; <t>`Z3:A`</t>]) <a s=61>PLC_PADD_CARRIER</a>) <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> ([<t>`R:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>; <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>;
+                 <t>`X4:A`</t>; <t>`Y4:A`</t>; <t>`Z4:A`</t>]) <a s=62>PLC_PADD3_CARRIER</a>) <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a>
+  <a s=20>REPEAT</a>(<a s=27>FIRST_X_ASSUM</a>(<a s=54>K</a> <a s=49>ALL_TAC</a> <a s=29>o</a>
+    <a s=31>check</a> (<k>fun</k> th -&gt; <a s=55>is_eq</a>(<a s=34>concl</a> <a href="#L219">th</a>) &amp;&amp; <a s=63>is_pair</a>(<a s=33>rhs</a>(<a s=34>concl</a> <a href="#L219">th</a>))))) <a s=22>THEN</a>
+  <a s=20>REPEAT</a>(<a s=23>DISCH_THEN</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=26>ASSUME_TAC</a>)) <a s=22>THEN</a>
+  <a s=20>REPEAT</a> <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=37>RING_TAC</a>);;
+
+<k>let</k> <d s=64>EC_PNEG_PCURVE</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X1</v> <v>Y1</v> <v>Z1</v> <v>Yn</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>Yn</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> <v>Y1</v> <v>Yn</v>)
+          (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> <v>X1</v>) (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> <v>Z1</v>)) = <a s=59>ring_0</a> <v>R</v> <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y1</v> 2) <v>Z1</v>)
+                       (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> <v>Z1</v>))))
+          (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2))) =
+        <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 3)
+          (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 2) <v>Z1</v>))
+            (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2)))
+                      (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 3))))
+        <a s=16>==&gt;</a> <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Yn</v> 2) <v>Z1</v>)
+                           (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=14>ring_mul</a> <v>R</v> <v>Yn</v> <v>Z1</v>))))
+              (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Yn</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2))) =
+            <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 3)
+              (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 2) <v>Z1</v>))
+                (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2)))
+                          (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 3))))`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a>
+  <a s=23>DISCH_THEN</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=26>ASSUME_TAC</a>) <a s=22>THEN</a> <a s=37>RING_TAC</a>);;
+
+<k>let</k> <d s=65>EC_PADD_ANTISYM</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X1</v> <v>Y1</v> <v>Z1</v> <v>X2</v> <v>Y2</v> <v>Z2</v> <v>X3</v> <v>Y3</v> <v>Z3</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <a s=39>ec_padd</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>) (<v>X2</v>,<v>Y2</v>,<v>Z2</v>) = (<v>X3</v>,<v>Y3</v>,<v>Z3</v>)
+        <a s=16>==&gt;</a> <a s=39>ec_padd</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X2</v>,<v>Y2</v>,<v>Z2</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>) =
+            (<a s=15>ring_neg</a> <v>R</v> <v>X3</v>,<a s=15>ring_neg</a> <v>R</v> <v>Y3</v>,<a s=15>ring_neg</a> <v>R</v> <v>Z3</v>)`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=40>ec_padd</a>; <a s=36>ec_ppolar</a>; <a s=41>PAIR_EQ</a>] <a s=22>THEN</a>
+  <a s=23>DISCH_THEN</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=26>ASSUME_TAC</a>) <a s=22>THEN</a>
+  <a s=20>REPEAT</a>(<a s=27>FIRST_X_ASSUM</a>(<a s=28>SUBST1_TAC</a> <a s=29>o</a> <a s=30>SYM</a> <a s=29>o</a> <a s=31>check</a> (<a s=32>is_var</a> <a s=29>o</a> <a s=33>rhs</a> <a s=29>o</a> <a s=34>concl</a>))) <a s=22>THEN</a>
+  <a s=20>REPEAT</a> <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=37>RING_TAC</a>);;
+
+<k>let</k> <d s=66>EC_PADD_ZERO_LAWS</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X1</v> <v>Y1</v> <v>Z1</v> <v>X2</v> <v>Y2</v> <v>Z2</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v>
+        <a s=16>==&gt;</a> <a s=39>ec_padd</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>)
+              (<a s=59>ring_0</a> <v>R</v>,<a s=67>ring_1</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>) =
+            (<a s=14>ring_mul</a> <v>R</v> <v>Z1</v> <v>X1</v>,<a s=14>ring_mul</a> <v>R</v> <v>Z1</v> <v>Y1</v>,<a s=14>ring_mul</a> <v>R</v> <v>Z1</v> <v>Z1</v>) <a s=12>/\</a>
+            <a s=39>ec_padd</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<a s=59>ring_0</a> <v>R</v>,<a s=67>ring_1</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>)
+              (<v>X2</v>,<v>Y2</v>,<v>Z2</v>) =
+            (<a s=15>ring_neg</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>Z2</v> <v>X2</v>),<a s=15>ring_neg</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>Z2</v> <v>Y2</v>),
+             <a s=15>ring_neg</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>Z2</v> <v>Z2</v>))`</t>,
+  <a s=20>REPEAT</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=40>ec_padd</a>; <a s=36>ec_ppolar</a>; <a s=41>PAIR_EQ</a>] <a s=22>THEN</a>
+  <a s=20>REPEAT</a> <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=37>RING_TAC</a>);;
+
+<k>let</k> <d s=69>EC_PADD3_ZERO_LAWS</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X1</v> <v>Y1</v> <v>Z1</v> <v>X2</v> <v>Y2</v> <v>Z2</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v>
+        <a s=16>==&gt;</a> <a s=58>ec_padd3</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>)
+              (<a s=59>ring_0</a> <v>R</v>,<a s=67>ring_1</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>) =
+            (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> <v>X1</v>,<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> <v>Y1</v>,<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> <v>Z1</v>) <a s=12>/\</a>
+            <a s=58>ec_padd3</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<a s=59>ring_0</a> <v>R</v>,<a s=67>ring_1</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>)
+              (<v>X2</v>,<v>Y2</v>,<v>Z2</v>) =
+            (<a s=14>ring_mul</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> <v>X2</v>) <v>Y2</v>)
+                                    (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> <v>Z2</v>)) <v>X2</v>,
+             <a s=14>ring_mul</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> <v>X2</v>) <v>Y2</v>)
+                                    (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> <v>Z2</v>)) <v>Y2</v>,
+             <a s=14>ring_mul</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> <v>X2</v>) <v>Y2</v>)
+                                    (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> <v>Z2</v>)) <v>Z2</v>)`</t>,
+  <a s=20>REPEAT</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=70>ec_padd3</a>; <a s=41>PAIR_EQ</a>] <a s=22>THEN</a>
+  <a s=20>REPEAT</a> <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=37>RING_TAC</a>);;
+
+<k>let</k> <d s=71>EC_PADD_NEG</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X1</v> <v>Y1</v> <v>Z1</v> <v>Yn</v> <v>X3</v> <v>Y3</v> <v>Z3</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>Yn</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> <v>Y1</v> <v>Yn</v>)
+          (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> <v>X1</v>) (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> <v>Z1</v>)) = <a s=59>ring_0</a> <v>R</v> <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y1</v> 2) <v>Z1</v>)
+                       (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> <v>Z1</v>))))
+          (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2))) =
+        <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 3)
+          (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 2) <v>Z1</v>))
+            (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2)))
+                      (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 3)))) <a s=12>/\</a>
+        <a s=39>ec_padd</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>) (<v>X1</v>,<v>Yn</v>,<v>Z1</v>) = (<v>X3</v>,<v>Y3</v>,<v>Z3</v>)
+        <a s=16>==&gt;</a> <v>X3</v> = <a s=59>ring_0</a> <v>R</v> <a s=12>/\</a> <v>Z3</v> = <a s=59>ring_0</a> <v>R</v>`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=40>ec_padd</a>; <a s=36>ec_ppolar</a>; <a s=41>PAIR_EQ</a>] <a s=22>THEN</a>
+  <a s=23>DISCH_THEN</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=26>ASSUME_TAC</a>) <a s=22>THEN</a>
+  <a s=20>REPEAT</a>(<a s=27>FIRST_X_ASSUM</a>(<a s=28>SUBST1_TAC</a> <a s=29>o</a> <a s=30>SYM</a> <a s=29>o</a> <a s=31>check</a> (<a s=32>is_var</a> <a s=29>o</a> <a s=33>rhs</a> <a s=29>o</a> <a s=34>concl</a>))) <a s=22>THEN</a>
+  <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=37>RING_TAC</a>);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The third law over a field.                                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The projective equation under scaling, and at (0,Y,0).                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=72>PFD_PCURVE_MUL</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>c</v> <v>X0</v> <v>Y0</v> <v>Z0</v> <v>X1</v> <v>Y1</v> <v>Z1</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>c</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X0</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y0</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z0</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <a s=14>ring_mul</a> <v>R</v> <v>c</v> <v>X0</v> = <v>X1</v> <a s=12>/\</a> <a s=14>ring_mul</a> <v>R</v> <v>c</v> <v>Y0</v> = <v>Y1</v> <a s=12>/\</a> <a s=14>ring_mul</a> <v>R</v> <v>c</v> <v>Z0</v> = <v>Z1</v> <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y0</v> 2) <v>Z0</v>)
+                       (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X0</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y0</v> <v>Z0</v>))))
+          (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y0</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z0</v> 2))) =
+        <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X0</v> 3)
+          (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X0</v> 2) <v>Z0</v>))
+            (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X0</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z0</v> 2)))
+                      (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z0</v> 3))))
+        <a s=16>==&gt;</a> <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y1</v> 2) <v>Z1</v>)
+                           (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> <v>Z1</v>))))
+              (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2))) =
+            <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 3)
+              (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X1</v> 2) <v>Z1</v>))
+                (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X1</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 2)))
+                          (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z1</v> 3))))`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a>
+  <a s=23>DISCH_THEN</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=26>ASSUME_TAC</a>) <a s=22>THEN</a>
+  <a s=20>REPEAT</a>(<a s=27>FIRST_X_ASSUM</a>(<a s=28>SUBST1_TAC</a> <a s=29>o</a> <a s=30>SYM</a> <a s=29>o</a> <a s=31>check</a> (<a s=32>is_var</a> <a s=29>o</a> <a s=33>rhs</a> <a s=29>o</a> <a s=34>concl</a>))) <a s=22>THEN</a>
+  <a s=37>RING_TAC</a>);;
+
+<k>let</k> <d s=73>PFD_PCURVE_SCALE_EQ</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>f</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>c</v> <v>X0</v> <v>Y0</v> <v>Z0</v>.
+        <a s=74>field</a> <v>f</v> <a s=12>/\</a>
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>c</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <a s=75>~</a>(<v>c</v> = <a s=59>ring_0</a> <v>f</v>) <a s=12>/\</a>
+        <v>X0</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>Y0</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>Z0</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v>
+        <a s=16>==&gt;</a> (<a s=17>ring_add</a> <v>f</v>
+              (<a s=17>ring_add</a> <v>f</v>
+                (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>Y0</v>) 2)
+                            (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>Z0</v>))
+                (<a s=14>ring_mul</a> <v>f</v> <v>a1</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>X0</v>)
+                  (<a s=14>ring_mul</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>Y0</v>) (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>Z0</v>)))))
+              (<a s=14>ring_mul</a> <v>f</v> <v>a3</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>Y0</v>)
+                (<a s=18>ring_pow</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>Z0</v>) 2))) =
+             <a s=17>ring_add</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>X0</v>) 3)
+              (<a s=17>ring_add</a> <v>f</v>
+                (<a s=14>ring_mul</a> <v>f</v> <v>a2</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>X0</v>) 2)
+                                           (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>Z0</v>)))
+                (<a s=17>ring_add</a> <v>f</v>
+                  (<a s=14>ring_mul</a> <v>f</v> <v>a4</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>X0</v>)
+                                   (<a s=18>ring_pow</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>Z0</v>) 2)))
+                  (<a s=14>ring_mul</a> <v>f</v> <v>a6</v> (<a s=18>ring_pow</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>c</v> <v>Z0</v>) 3)))) &lt;=&gt;
+             <a s=17>ring_add</a> <v>f</v> (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>Y0</v> 2) <v>Z0</v>)
+                           (<a s=14>ring_mul</a> <v>f</v> <v>a1</v> (<a s=14>ring_mul</a> <v>f</v> <v>X0</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y0</v> <v>Z0</v>))))
+              (<a s=14>ring_mul</a> <v>f</v> <v>a3</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y0</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z0</v> 2))) =
+             <a s=17>ring_add</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X0</v> 3)
+              (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a2</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X0</v> 2) <v>Z0</v>))
+                (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a4</v> (<a s=14>ring_mul</a> <v>f</v> <v>X0</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z0</v> 2)))
+                          (<a s=14>ring_mul</a> <v>f</v> <v>a6</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z0</v> 3)))))`</t>,
+  <a s=20>REPEAT</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a>
+  <a s=50>SUBGOAL_THEN</a>
+   <t>`<a s=14>ring_mul</a> f (<a s=76>ring_inv</a> f c) c = <a s=67>ring_1</a> f <a s=12>/\</a>
+    <a s=76>ring_inv</a> f c <a s=10>IN</a> <a s=11>ring_carrier</a> (f:A ring)`</t>
+  <a s=42>MP_TAC</a> <a s=45>THENL</a> [<a s=77>ASM_SIMP_TAC</a>[<a s=78>FIELD_MUL_LINV</a>; <a s=79>RING_INV</a>]; <a s=49>ALL_TAC</a>] <a s=22>THEN</a>
+  <a s=80>SPEC_TAC</a>(<t>`<a s=76>ring_inv</a> f c:A`</t>,<t>`d:A`</t>) <a s=22>THEN</a> <a s=20>REPEAT</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a>
+  <a s=81>EQ_TAC</a> <a s=22>THEN</a> <a s=56>DISCH_TAC</a> <a s=22>THEN</a> <a s=37>RING_TAC</a>);;
+
+<k>let</k> <d s=82>PFD_PCURVE_ZERO</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X0</v> <v>Y0</v> <v>Z0</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y0</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X0</v> = <a s=59>ring_0</a> <v>R</v> <a s=12>/\</a> <v>Z0</v> = <a s=59>ring_0</a> <v>R</v>
+        <a s=16>==&gt;</a> <a s=17>ring_add</a> <v>R</v> (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>Y0</v> 2) <v>Z0</v>)
+                           (<a s=14>ring_mul</a> <v>R</v> <v>a1</v> (<a s=14>ring_mul</a> <v>R</v> <v>X0</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y0</v> <v>Z0</v>))))
+              (<a s=14>ring_mul</a> <v>R</v> <v>a3</v> (<a s=14>ring_mul</a> <v>R</v> <v>Y0</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z0</v> 2))) =
+            <a s=17>ring_add</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X0</v> 3)
+              (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a2</v> (<a s=14>ring_mul</a> <v>R</v> (<a s=18>ring_pow</a> <v>R</v> <v>X0</v> 2) <v>Z0</v>))
+                (<a s=17>ring_add</a> <v>R</v> (<a s=14>ring_mul</a> <v>R</v> <v>a4</v> (<a s=14>ring_mul</a> <v>R</v> <v>X0</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z0</v> 2)))
+                          (<a s=14>ring_mul</a> <v>R</v> <v>a6</v> (<a s=18>ring_pow</a> <v>R</v> <v>Z0</v> 3))))`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a>
+  <a s=23>DISCH_THEN</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=26>ASSUME_TAC</a>) <a s=22>THEN</a>
+  <a s=20>REPEAT</a>(<a s=27>FIRST_X_ASSUM</a>(<a s=28>SUBST1_TAC</a> <a s=29>o</a> <a s=31>check</a> (<a s=32>is_var</a> <a s=29>o</a> <a s=83>lhs</a> <a s=29>o</a> <a s=34>concl</a>))) <a s=22>THEN</a>
+  <a s=37>RING_TAC</a>);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Cancelling a cube of a nonzero coordinate in a field.                     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=84>PFD_EQ_OF_CUBES</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>f</v>:A ring) <v>x</v> <v>y</v> <v>z</v> <v>a</v> <v>b</v>.
+        <a s=74>field</a> <v>f</v> <a s=12>/\</a>
+        <v>x</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>y</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>z</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <v>a</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>b</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <a s=75>~</a>(<v>x</v> = <a s=59>ring_0</a> <v>f</v> <a s=12>/\</a> <v>y</v> = <a s=59>ring_0</a> <v>f</v> <a s=12>/\</a> <v>z</v> = <a s=59>ring_0</a> <v>f</v>)
+        <a s=16>==&gt;</a> <a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>x</v> 3) (<a s=13>ring_sub</a> <v>f</v> <v>a</v> <v>b</v>) = <a s=59>ring_0</a> <v>f</v> <a s=12>/\</a>
+            <a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>y</v> 3) (<a s=13>ring_sub</a> <v>f</v> <v>a</v> <v>b</v>) = <a s=59>ring_0</a> <v>f</v> <a s=12>/\</a>
+            <a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>z</v> 3) (<a s=13>ring_sub</a> <v>f</v> <v>a</v> <v>b</v>) = <a s=59>ring_0</a> <v>f</v>
+            <a s=16>==&gt;</a> <v>a</v> = <v>b</v>`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a:A`</t>; <t>`b:A`</t>] <a s=85>RING_SUB_EQ_0</a>) <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a> <a s=23>DISCH_THEN</a>(<a s=28>SUBST1_TAC</a> <a s=29>o</a> <a s=30>SYM</a>) <a s=22>THEN</a>
+  <a s=77>ASM_SIMP_TAC</a>[<a s=86>INTEGRAL_DOMAIN_MUL_EQ_0</a>; <a s=87>INTEGRAL_DOMAIN_POW_EQ_0</a>;
+               <a s=88>FIELD_IMP_INTEGRAL_DOMAIN</a>; <a s=89>RING_POW</a>; <a s=90>RING_SUB</a>; <a s=91>ARITH_EQ</a>] <a s=22>THEN</a>
+  <a s=92>ASM_SMT_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The third law at the zero vector, and ec_proj never vanishes.             *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=93>PFD_PADD3_ZERO</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>R</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X1</v> <v>Y1</v> <v>Z1</v> <v>X2</v> <v>Y2</v> <v>Z2</v>.
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a>
+        <v>X2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Y2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v> <a s=12>/\</a> <v>Z2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>R</v>
+        <a s=16>==&gt;</a> <a s=58>ec_padd3</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<a s=59>ring_0</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>)
+              (<v>X2</v>,<v>Y2</v>,<v>Z2</v>) =
+            (<a s=59>ring_0</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>) <a s=12>/\</a>
+            <a s=58>ec_padd3</a> (<v>R</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>)
+              (<a s=59>ring_0</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>) =
+            (<a s=59>ring_0</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>,<a s=59>ring_0</a> <v>R</v>)`</t>,
+  <a s=20>REPEAT</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=70>ec_padd3</a>; <a s=41>PAIR_EQ</a>] <a s=22>THEN</a>
+  <a s=20>REPEAT</a> <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=37>RING_TAC</a>);;
+
+<k>let</k> <d s=94>PFD_PROJ_NONZERO</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>f</v>:A ring) <v>P</v>.
+        <a s=74>field</a> <v>f</v> <a s=16>==&gt;</a> <a s=75>~</a>(<a s=95>ec_proj</a> <v>f</v> <v>P</v> = (<a s=59>ring_0</a> <v>f</v>,<a s=59>ring_0</a> <v>f</v>,<a s=59>ring_0</a> <v>f</v>))`</t>,
+  <a s=21>GEN_TAC</a> <a s=22>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=96>FORALL_OPTION_THM</a>; <a s=97>FORALL_PAIR_THM</a>] <a s=22>THEN</a>
+  <a s=98>SIMP_TAC</a>[<a s=99>ec_proj</a>; <a s=41>PAIR_EQ</a>; <a s=100>FIELD_NONTRIVIAL</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* On the diagonal of the curve: O gives O; the point SOME(x,y) gives        *)</c>
+<c>(* (u A,B,u^3) (PLC_PADD3_DIAG_EQ), which is (0,B,0) for u = 0 and else Z    *)</c>
+<c>(* times the affine point 2P (PLC_PADD3_SUM_DIAG, EC_POINTS_ADD).            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=101>PFD_DIAG_CURVE</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>f</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>P</v> <v>X0</v> <v>Y0</v> <v>Z0</v>.
+        <a s=74>field</a> <v>f</v> <a s=12>/\</a>
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <v>P</v> <a s=10>IN</a> <a s=102>ec_points</a>(<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) <a s=12>/\</a>
+        <a s=58>ec_padd3</a> (<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<a s=95>ec_proj</a> <v>f</v> <v>P</v>) (<a s=95>ec_proj</a> <v>f</v> <v>P</v>) = (<v>X0</v>,<v>Y0</v>,<v>Z0</v>)
+        <a s=16>==&gt;</a> <a s=17>ring_add</a> <v>f</v> (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>Y0</v> 2) <v>Z0</v>)
+                           (<a s=14>ring_mul</a> <v>f</v> <v>a1</v> (<a s=14>ring_mul</a> <v>f</v> <v>X0</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y0</v> <v>Z0</v>))))
+              (<a s=14>ring_mul</a> <v>f</v> <v>a3</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y0</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z0</v> 2))) =
+            <a s=17>ring_add</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X0</v> 3)
+              (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a2</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X0</v> 2) <v>Z0</v>))
+                (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a4</v> (<a s=14>ring_mul</a> <v>f</v> <v>X0</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z0</v> 2)))
+                          (<a s=14>ring_mul</a> <v>f</v> <v>a6</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z0</v> 3))))`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=103>ISPEC</a> <t>`P:(A#A)option`</t> (<a s=104>cases</a> <g>"option"</g>)) <a s=22>THEN</a>
+  <a s=35>REWRITE_TAC</a>[<a s=105>EXISTS_PAIR_THM</a>] <a s=22>THEN</a>
+  <a s=23>DISCH_THEN</a>(<a s=106>DISJ_CASES_THEN2</a> <a s=107>SUBST_ALL_TAC</a>
+   (<a s=108>X_CHOOSE_THEN</a> <t>`x:A`</t> (<a s=108>X_CHOOSE_THEN</a> <t>`y:A`</t> <a s=107>SUBST_ALL_TAC</a>))) <a s=45>THENL</a>
+   [<a s=27>FIRST_X_ASSUM</a>(<a s=42>MP_TAC</a> <a s=29>o</a> <a s=31>check</a> (<a s=55>is_eq</a> <a s=29>o</a> <a s=34>concl</a>)) <a s=22>THEN</a>
+    <a s=77>ASM_SIMP_TAC</a>[<a s=99>ec_proj</a>; <a s=109>PLC_PADD3_O</a>; <a s=41>PAIR_EQ</a>] <a s=22>THEN</a>
+    <a s=23>DISCH_THEN</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> (<a s=26>ASSUME_TAC</a> <a s=29>o</a> <a s=30>SYM</a>)) <a s=22>THEN</a>
+    <a s=110>MATCH_MP_TAC</a> <a s=82>PFD_PCURVE_ZERO</a> <a s=22>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[<a s=111>RING_1</a>];
+    <a s=49>ALL_TAC</a>] <a s=22>THEN</a>
+  <a s=112>FIRST_ASSUM</a>(<a s=51>STRIP_ASSUME_TAC</a> <a s=29>o</a> <a s=113>REWRITE_RULE</a>[<a s=114>ec_curve</a>] <a s=29>o</a>
+    <a s=115>MATCH_MP</a> <a s=116>EC_POINTS_IMP_CURVE</a> <a s=29>o</a> <a s=113>REWRITE_RULE</a>[<a s=117>IN</a>]) <a s=22>THEN</a>
+  <a s=118>RULE_ASSUM_TAC</a>(<a s=113>REWRITE_RULE</a>[<a s=99>ec_proj</a>]) <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`x:A`</t>; <t>`y:A`</t>; <t>`<a s=67>ring_1</a> f:A`</t>; <t>`x:A`</t>; <t>`y:A`</t>; <t>`<a s=67>ring_1</a> f:A`</t>;
+                 <t>`X0:A`</t>; <t>`Y0:A`</t>; <t>`Z0:A`</t>] <a s=62>PLC_PADD3_CARRIER</a>) <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[<a s=111>RING_1</a>] <a s=22>THEN</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a>
+  <a s=119>ASM_CASES_TAC</a> <t>`Z0 = <a s=59>ring_0</a> (f:A ring)`</t> <a s=45>THENL</a>
+   [<a s=120>ABBREV_TAC</a> <t>`u = <a s=17>ring_add</a> f (<a s=14>ring_mul</a> f (<a s=121>ring_of_num</a> f 2) y)
+                               (<a s=17>ring_add</a> f (<a s=14>ring_mul</a> f a1 x) (a3:A))`</t> <a s=22>THEN</a>
+    <a s=120>ABBREV_TAC</a>
+     <t>`v = <a s=13>ring_sub</a> f (<a s=14>ring_mul</a> f a1 y)
+           (<a s=17>ring_add</a> f (<a s=14>ring_mul</a> f (<a s=121>ring_of_num</a> f 3) (<a s=18>ring_pow</a> f x 2))
+             (<a s=17>ring_add</a> f (<a s=14>ring_mul</a> f (<a s=121>ring_of_num</a> f 2) (<a s=14>ring_mul</a> f a2 x))
+                         (a4:A)))`</t> <a s=22>THEN</a>
+    <a s=50>SUBGOAL_THEN</a> <t>`(u:A) <a s=10>IN</a> <a s=11>ring_carrier</a> f <a s=12>/\</a> (v:A) <a s=10>IN</a> <a s=11>ring_carrier</a> f`</t>
+    <a s=51>STRIP_ASSUME_TAC</a> <a s=45>THENL</a>
+     [<a s=52>MAP_EVERY</a> <a s=53>EXPAND_TAC</a> [<g>"u"</g>; <g>"v"</g>] <a s=22>THEN</a> <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=48>RING_CARRIER_TAC</a>;
+      <a s=49>ALL_TAC</a>] <a s=22>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                   <t>`x:A`</t>; <t>`y:A`</t>; <t>`u:A`</t>; <t>`v:A`</t>; <t>`X0:A`</t>; <t>`Y0:A`</t>; <t>`Z0:A`</t>]
+           <a s=122>PLC_PADD3_DIAG_EQ</a>) <a s=22>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a>
+    <a s=23>DISCH_THEN</a>(<a s=123>CONJUNCTS_THEN2</a> <a s=28>SUBST1_TAC</a>
+     (<a s=123>CONJUNCTS_THEN2</a> (<a s=54>K</a> <a s=49>ALL_TAC</a>) (<a s=42>MP_TAC</a> <a s=29>o</a> <a s=30>SYM</a>))) <a s=22>THEN</a>
+    <a s=77>ASM_SIMP_TAC</a>[<a s=87>INTEGRAL_DOMAIN_POW_EQ_0</a>; <a s=88>FIELD_IMP_INTEGRAL_DOMAIN</a>;
+                 <a s=91>ARITH_EQ</a>] <a s=22>THEN</a>
+    <a s=23>DISCH_THEN</a> <a s=28>SUBST1_TAC</a> <a s=22>THEN</a>
+    <a s=110>MATCH_MP_TAC</a> <a s=82>PFD_PCURVE_ZERO</a> <a s=22>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a>
+    <a s=110>MATCH_MP_TAC</a> <a s=124>RING_MUL_LZERO</a> <a s=22>THEN</a> <a s=48>RING_CARRIER_TAC</a>;
+    <a s=49>ALL_TAC</a>] <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`SOME(x:A,y:A)`</t>; <t>`X0:A`</t>; <t>`Y0:A`</t>; <t>`Z0:A`</t>]
+         <a s=125>PLC_PADD3_SUM_DIAG</a>) <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[<a s=99>ec_proj</a>] <a s=22>THEN</a> <a s=56>DISCH_TAC</a> <a s=22>THEN</a>
+  <a s=50>SUBGOAL_THEN</a>
+   <t>`SOME(<a s=126>ring_div</a> f X0 Z0,<a s=126>ring_div</a> f Y0 Z0) <a s=10>IN</a>
+    <a s=102>ec_points</a>(f:A ring,a1,a2,a3,a4,a6)`</t>
+  <a s=26>ASSUME_TAC</a> <a s=45>THENL</a>
+   [<a s=27>FIRST_X_ASSUM</a>(<a s=28>SUBST1_TAC</a> <a s=29>o</a> <a s=30>SYM</a>) <a s=22>THEN</a> <a s=35>REWRITE_TAC</a>[<a s=117>IN</a>] <a s=22>THEN</a>
+    <a s=110>MATCH_MP_TAC</a> <a s=127>EC_POINTS_ADD</a> <a s=22>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a>
+    <a s=128>ONCE_REWRITE_TAC</a>[<a s=129>GSYM</a> <a s=117>IN</a>] <a s=22>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[];
+    <a s=49>ALL_TAC</a>] <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`SOME(<a s=126>ring_div</a> f X0 Z0,<a s=126>ring_div</a> (f:A ring) Y0 Z0)`</t>;
+                 <t>`<a s=126>ring_div</a> f X0 Z0:A`</t>; <t>`<a s=126>ring_div</a> f Y0 Z0:A`</t>; <t>`<a s=67>ring_1</a> f:A`</t>]
+         <a s=130>PLC_PROJ_CURVE</a>) <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[<a s=99>ec_proj</a>] <a s=22>THEN</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a>
+  <a s=110>MATCH_MP_TAC</a> <a s=72>PFD_PCURVE_MUL</a> <a s=22>THEN</a>
+  <a s=52>MAP_EVERY</a> <a s=131>EXISTS_TAC</a>
+   [<t>`Z0:A`</t>; <t>`<a s=126>ring_div</a> f X0 Z0:A`</t>; <t>`<a s=126>ring_div</a> f Y0 Z0:A`</t>; <t>`<a s=67>ring_1</a> f:A`</t>] <a s=22>THEN</a>
+  <a s=20>REPEAT</a> <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=132>TRY</a>(<a s=112>FIRST_ASSUM</a> <a s=133>ACCEPT_TAC</a>) <a s=22>THEN</a>
+  <a s=77>ASM_SIMP_TAC</a>[<a s=134>FIELD_DIV_LMUL</a>; <a s=135>RING_MUL_RID</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Where the chord law vanishes on two points, they agree (EC_PADD_EQ_ZERO). *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=136>PFD_PADD_ZERO_CURVE</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>f</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>P</v> <v>Q</v> <v>X0</v> <v>Y0</v> <v>Z0</v>.
+        <a s=74>field</a> <v>f</v> <a s=12>/\</a>
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <a s=75>~</a>(<a s=137>ec_disc</a>(<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) = <a s=59>ring_0</a> <v>f</v>) <a s=12>/\</a>
+        <v>P</v> <a s=10>IN</a> <a s=102>ec_points</a>(<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) <a s=12>/\</a> <v>Q</v> <a s=10>IN</a> <a s=102>ec_points</a>(<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) <a s=12>/\</a>
+        <a s=39>ec_padd</a> (<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<a s=95>ec_proj</a> <v>f</v> <v>P</v>) (<a s=95>ec_proj</a> <v>f</v> <v>Q</v>) =
+        (<a s=59>ring_0</a> <v>f</v>,<a s=59>ring_0</a> <v>f</v>,<a s=59>ring_0</a> <v>f</v>) <a s=12>/\</a>
+        <a s=58>ec_padd3</a> (<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<a s=95>ec_proj</a> <v>f</v> <v>P</v>) (<a s=95>ec_proj</a> <v>f</v> <v>Q</v>) = (<v>X0</v>,<v>Y0</v>,<v>Z0</v>)
+        <a s=16>==&gt;</a> <a s=17>ring_add</a> <v>f</v> (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>Y0</v> 2) <v>Z0</v>)
+                           (<a s=14>ring_mul</a> <v>f</v> <v>a1</v> (<a s=14>ring_mul</a> <v>f</v> <v>X0</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y0</v> <v>Z0</v>))))
+              (<a s=14>ring_mul</a> <v>f</v> <v>a3</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y0</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z0</v> 2))) =
+            <a s=17>ring_add</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X0</v> 3)
+              (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a2</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X0</v> 2) <v>Z0</v>))
+                (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a4</v> (<a s=14>ring_mul</a> <v>f</v> <v>X0</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z0</v> 2)))
+                          (<a s=14>ring_mul</a> <v>f</v> <v>a6</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z0</v> 3))))`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`P:(A#A)option`</t>; <t>`Q:(A#A)option`</t>] <a s=138>EC_PADD_EQ_ZERO</a>) <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a> <a s=23>DISCH_THEN</a> <a s=107>SUBST_ALL_TAC</a> <a s=22>THEN</a>
+  <a s=110>MATCH_MP_TAC</a> <a s=101>PFD_DIAG_CURVE</a> <a s=22>THEN</a> <a s=131>EXISTS_TAC</a> <t>`Q:(A#A)option`</t> <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The target.                                                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=139>EC_PADD3_PCURVE_FIELD</d> = <a s=8>prove</a>
+ (<t>`<a s=9>!</a>(<v>f</v>:A ring) <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>X1</v> <v>Y1</v> <v>Z1</v> <v>X2</v> <v>Y2</v> <v>Z2</v> <v>X4</v> <v>Y4</v> <v>Z4</v>.
+        <a s=74>field</a> <v>f</v> <a s=12>/\</a>
+        <v>a1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a3</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <v>a4</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>a6</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <v>X1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>Y1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>Z1</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <v>X2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>Y2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a> <v>Z2</v> <a s=10>IN</a> <a s=11>ring_carrier</a> <v>f</v> <a s=12>/\</a>
+        <a s=75>~</a>(<a s=137>ec_disc</a>(<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) = <a s=59>ring_0</a> <v>f</v>) <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>f</v> (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>Y1</v> 2) <v>Z1</v>)
+                       (<a s=14>ring_mul</a> <v>f</v> <v>a1</v> (<a s=14>ring_mul</a> <v>f</v> <v>X1</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y1</v> <v>Z1</v>))))
+          (<a s=14>ring_mul</a> <v>f</v> <v>a3</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y1</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z1</v> 2))) =
+        <a s=17>ring_add</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X1</v> 3)
+          (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a2</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X1</v> 2) <v>Z1</v>))
+            (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a4</v> (<a s=14>ring_mul</a> <v>f</v> <v>X1</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z1</v> 2)))
+                      (<a s=14>ring_mul</a> <v>f</v> <v>a6</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z1</v> 3)))) <a s=12>/\</a>
+        <a s=17>ring_add</a> <v>f</v> (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>Y2</v> 2) <v>Z2</v>)
+                       (<a s=14>ring_mul</a> <v>f</v> <v>a1</v> (<a s=14>ring_mul</a> <v>f</v> <v>X2</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y2</v> <v>Z2</v>))))
+          (<a s=14>ring_mul</a> <v>f</v> <v>a3</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y2</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z2</v> 2))) =
+        <a s=17>ring_add</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X2</v> 3)
+          (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a2</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X2</v> 2) <v>Z2</v>))
+            (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a4</v> (<a s=14>ring_mul</a> <v>f</v> <v>X2</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z2</v> 2)))
+                      (<a s=14>ring_mul</a> <v>f</v> <v>a6</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z2</v> 3)))) <a s=12>/\</a>
+        <a s=58>ec_padd3</a> (<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (<v>X1</v>,<v>Y1</v>,<v>Z1</v>) (<v>X2</v>,<v>Y2</v>,<v>Z2</v>) = (<v>X4</v>,<v>Y4</v>,<v>Z4</v>)
+        <a s=16>==&gt;</a> <a s=17>ring_add</a> <v>f</v> (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>Y4</v> 2) <v>Z4</v>)
+                           (<a s=14>ring_mul</a> <v>f</v> <v>a1</v> (<a s=14>ring_mul</a> <v>f</v> <v>X4</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y4</v> <v>Z4</v>))))
+              (<a s=14>ring_mul</a> <v>f</v> <v>a3</v> (<a s=14>ring_mul</a> <v>f</v> <v>Y4</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z4</v> 2))) =
+            <a s=17>ring_add</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X4</v> 3)
+              (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a2</v> (<a s=14>ring_mul</a> <v>f</v> (<a s=18>ring_pow</a> <v>f</v> <v>X4</v> 2) <v>Z4</v>))
+                (<a s=17>ring_add</a> <v>f</v> (<a s=14>ring_mul</a> <v>f</v> <v>a4</v> (<a s=14>ring_mul</a> <v>f</v> <v>X4</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z4</v> 2)))
+                          (<a s=14>ring_mul</a> <v>f</v> <v>a6</v> (<a s=18>ring_pow</a> <v>f</v> <v>Z4</v> 3))))`</t>,
+  <a s=20>REPEAT</a> <a s=21>GEN_TAC</a> <a s=22>THEN</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>; <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>;
+                 <t>`X4:A`</t>; <t>`Y4:A`</t>; <t>`Z4:A`</t>] <a s=62>PLC_PADD3_CARRIER</a>) <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a>
+  <a s=108>X_CHOOSE_THEN</a> <t>`X3:A`</t> (<a s=108>X_CHOOSE_THEN</a> <t>`Y3:A`</t> (<a s=140>X_CHOOSE_TAC</a> <t>`Z3:A`</t>))
+   (<a s=103>ISPEC</a> <t>`<a s=39>ec_padd</a> (f:A ring,a1,a2,a3,a4,a6) (X1,Y1,Z1) (X2,Y2,Z2)`</t>
+     <a s=141>PLC_TRIPLE</a>) <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>; <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>;
+                 <t>`X3:A`</t>; <t>`Y3:A`</t>; <t>`Z3:A`</t>] <a s=61>PLC_PADD_CARRIER</a>) <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a> <a s=68>STRIP_TAC</a> <a s=22>THEN</a>
+  <a s=119>ASM_CASES_TAC</a> <t>`X3 = <a s=59>ring_0</a> f <a s=12>/\</a> Y3 = <a s=59>ring_0</a> f <a s=12>/\</a> Z3 = <a s=59>ring_0</a> (f:A ring)`</t>
+  <a s=45>THENL</a>
+   [<a s=27>FIRST_X_ASSUM</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=107>SUBST_ALL_TAC</a>);
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                   <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>; <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>;
+                   <t>`X3:A`</t>; <t>`Y3:A`</t>; <t>`Z3:A`</t>; <t>`X4:A`</t>; <t>`Y4:A`</t>; <t>`Z4:A`</t>]
+      <a s=57>EC_PADD3_PCURVE_SCALED</a>) <a s=22>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a> <a s=110>MATCH_MP_TAC</a> <a s=84>PFD_EQ_OF_CUBES</a> <a s=22>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a> <a s=47>CONJ_TAC</a> <a s=22>THEN</a> <a s=48>RING_CARRIER_TAC</a>] <a s=22>THEN</a>
+  <a s=119>ASM_CASES_TAC</a> <t>`X1 = <a s=59>ring_0</a> f <a s=12>/\</a> Y1 = <a s=59>ring_0</a> f <a s=12>/\</a> Z1 = <a s=59>ring_0</a> (f:A ring)`</t>
+  <a s=45>THENL</a>
+   [<a s=27>FIRST_X_ASSUM</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=107>SUBST_ALL_TAC</a>) <a s=22>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                   <t>`<a s=59>ring_0</a> f:A`</t>; <t>`<a s=59>ring_0</a> f:A`</t>; <t>`<a s=59>ring_0</a> f:A`</t>;
+                   <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>] <a s=93>PFD_PADD3_ZERO</a>) <a s=22>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[<a s=142>RING_0</a>; <a s=41>PAIR_EQ</a>] <a s=22>THEN</a>
+    <a s=23>DISCH_THEN</a>(<a s=51>STRIP_ASSUME_TAC</a> <a s=29>o</a> <a s=143>CONJUNCT1</a>) <a s=22>THEN</a>
+    <a s=110>MATCH_MP_TAC</a> <a s=82>PFD_PCURVE_ZERO</a> <a s=22>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[];
+    <a s=49>ALL_TAC</a>] <a s=22>THEN</a>
+  <a s=119>ASM_CASES_TAC</a> <t>`X2 = <a s=59>ring_0</a> f <a s=12>/\</a> Y2 = <a s=59>ring_0</a> f <a s=12>/\</a> Z2 = <a s=59>ring_0</a> (f:A ring)`</t>
+  <a s=45>THENL</a>
+   [<a s=27>FIRST_X_ASSUM</a>(<a s=24>REPEAT_TCL</a> <a s=25>CONJUNCTS_THEN</a> <a s=107>SUBST_ALL_TAC</a>) <a s=22>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                   <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>;
+                   <t>`<a s=59>ring_0</a> f:A`</t>; <t>`<a s=59>ring_0</a> f:A`</t>; <t>`<a s=59>ring_0</a> f:A`</t>]
+      <a s=93>PFD_PADD3_ZERO</a>) <a s=22>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[<a s=142>RING_0</a>; <a s=41>PAIR_EQ</a>] <a s=22>THEN</a>
+    <a s=23>DISCH_THEN</a>(<a s=51>STRIP_ASSUME_TAC</a> <a s=29>o</a> <a s=144>CONJUNCT2</a>) <a s=22>THEN</a>
+    <a s=110>MATCH_MP_TAC</a> <a s=82>PFD_PCURVE_ZERO</a> <a s=22>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[];
+    <a s=49>ALL_TAC</a>] <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>] <a s=145>PLD_PCURVE_PROJ_MUL</a>) <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a>
+  <a s=23>DISCH_THEN</a>(<a s=108>X_CHOOSE_THEN</a> <t>`P:(A#A)option`</t>
+   (<a s=108>X_CHOOSE_THEN</a> <t>`l:A`</t> <a s=51>STRIP_ASSUME_TAC</a>)) <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>] <a s=145>PLD_PCURVE_PROJ_MUL</a>) <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a>
+  <a s=23>DISCH_THEN</a>(<a s=108>X_CHOOSE_THEN</a> <t>`Q:(A#A)option`</t>
+   (<a s=108>X_CHOOSE_THEN</a> <t>`m:A`</t> <a s=51>STRIP_ASSUME_TAC</a>)) <a s=22>THEN</a>
+  <a s=50>SUBGOAL_THEN</a> <t>`<a s=75>~</a>(l = <a s=59>ring_0</a> (f:A ring)) <a s=12>/\</a> <a s=75>~</a>(m = <a s=59>ring_0</a> f)`</t>
+  <a s=51>STRIP_ASSUME_TAC</a> <a s=45>THENL</a>
+   [<a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`P:(A#A)option`</t>] <a s=94>PFD_PROJ_NONZERO</a>) <a s=22>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`Q:(A#A)option`</t>] <a s=94>PFD_PROJ_NONZERO</a>) <a s=22>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[<a s=41>PAIR_EQ</a>] <a s=22>THEN</a> <a s=92>ASM_SMT_TAC</a>[<a s=124>RING_MUL_LZERO</a>];
+    <a s=49>ALL_TAC</a>] <a s=22>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                 <t>`<a s=18>ring_pow</a> f (<a s=14>ring_mul</a> f l m) 2:A`</t>; <t>`X4:A`</t>; <t>`Y4:A`</t>; <t>`Z4:A`</t>]
+         <a s=73>PFD_PCURVE_SCALE_EQ</a>) <a s=22>THEN</a>
+  <a s=44>ANTS_TAC</a> <a s=45>THENL</a>
+   [<a s=77>ASM_SIMP_TAC</a>[<a s=89>RING_POW</a>; <a s=146>RING_MUL</a>; <a s=87>INTEGRAL_DOMAIN_POW_EQ_0</a>;
+                 <a s=86>INTEGRAL_DOMAIN_MUL_EQ_0</a>; <a s=88>FIELD_IMP_INTEGRAL_DOMAIN</a>;
+                 <a s=91>ARITH_EQ</a>];
+    <a s=23>DISCH_THEN</a>(<a s=28>SUBST1_TAC</a> <a s=29>o</a> <a s=30>SYM</a>)] <a s=22>THEN</a>
+  <a s=110>MATCH_MP_TAC</a> <a s=136>PFD_PADD_ZERO_CURVE</a> <a s=22>THEN</a>
+  <a s=52>MAP_EVERY</a> <a s=131>EXISTS_TAC</a> [<t>`P:(A#A)option`</t>; <t>`Q:(A#A)option`</t>] <a s=22>THEN</a>
+  <a s=46>ASM_REWRITE_TAC</a>[] <a s=22>THEN</a> <a s=47>CONJ_TAC</a> <a s=45>THENL</a>
+   [<a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`f:A ring`</t>; <t>`a1:A`</t>; <t>`a2:A`</t>; <t>`a3:A`</t>; <t>`a4:A`</t>; <t>`a6:A`</t>;
+                   <t>`X1:A`</t>; <t>`Y1:A`</t>; <t>`Z1:A`</t>; <t>`X2:A`</t>; <t>`Y2:A`</t>; <t>`Z2:A`</t>;
+                   <t>`l:A`</t>; <t>`m:A`</t>; <t>`<a s=59>ring_0</a> f:A`</t>; <t>`<a s=59>ring_0</a> f:A`</t>; <t>`<a s=59>ring_0</a> f:A`</t>]
+      <a s=147>EC_PADD_HOMOGENEOUS</a>) <a s=22>THEN</a>
+    <a s=77>ASM_SIMP_TAC</a>[<a s=148>RING_MUL_RZERO</a>; <a s=89>RING_POW</a>; <a s=146>RING_MUL</a>];
+    <a s=110>MATCH_MP_TAC</a> <a s=149>EC_PADD3_HOMOGENEOUS</a> <a s=22>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* The caller's interface and type_invention_error again.                    *)</c>
+<a s=2>the_interface</a> := <a s=1>ellport_ecaddring_iface</a>;;
+<a s=4>type_invention_error</a> := <a s=3>ellport_ecaddring_tie</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[50,""],[3061,"../../hol-light/printer.ml.html"],[3060,"../../hol-light/preterm.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[48,"ecaddlaws.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3058,"../../hol-light/pair.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[3070,"../../hol-light/smt.ml.html"],[3043,"../../hol-light/ind_types.ml.html"],[72,"ecgroup.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3026,"../../hol-light/class.ml.html"],[41,"algebra.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,30,0],[2,99,23],[1,31,1],[3,27,2],[4,48,0],[4,1757,225],[1,48,2],[5,907,115],[6,244,70],[7,39,680],[8,45,2673],[6,98,68],[8,69,2679],[8,65,2678],[8,57,2676],[6,159,69],[8,61,2677],[8,718,2684],[9,49,44],[5,183,16],[5,518,65],[5,134,8],[5,639,79],[5,218,25],[5,629,76],[5,249,32],[5,698,91],[5,404,53],[10,28,7],[11,66,7],[10,95,20],[12,245,20],[11,26,2],[12,492,52],[13,666,55],[9,48,2],[8,9916,940],[1,101,3],[9,77,45],[9,76,3],[14,73,16],[5,446,58],[6,294,36],[5,762,100],[5,134,9],[13,675,59],[5,538,67],[8,5948,629],[5,177,14],[5,705,92],[5,671,85],[5,192,19],[13,766,80],[10,22,4],[12,652,71],[5,432,57],[1,154,4],[9,110,46],[8,49,2674],[9,424,11],[9,1080,29],[9,1094,30],[14,117,23],[1,223,5],[1,248,6],[1,262,7],[8,53,2675],[5,688,89],[1,278,8],[9,109,4],[1,298,9],[1,328,10],[1,353,11],[8,5369,2704],[6,429,74],[8,2221,2694],[13,738,76],[8,5614,603],[8,2269,233],[5,466,61],[5,451,59],[1,391,12],[11,24,1],[1,412,13],[8,360,54],[8,5417,584],[8,5424,585],[8,5723,610],[8,721,107],[8,109,14],[15,161,15],[16,1875,62],[1,433,14],[1,448,15],[9,320,47],[17,978,45],[14,350,33],[13,732,73],[9,319,5],[8,5387,579],[1,460,16],[18,50,71],[6,286,35],[17,1425,59],[14,354,34],[5,632,77],[5,407,54],[5,642,80],[9,1070,28],[5,582,73],[8,96,11],[5,273,38],[13,644,46],[18,39,2],[19,501,17],[18,188,18],[7,38,0],[5,276,39],[20,165,18],[13,748,79],[8,504,2682],[9,905,24],[5,620,75],[8,309,46],[9,1168,34],[8,2227,2695],[18,548,32],[13,670,57],[11,373,43],[9,1108,31],[5,474,64],[5,180,15],[5,337,45],[21,588,33],[8,174,25],[1,542,17],[18,135,80],[9,795,22],[1,570,18],[5,473,63],[9,1133,32],[8,92,10],[6,124,13],[6,136,14],[9,1424,40],[8,114,15],[9,331,6],[8,315,47],[9,350,7]];window.HOLDOC_SETS=[];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

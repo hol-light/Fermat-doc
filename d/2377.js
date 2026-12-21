@@ -1,0 +1,1 @@
+HOLDOC.defs(2377,[["value","EXISTS_COEFFMAP_EQ_OF_ISINTEGRALELEM_OF_EXISTS_EQ_DIV_OF_INJECTIVE","","FLT/modcurve_laurentintcl.ml:35"]]);

@@ -1,0 +1,1 @@
+HOLDOC.defs(1003,[["theorem","PADIC_FINITE_EXTENSION_GALOIS_GROUP_SOLVABLE","|- !p (k:B ring) (l:C ring) h j.\n        prime p /\\ finite_extension(padic_number_field p,k) h /\\\n        finite_extension(k,l) j /\\ normal_extension(k,l) j\n        ==> solvable_group(galois_group(k,l) j)","FLT/localfield_solvable.ml:43"]]);

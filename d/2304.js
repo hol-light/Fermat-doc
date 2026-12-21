@@ -1,0 +1,1 @@
+HOLDOC.defs(2304,[["value","modcurve_fulladjoinprimes_saved_interface","","FLT/modcurve_fulladjoinprimes.ml:12"],["value","LAURENT_QEXPAND_JQ_IN_SUBFIELD_OF_DIV_PRIMES","","FLT/modcurve_fulladjoinprimes.ml:235"]]);

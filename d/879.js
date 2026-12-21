@@ -1,0 +1,1 @@
+HOLDOC.defs(879,[["value","hopfgaloiscount_saved_interface","","FLT/hopfgaloiscount.ml:46"],["theorem","FINITE_ALGEBRA_HOPF_POINTS_FINITE","|- !(r:A ring) (s:B ring) (w:D ring) (h:A->B) (u:A->D).\n        field w /\\ finite_algebra (r,s) h /\\ ring_homomorphism(r,w) u\n        ==> FINITE (hopf_points (r,s,w) (h,u))","FLT/hopfgaloiscount.ml:50"]]);

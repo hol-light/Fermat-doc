@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/modcurve_ssjlegendre.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/modcurve_ssjlegendre.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/modcurve_ssjlegendre.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (4)</summary><ul class="outline"><li class="k-value"><a href="#L34" title="SS_JSET_HASSE_EQ_IMAGE_LEGENDRE_J">SS_JSET_HASSE_EQ_IMAGE_LEGENDRE_J</a></li>
+<li class="k-theorem"><a href="#L105" title="SS_JSET_HASSE_FINITE">SS_JSET_HASSE_FINITE</a></li>
+<li class="k-value"><a href="#L127" title="SS_JSET_HASSE_CARD">SS_JSET_HASSE_CARD</a></li>
+<li class="k-value"><a href="#L317" title="SS_JSET_HASSE_SUM_INV_JWIDTH">SS_JSET_HASSE_SUM_INV_JWIDTH</a></li></ul></details>
+<details open><summary>Loads (4)</summary><ul><li><a href="../Elliptic/supersing.ml.html">Elliptic/supersing.ml</a></li><li><a href="modcurve_ssjhasse.ml.html">FLT/modcurve_ssjhasse.ml</a></li><li><a href="eclegendrevr.ml.html">FLT/eclegendrevr.ml</a></li><li><a href="modcurve_legendrej.ml.html">FLT/modcurve_legendrej.ml</a></li></ul></details>
+<details><summary>Loaded by (2)</summary><ul><li><a href="modcurve_jfamroot.ml.html">FLT/modcurve_jfamroot.ml</a></li><li><a href="modcurve_ssjcount.ml.html">FLT/modcurve_ssjcount.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="374"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Supersingular j-invariants and the Legendre family: over an algebraically *)</c>
+<c>(* closed field k of odd prime characteristic q, the set ss_jset_hasse q k   *)</c>
+<c>(* of FLT/modcurve_ssjhasse.ml (the j such that every curve over k with      *)</c>
+<c>(* nonzero discriminant and j-invariant j has Hasse invariant 0) is the      *)</c>
+<c>(* image under legendre_j k (FLT/modcurve_legendrej.ml) of the roots in k    *)</c>
+<c>(* of the Deuring polynomial hasse_poly k (Elliptic/supersing.ml), so it is  *)</c>
+<c>(* finite, with q DIV 12 + [q MOD 3 = 2] + [q MOD 4 = 3] elements for q &gt;=   *)</c>
+<c>(* 5, and the sum of the inverse widths of its elements (the width is 3 at j *)</c>
+<c>(* = 0, 2 at j = 1728, else 1) is (q - 1) / 12: the theorems                 *)</c>
+<c>(* SS_JSET_HASSE_EQ_IMAGE_LEGENDRE_J, SS_JSET_HASSE_FINITE,                  *)</c>
+<c>(* SS_JSET_HASSE_CARD, SS_JSET_HASSE_SUM_INV_JWIDTH and                      *)</c>
+<c>(* HASSE_POLY_ROOTS_SUM_INV_JWIDTH.                                          *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 4 of the 5 theorems of this file are kept.    *)</c>
+
+<a s=0>needs</a> <a href="../Elliptic/supersing.ml.html"><g>"Elliptic/supersing.ml"</g></a>;;
+<a s=0>needs</a> <a href="modcurve_ssjhasse.ml.html"><g>"FLT/modcurve_ssjhasse.ml"</g></a>;;
+<a s=0>needs</a> <a href="eclegendrevr.ml.html"><g>"FLT/eclegendrevr.ml"</g></a>;;
+<a s=0>needs</a> <a href="modcurve_legendrej.ml.html"><g>"FLT/modcurve_legendrej.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* SS_JSET_HASSE_EQ_IMAGE_LEGENDRE_J: over an algebraically closed field k   *)</c>
+<c>(* of odd prime characteristic q, ss_jset_hasse q k is the image under       *)</c>
+<c>(* legendre_j k of the roots of hasse_poly k. Proof: the local ssjl_iff (for *)</c>
+<c>(* t &lt;&gt; 0, 1, legendre_j k t is in the set iff t is a root) is               *)</c>
+<c>(* SS_JSET_HASSE_JINV_EQ on the Legendre curve (EC_LEGENDRE_NONSINGULAR,     *)</c>
+<c>(* EC_LEGENDRE_CURVE_JINV, EC_HASSE_INVARIANT_LEGENDRE, SSC_HASSE_EVAL_SUM;  *)</c>
+<c>(* the factor (-4)^((q-1)/2) is nonzero); every j is legendre_j k t with t   *)</c>
+<c>(* &lt;&gt; 0, 1 (EXISTS_LEGENDRE_J_EQ), and the roots are not 0 or 1              *)</c>
+<c>(* (HASSE_POLY_ROOTS).                                                       *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=1>SS_JSET_HASSE_EQ_IMAGE_LEGENDRE_J</d> =
+  <k>let</k> ssjl_iff = <a s=2>prove</a>
+   (<t>`<a s=3>!</a>(<v>k</v>:A ring) <v>t</v>.
+       <a s=4>field</a> <v>k</v> <a s=5>/\</a> <a s=6>prime</a>(ring_char <v>k</v>) <a s=5>/\</a> <a s=7>~</a>(ring_char <v>k</v> = 2) <a s=5>/\</a>
+       <v>t</v> <a s=8>IN</a> <a s=9>ring_carrier</a> <v>k</v> <a s=5>/\</a> <a s=7>~</a>(<v>t</v> = <a s=10>ring_0</a> <v>k</v>) <a s=5>/\</a> <a s=7>~</a>(<v>t</v> = <a s=11>ring_1</a> <v>k</v>)
+       <a s=12>==&gt;</a> (<a s=13>legendre_j</a> <v>k</v> <v>t</v> <a s=8>IN</a> <a s=14>ss_jset_hasse</a> (ring_char <v>k</v>) <v>k</v> &lt;=&gt;
+            <a s=15>poly_eval</a> <v>k</v> (<a s=16>hasse_poly</a> <v>k</v>) <v>t</v> = <a s=10>ring_0</a> <v>k</v>)`</t>,
+    <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`<a s=21>ODD</a>(ring_char(k:A ring))`</t> <a s=22>ASSUME_TAC</a> <a s=23>THENL</a>
+     [<a s=24>ASM_MESON_TAC</a>[<a s=25>PRIME_ODD</a>]; <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`<a s=7>~</a>(<a s=27>ring_of_num</a> k 4:A = <a s=10>ring_0</a> k)`</t> <a s=22>ASSUME_TAC</a> <a s=23>THENL</a>
+     [<a s=28>REWRITE_TAC</a>[<a s=29>RING_OF_NUM_EQ_0</a>] <a s=19>THEN</a> <a s=30>DISCH_TAC</a> <a s=19>THEN</a>
+      <a s=31>MP_TAC</a>(<a s=32>SPECL</a> [<t>`ring_char(k:A ring)`</t>; <t>`2`</t>; <t>`2`</t>] <a s=33>PRIME_DIVPROD</a>) <a s=19>THEN</a>
+      <a s=34>ASM_REWRITE_TAC</a>[<a s=35>ARITH</a>] <a s=19>THEN</a> <a s=24>ASM_MESON_TAC</a>[<a s=36>DIVIDES_PRIME_PRIME</a>; <a s=37>PRIME_2</a>];
+      <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`ring_char(k:A ring)`</t>; <t>`k:A ring`</t>; <t>`<a s=10>ring_0</a> k:A`</t>;
+      <t>`<a s=39>ring_neg</a> k (<a s=40>ring_add</a> k (<a s=11>ring_1</a> k) t):A`</t>; <t>`<a s=10>ring_0</a> k:A`</t>; <t>`t:A`</t>;
+      <t>`<a s=10>ring_0</a> k:A`</t>; <t>`<a s=13>legendre_j</a> k (t:A)`</t>] <a s=41>SS_JSET_HASSE_JINV_EQ</a>) <a s=19>THEN</a>
+    <a s=42>ANTS_TAC</a> <a s=23>THENL</a>
+     [<a s=43>ASM_SIMP_TAC</a>[<a s=44>RING_0</a>; <a s=45>RING_1</a>; <a s=46>RING_NEG</a>; <a s=47>RING_ADD</a>] <a s=19>THEN</a> <a s=48>CONJ_TAC</a> <a s=23>THENL</a>
+       [<a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`t:A`</t>] <a s=49>EC_LEGENDRE_NONSINGULAR</a>) <a s=19>THEN</a>
+        <a s=34>ASM_REWRITE_TAC</a>[<a s=50>ec_legendre</a>];
+        <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`t:A`</t>] <a s=51>EC_LEGENDRE_CURVE_JINV</a>) <a s=19>THEN</a>
+        <a s=34>ASM_REWRITE_TAC</a>[<a s=50>ec_legendre</a>; <a s=52>legendre_j</a>]];
+      <a s=53>DISCH_THEN</a> <a s=54>SUBST1_TAC</a>] <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`ring_char(k:A ring)`</t>; <t>`k:A ring`</t>; <t>`t:A`</t>]
+      <a s=55>EC_HASSE_INVARIANT_LEGENDRE</a>) <a s=19>THEN</a>
+    <a s=34>ASM_REWRITE_TAC</a>[<a s=50>ec_legendre</a>] <a s=19>THEN</a> <a s=53>DISCH_THEN</a> <a s=54>SUBST1_TAC</a> <a s=19>THEN</a>
+    <a s=43>ASM_SIMP_TAC</a>[<a s=56>SSC_HASSE_EVAL_SUM</a>] <a s=19>THEN</a>
+    <a s=43>ASM_SIMP_TAC</a>[<a s=57>INTEGRAL_DOMAIN_MUL_EQ_0</a>; <a s=58>FIELD_IMP_INTEGRAL_DOMAIN</a>;
+      <a s=59>INTEGRAL_DOMAIN_POW_EQ_0</a>; <a s=60>RING_NEG_EQ_0</a>; <a s=61>RING_POW</a>; <a s=46>RING_NEG</a>;
+      <a s=62>RING_OF_NUM</a>; <a s=63>RING_SUM</a>]) <k>in</k>
+  <a s=2>prove</a>
+   (<t>`<a s=3>!</a><v>q</v> (<v>k</v>:A ring).
+       <a s=64>algebraically_closed_field</a> <v>k</v> <a s=5>/\</a> <a s=6>prime</a> <v>q</v> <a s=5>/\</a> <a s=7>~</a>(<v>q</v> = 2) <a s=5>/\</a> ring_char <v>k</v> = <v>q</v>
+       <a s=12>==&gt;</a> <a s=14>ss_jset_hasse</a> <v>q</v> <v>k</v> =
+           <a s=65>IMAGE</a> (<a s=13>legendre_j</a> <v>k</v>)
+             {t | t <a s=8>IN</a> <a s=9>ring_carrier</a> <v>k</v> <a s=5>/\</a>
+                  <a s=15>poly_eval</a> <v>k</v> (<a s=16>hasse_poly</a> <v>k</v>) t = <a s=10>ring_0</a> <v>k</v>}`</t>,
+    <a s=17>REPEAT</a> <a s=66>GEN_TAC</a> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=67>UNDISCH_THEN</a> <t>`ring_char(k:A ring) = q`</t> (<a s=68>SUBST_ALL_TAC</a> <a s=69>o</a> <a s=70>SYM</a>) <a s=19>THEN</a>
+    <a s=71>FIRST_ASSUM</a>(<a s=22>ASSUME_TAC</a> <a s=69>o</a> <a s=72>MATCH_MP</a> <a s=73>ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD</a>) <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=74>ISPEC</a> <t>`k:A ring`</t> <a s=75>HASSE_POLY_ROOTS</a>) <a s=19>THEN</a> <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=28>REWRITE_TAC</a>[<a s=76>EXTENSION</a>; <a s=77>IN_IMAGE</a>; <a s=78>IN_ELIM_THM</a>] <a s=19>THEN</a> <a s=79>X_GEN_TAC</a> <t>`j:A`</t> <a s=19>THEN</a>
+    <a s=80>EQ_TAC</a> <a s=23>THENL</a>
+     [<a s=30>DISCH_TAC</a> <a s=19>THEN</a>
+      <a s=20>SUBGOAL_THEN</a> <t>`(j:A) <a s=8>IN</a> <a s=9>ring_carrier</a> k`</t> <a s=22>ASSUME_TAC</a> <a s=23>THENL</a>
+       [<a s=81>UNDISCH_TAC</a> <t>`(j:A) <a s=8>IN</a> <a s=14>ss_jset_hasse</a> (ring_char k) k`</t> <a s=19>THEN</a>
+        <a s=82>SIMP_TAC</a>[<a s=83>ss_jset_hasse</a>; <a s=78>IN_ELIM_THM</a>]; <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+      <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`j:A`</t>] <a s=84>EXISTS_LEGENDRE_J_EQ</a>) <a s=19>THEN</a>
+      <a s=42>ANTS_TAC</a> <a s=23>THENL</a>
+       [<a s=34>ASM_REWRITE_TAC</a>[<a s=29>RING_OF_NUM_EQ_0</a>] <a s=19>THEN</a>
+        <a s=24>ASM_MESON_TAC</a>[<a s=36>DIVIDES_PRIME_PRIME</a>; <a s=37>PRIME_2</a>]; <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+      <a s=53>DISCH_THEN</a>(<a s=85>X_CHOOSE_THEN</a> <t>`t:A`</t> <a s=86>STRIP_ASSUME_TAC</a>) <a s=19>THEN</a>
+      <a s=87>EXISTS_TAC</a> <t>`t:A`</t> <a s=19>THEN</a> <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+      <a s=67>UNDISCH_THEN</a> <t>`<a s=13>legendre_j</a> k (t:A) = j`</t> (<a s=68>SUBST_ALL_TAC</a> <a s=69>o</a> <a s=70>SYM</a>) <a s=19>THEN</a>
+      <a s=88>ASM_SMT_TAC</a>[<a href="#L35">ssjl_iff</a>];
+      <a s=53>DISCH_THEN</a>(<a s=85>X_CHOOSE_THEN</a> <t>`t:A`</t> <a s=86>STRIP_ASSUME_TAC</a>) <a s=19>THEN</a>
+      <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+      <a s=20>SUBGOAL_THEN</a> <t>`<a s=7>~</a>(t:A = <a s=10>ring_0</a> k) <a s=5>/\</a> <a s=7>~</a>(t = <a s=11>ring_1</a> k)`</t> <a s=86>STRIP_ASSUME_TAC</a> <a s=23>THENL</a>
+       [<a s=24>ASM_MESON_TAC</a>[]; <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+      <a s=88>ASM_SMT_TAC</a>[<a href="#L35">ssjl_iff</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* SS_JSET_HASSE_FINITE: under the same hypotheses ss_jset_hasse q k is      *)</c>
+<c>(* finite. Proof:                                                            *)</c>
+<c>(* SS_JSET_HASSE_EQ_IMAGE_LEGENDRE_J, FINITE_IMAGE and the finiteness of the *)</c>
+<c>(* roots of hasse_poly k (HASSE_POLY_ROOTS).                                 *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=89>SS_JSET_HASSE_FINITE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>q</v> (<v>k</v>:A ring).
+     <a s=64>algebraically_closed_field</a> <v>k</v> <a s=5>/\</a> <a s=6>prime</a> <v>q</v> <a s=5>/\</a> <a s=7>~</a>(<v>q</v> = 2) <a s=5>/\</a> ring_char <v>k</v> = <v>q</v>
+     <a s=12>==&gt;</a> <a s=90>FINITE</a>(<a s=14>ss_jset_hasse</a> <v>q</v> <v>k</v>)`</t>,
+  <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+  <a s=43>ASM_SIMP_TAC</a>[<a s=1>SS_JSET_HASSE_EQ_IMAGE_LEGENDRE_J</a>] <a s=19>THEN</a>
+  <a s=91>MATCH_MP_TAC</a> <a s=92>FINITE_IMAGE</a> <a s=19>THEN</a>
+  <a s=31>MP_TAC</a>(<a s=74>ISPEC</a> <t>`k:A ring`</t> <a s=75>HASSE_POLY_ROOTS</a>) <a s=19>THEN</a> <a s=43>ASM_SIMP_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* SS_JSET_HASSE_CARD: for a prime q &gt;= 5, ss_jset_hasse q k has q DIV 12 +  *)</c>
+<c>(* [q MOD 3 = 2] + [q MOD 4 = 3] elements. Proof: SSE_COUNT_ABSTRACT on the  *)</c>
+<c>(* fibres of legendre_j over the set: ssjc_nsum (the fibres of the nonzero,  *)</c>
+<c>(* non-1 parameters sum to the (q-1)/2 roots of hasse_poly k, by             *)</c>
+<c>(* SS_JSET_HASSE_EQ_IMAGE_LEGENDRE_J, NSUM_IMAGE_GEN and HASSE_POLY_ROOTS),  *)</c>
+<c>(* ssjc_fib (fibre times automorphisms is 12, EC_LEGENDRE_FIBER_AUT and      *)</c>
+<c>(* EC_AUT_CARD, via ssjc_iso: Legendre curves are isomorphic iff their       *)</c>
+<c>(* j-invariants agree, EC_JINV_ISOMORPHIC) and ssjc_mod12 (the MOD 12        *)</c>
+<c>(* count); ssjl_iff is a copy of the local of                                *)</c>
+<c>(* SS_JSET_HASSE_EQ_IMAGE_LEGENDRE_J.                                        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=93>SS_JSET_HASSE_CARD</d> =
+  <k>let</k> ssjl_iff = <a s=2>prove</a>
+   (<t>`<a s=3>!</a>(<v>k</v>:A ring) <v>t</v>.
+       <a s=4>field</a> <v>k</v> <a s=5>/\</a> <a s=6>prime</a>(ring_char <v>k</v>) <a s=5>/\</a> <a s=7>~</a>(ring_char <v>k</v> = 2) <a s=5>/\</a>
+       <v>t</v> <a s=8>IN</a> <a s=9>ring_carrier</a> <v>k</v> <a s=5>/\</a> <a s=7>~</a>(<v>t</v> = <a s=10>ring_0</a> <v>k</v>) <a s=5>/\</a> <a s=7>~</a>(<v>t</v> = <a s=11>ring_1</a> <v>k</v>)
+       <a s=12>==&gt;</a> (<a s=13>legendre_j</a> <v>k</v> <v>t</v> <a s=8>IN</a> <a s=14>ss_jset_hasse</a> (ring_char <v>k</v>) <v>k</v> &lt;=&gt;
+            <a s=15>poly_eval</a> <v>k</v> (<a s=16>hasse_poly</a> <v>k</v>) <v>t</v> = <a s=10>ring_0</a> <v>k</v>)`</t>,
+    <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`<a s=21>ODD</a>(ring_char(k:A ring))`</t> <a s=22>ASSUME_TAC</a> <a s=23>THENL</a>
+     [<a s=24>ASM_MESON_TAC</a>[<a s=25>PRIME_ODD</a>]; <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`<a s=7>~</a>(<a s=27>ring_of_num</a> k 4:A = <a s=10>ring_0</a> k)`</t> <a s=22>ASSUME_TAC</a> <a s=23>THENL</a>
+     [<a s=28>REWRITE_TAC</a>[<a s=29>RING_OF_NUM_EQ_0</a>] <a s=19>THEN</a> <a s=30>DISCH_TAC</a> <a s=19>THEN</a>
+      <a s=31>MP_TAC</a>(<a s=32>SPECL</a> [<t>`ring_char(k:A ring)`</t>; <t>`2`</t>; <t>`2`</t>] <a s=33>PRIME_DIVPROD</a>) <a s=19>THEN</a>
+      <a s=34>ASM_REWRITE_TAC</a>[<a s=35>ARITH</a>] <a s=19>THEN</a> <a s=24>ASM_MESON_TAC</a>[<a s=36>DIVIDES_PRIME_PRIME</a>; <a s=37>PRIME_2</a>];
+      <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`ring_char(k:A ring)`</t>; <t>`k:A ring`</t>; <t>`<a s=10>ring_0</a> k:A`</t>;
+      <t>`<a s=39>ring_neg</a> k (<a s=40>ring_add</a> k (<a s=11>ring_1</a> k) t):A`</t>; <t>`<a s=10>ring_0</a> k:A`</t>; <t>`t:A`</t>;
+      <t>`<a s=10>ring_0</a> k:A`</t>; <t>`<a s=13>legendre_j</a> k (t:A)`</t>] <a s=41>SS_JSET_HASSE_JINV_EQ</a>) <a s=19>THEN</a>
+    <a s=42>ANTS_TAC</a> <a s=23>THENL</a>
+     [<a s=43>ASM_SIMP_TAC</a>[<a s=44>RING_0</a>; <a s=45>RING_1</a>; <a s=46>RING_NEG</a>; <a s=47>RING_ADD</a>] <a s=19>THEN</a> <a s=48>CONJ_TAC</a> <a s=23>THENL</a>
+       [<a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`t:A`</t>] <a s=49>EC_LEGENDRE_NONSINGULAR</a>) <a s=19>THEN</a>
+        <a s=34>ASM_REWRITE_TAC</a>[<a s=50>ec_legendre</a>];
+        <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`t:A`</t>] <a s=51>EC_LEGENDRE_CURVE_JINV</a>) <a s=19>THEN</a>
+        <a s=34>ASM_REWRITE_TAC</a>[<a s=50>ec_legendre</a>; <a s=52>legendre_j</a>]];
+      <a s=53>DISCH_THEN</a> <a s=54>SUBST1_TAC</a>] <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`ring_char(k:A ring)`</t>; <t>`k:A ring`</t>; <t>`t:A`</t>]
+      <a s=55>EC_HASSE_INVARIANT_LEGENDRE</a>) <a s=19>THEN</a>
+    <a s=34>ASM_REWRITE_TAC</a>[<a s=50>ec_legendre</a>] <a s=19>THEN</a> <a s=53>DISCH_THEN</a> <a s=54>SUBST1_TAC</a> <a s=19>THEN</a>
+    <a s=43>ASM_SIMP_TAC</a>[<a s=56>SSC_HASSE_EVAL_SUM</a>] <a s=19>THEN</a>
+    <a s=43>ASM_SIMP_TAC</a>[<a s=57>INTEGRAL_DOMAIN_MUL_EQ_0</a>; <a s=58>FIELD_IMP_INTEGRAL_DOMAIN</a>;
+      <a s=59>INTEGRAL_DOMAIN_POW_EQ_0</a>; <a s=60>RING_NEG_EQ_0</a>; <a s=61>RING_POW</a>; <a s=46>RING_NEG</a>;
+      <a s=62>RING_OF_NUM</a>; <a s=63>RING_SUM</a>]) <k>in</k>
+  <k>let</k> ssjc_mod12 = <a s=2>prove</a>
+   (<t>`<a s=3>!</a><v>q</v>. <a s=7>~</a>(2 <m c=0>divides</m> <v>q</v>) <a s=5>/\</a> <a s=7>~</a>(3 <m c=0>divides</m> <v>q</v>)
+         <a s=12>==&gt;</a> (if <v>q</v> MOD 12 = 1 then 0 else if <v>q</v> MOD 12 = 11 then 2 else 1) =
+             (if <v>q</v> MOD 3 = 2 then 1 else 0) <m c=1>+</m> (if <v>q</v> MOD 4 = 3 then 1 else 0)`</t>,
+    <a s=66>GEN_TAC</a> <a s=19>THEN</a> <a s=28>REWRITE_TAC</a>[<a s=99>DIVIDES_MOD</a>] <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`q MOD 2 = (q MOD 12) MOD 2 <a s=5>/\</a> q MOD 3 = (q MOD 12) MOD 3 <a s=5>/\</a>
+                  q MOD 4 = (q MOD 12) MOD 4`</t> (<k>fun</k> th -&gt; <a s=100>ONCE_REWRITE_TAC</a>[<a href="#L165">th</a>])
+    <a s=23>THENL</a>
+     [<a s=31>MP_TAC</a>(<a s=32>SPECL</a> [<t>`q:num`</t>; <t>`2`</t>; <t>`6`</t>] <a s=101>MOD_MOD</a>) <a s=19>THEN</a>
+      <a s=31>MP_TAC</a>(<a s=32>SPECL</a> [<t>`q:num`</t>; <t>`3`</t>; <t>`4`</t>] <a s=101>MOD_MOD</a>) <a s=19>THEN</a>
+      <a s=31>MP_TAC</a>(<a s=32>SPECL</a> [<t>`q:num`</t>; <t>`4`</t>; <t>`3`</t>] <a s=101>MOD_MOD</a>) <a s=19>THEN</a>
+      <a s=102>CONV_TAC</a> <a s=103>NUM_REDUCE_CONV</a> <a s=19>THEN</a> <a s=82>SIMP_TAC</a>[];
+      <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`q MOD 12 <m c=2>&lt;</m> 12`</t> <a s=31>MP_TAC</a> <a s=23>THENL</a>
+     [<a s=82>SIMP_TAC</a>[<a s=107>MOD_LT_EQ</a>; <a s=108>ARITH_EQ</a>]; <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=109>SPEC_TAC</a>(<t>`q MOD 12`</t>,<t>`r:num`</t>) <a s=19>THEN</a> <a s=102>CONV_TAC</a> <a s=110>EXPAND_CASES_CONV</a> <a s=19>THEN</a>
+    <a s=102>CONV_TAC</a> <a s=103>NUM_REDUCE_CONV</a>) <k>in</k>
+  <k>let</k> ssjc_iso = <a s=2>prove</a>
+   (<t>`<a s=3>!</a>(<v>k</v>:A ring) <v>t</v> <v>lam</v>.
+       <a s=64>algebraically_closed_field</a> <v>k</v> <a s=5>/\</a> <a s=7>~</a>(ring_char <v>k</v> = 2) <a s=5>/\</a>
+       <v>t</v> <a s=8>IN</a> <a s=9>ring_carrier</a> <v>k</v> <a s=5>/\</a> <a s=7>~</a>(<v>t</v> = <a s=10>ring_0</a> <v>k</v>) <a s=5>/\</a> <a s=7>~</a>(<v>t</v> = <a s=11>ring_1</a> <v>k</v>) <a s=5>/\</a>
+       <v>lam</v> <a s=8>IN</a> <a s=9>ring_carrier</a> <v>k</v> <a s=5>/\</a> <a s=7>~</a>(<v>lam</v> = <a s=10>ring_0</a> <v>k</v>) <a s=5>/\</a> <a s=7>~</a>(<v>lam</v> = <a s=11>ring_1</a> <v>k</v>)
+       <a s=12>==&gt;</a> (<a s=111>ec_isomorphic</a> (<a s=112>ec_legendre</a> <v>k</v> <v>lam</v>) (<a s=112>ec_legendre</a> <v>k</v> <v>t</v>) &lt;=&gt;
+            <a s=13>legendre_j</a> <v>k</v> <v>lam</v> = <a s=13>legendre_j</a> <v>k</v> <v>t</v>)`</t>,
+    <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=71>FIRST_ASSUM</a>(<a s=22>ASSUME_TAC</a> <a s=69>o</a> <a s=72>MATCH_MP</a> <a s=73>ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD</a>) <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`t:A`</t>] <a s=49>EC_LEGENDRE_NONSINGULAR</a>) <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`lam:A`</t>] <a s=49>EC_LEGENDRE_NONSINGULAR</a>) <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`t:A`</t>] <a s=51>EC_LEGENDRE_CURVE_JINV</a>) <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`lam:A`</t>] <a s=51>EC_LEGENDRE_CURVE_JINV</a>) <a s=19>THEN</a>
+    <a s=34>ASM_REWRITE_TAC</a>[<a s=50>ec_legendre</a>; <a s=113>GSYM</a> <a s=52>legendre_j</a>] <a s=19>THEN</a>
+    <a s=17>REPEAT</a> <a s=30>DISCH_TAC</a> <a s=19>THEN</a>
+    <a s=114>W</a>(<a s=31>MP_TAC</a> <a s=69>o</a> <a s=115>PART_MATCH</a> (<a s=116>lhand</a> <a s=69>o</a> <a s=117>rand</a>) <a s=118>EC_JINV_ISOMORPHIC</a> <a s=69>o</a> <a s=116>lhand</a> <a s=69>o</a> snd) <a s=19>THEN</a>
+    <a s=43>ASM_SIMP_TAC</a>[<a s=44>RING_0</a>; <a s=45>RING_1</a>; <a s=46>RING_NEG</a>; <a s=47>RING_ADD</a>]) <k>in</k>
+  <k>let</k> ssjc_nsum = <a s=2>prove</a>
+   (<t>`<a s=3>!</a><v>q</v> (<v>k</v>:A ring).
+       <a s=64>algebraically_closed_field</a> <v>k</v> <a s=5>/\</a> <a s=6>prime</a> <v>q</v> <a s=5>/\</a> <a s=7>~</a>(<v>q</v> = 2) <a s=5>/\</a> ring_char <v>k</v> = <v>q</v>
+       <a s=12>==&gt;</a> <a s=119>nsum</a> (<a s=14>ss_jset_hasse</a> <v>q</v> <v>k</v>)
+            (\<v>j</v>. <a s=120>CARD</a> {t | t <a s=8>IN</a> <a s=9>ring_carrier</a> <v>k</v> <a s=5>/\</a> <a s=7>~</a>(t = <a s=10>ring_0</a> <v>k</v>) <a s=5>/\</a>
+                           <a s=7>~</a>(t = <a s=11>ring_1</a> <v>k</v>) <a s=5>/\</a> <a s=13>legendre_j</a> <v>k</v> t = <v>j</v>}) =
+           (<v>q</v> <m c=3>-</m> 1) DIV 2`</t>,
+    <a s=17>REPEAT</a> <a s=66>GEN_TAC</a> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=67>UNDISCH_THEN</a> <t>`ring_char(k:A ring) = q`</t> (<a s=68>SUBST_ALL_TAC</a> <a s=69>o</a> <a s=70>SYM</a>) <a s=19>THEN</a>
+    <a s=71>FIRST_ASSUM</a>(<a s=22>ASSUME_TAC</a> <a s=69>o</a> <a s=72>MATCH_MP</a> <a s=73>ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD</a>) <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`ring_char(k:A ring)`</t>; <t>`k:A ring`</t>]
+      <a s=1>SS_JSET_HASSE_EQ_IMAGE_LEGENDRE_J</a>) <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=74>ISPEC</a> <t>`k:A ring`</t> <a s=75>HASSE_POLY_ROOTS</a>) <a s=19>THEN</a> <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=125>ABBREV_TAC</a> <t>`R = {t:A | t <a s=8>IN</a> <a s=9>ring_carrier</a> k <a s=5>/\</a>
+                           <a s=15>poly_eval</a> k (<a s=16>hasse_poly</a> k) t = <a s=10>ring_0</a> k}`</t> <a s=19>THEN</a>
+    <a s=18>STRIP_TAC</a> <a s=19>THEN</a> <a s=53>DISCH_THEN</a> <a s=54>SUBST1_TAC</a> <a s=19>THEN</a>
+    <a s=67>UNDISCH_THEN</a> <t>`<a s=120>CARD</a>(R:A-&gt;bool) = (ring_char(k:A ring) <m c=3>-</m> 1) DIV 2`</t>
+      (<a s=54>SUBST1_TAC</a> <a s=69>o</a> <a s=70>SYM</a>) <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`<a s=13>legendre_j</a> (k:A ring)`</t>; <t>`(\<v>x</v>:A. 1)`</t>; <t>`R:A-&gt;bool`</t>]
+      <a s=126>NSUM_IMAGE_GEN</a>) <a s=19>THEN</a>
+    <a s=43>ASM_SIMP_TAC</a>[<a s=113>GSYM</a> <a s=127>CARD_EQ_NSUM</a>; <a s=128>FINITE_RESTRICT</a>] <a s=19>THEN</a>
+    <a s=53>DISCH_THEN</a> <a s=54>SUBST1_TAC</a> <a s=19>THEN</a>
+    <a s=91>MATCH_MP_TAC</a> <a s=129>NSUM_EQ</a> <a s=19>THEN</a> <a s=28>REWRITE_TAC</a>[<a s=130>FORALL_IN_IMAGE</a>] <a s=19>THEN</a> <a s=131>BETA_TAC</a> <a s=19>THEN</a>
+    <a s=79>X_GEN_TAC</a> <t>`s:A`</t> <a s=19>THEN</a> <a s=30>DISCH_TAC</a> <a s=19>THEN</a> <a s=132>AP_TERM_TAC</a> <a s=19>THEN</a>
+    <a s=28>REWRITE_TAC</a>[<a s=76>EXTENSION</a>; <a s=78>IN_ELIM_THM</a>] <a s=19>THEN</a> <a s=79>X_GEN_TAC</a> <t>`t:A`</t> <a s=19>THEN</a>
+    <a s=81>UNDISCH_TAC</a> <t>`(s:A) <a s=8>IN</a> R`</t> <a s=19>THEN</a> <a s=133>EXPAND_TAC</a> <g>"R"</g> <a s=19>THEN</a>
+      <a s=28>REWRITE_TAC</a>[<a s=78>IN_ELIM_THM</a>] <a s=19>THEN</a>
+    <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`<a s=7>~</a>(s:A = <a s=10>ring_0</a> k) <a s=5>/\</a> <a s=7>~</a>(s = <a s=11>ring_1</a> k)`</t> <a s=86>STRIP_ASSUME_TAC</a> <a s=23>THENL</a>
+     [<a s=24>ASM_MESON_TAC</a>[]; <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=134>ASM_CASES_TAC</a> <t>`t:A = <a s=10>ring_0</a> k`</t> <a s=19>THEN</a> <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=134>ASM_CASES_TAC</a> <t>`t:A = <a s=11>ring_1</a> k`</t> <a s=19>THEN</a> <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=80>EQ_TAC</a> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a> <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=88>ASM_SMT_TAC</a>[<a href="#L128">ssjl_iff</a>]) <k>in</k>
+  <k>let</k> ssjc_fib = <a s=2>prove</a>
+   (<t>`<a s=3>!</a>(<v>k</v>:A ring) <v>t</v>.
+       <a s=64>algebraically_closed_field</a> <v>k</v> <a s=5>/\</a> <a s=7>~</a>(ring_char <v>k</v> = 2) <a s=5>/\</a>
+         <a s=7>~</a>(ring_char <v>k</v> = 3) <a s=5>/\</a>
+       <v>t</v> <a s=8>IN</a> <a s=9>ring_carrier</a> <v>k</v> <a s=5>/\</a> <a s=7>~</a>(<v>t</v> = <a s=10>ring_0</a> <v>k</v>) <a s=5>/\</a> <a s=7>~</a>(<v>t</v> = <a s=11>ring_1</a> <v>k</v>)
+       <a s=12>==&gt;</a> <a s=120>CARD</a> {lam | lam <a s=8>IN</a> <a s=9>ring_carrier</a> <v>k</v> <a s=5>/\</a> <a s=7>~</a>(lam = <a s=10>ring_0</a> <v>k</v>) <a s=5>/\</a>
+                       <a s=7>~</a>(lam = <a s=11>ring_1</a> <v>k</v>) <a s=5>/\</a> <a s=13>legendre_j</a> <v>k</v> lam = <a s=13>legendre_j</a> <v>k</v> <v>t</v>} <m c=4>*</m>
+           <a s=120>CARD</a>(<a s=138>ec_aut</a>(<a s=112>ec_legendre</a> <v>k</v> <v>t</v>)) = 12 <a s=5>/\</a>
+           <a s=120>CARD</a>(<a s=138>ec_aut</a>(<a s=112>ec_legendre</a> <v>k</v> <v>t</v>)) =
+           (if <a s=7>~</a>(<a s=13>legendre_j</a> <v>k</v> <v>t</v> = <a s=10>ring_0</a> <v>k</v>) <a s=5>/\</a>
+               <a s=7>~</a>(<a s=13>legendre_j</a> <v>k</v> <v>t</v> = <a s=27>ring_of_num</a> <v>k</v> 1728) then 2
+            else if <a s=13>legendre_j</a> <v>k</v> <v>t</v> = <a s=10>ring_0</a> <v>k</v> then 6 else 4)`</t>,
+    <a s=17>REPEAT</a> <a s=66>GEN_TAC</a> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=71>FIRST_ASSUM</a>(<a s=22>ASSUME_TAC</a> <a s=69>o</a> <a s=72>MATCH_MP</a> <a s=73>ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD</a>) <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a>
+     <t>`{lam | lam <a s=8>IN</a> <a s=9>ring_carrier</a> k <a s=5>/\</a> <a s=7>~</a>(lam = <a s=10>ring_0</a> k) <a s=5>/\</a> <a s=7>~</a>(lam = <a s=11>ring_1</a> k) <a s=5>/\</a>
+             <a s=13>legendre_j</a> k lam = <a s=13>legendre_j</a> k t} =
+      {lam | lam <a s=8>IN</a> <a s=9>ring_carrier</a> k <a s=5>/\</a> <a s=7>~</a>(lam = <a s=10>ring_0</a> k) <a s=5>/\</a> <a s=7>~</a>(lam = <a s=11>ring_1</a> k) <a s=5>/\</a>
+             <a s=111>ec_isomorphic</a> (<a s=112>ec_legendre</a> k lam) (<a s=112>ec_legendre</a> k (t:A))}`</t>
+    <a s=54>SUBST1_TAC</a> <a s=23>THENL</a>
+     [<a s=28>REWRITE_TAC</a>[<a s=76>EXTENSION</a>; <a s=78>IN_ELIM_THM</a>] <a s=19>THEN</a> <a s=88>ASM_SMT_TAC</a>[<a href="#L176">ssjc_iso</a>];
+      <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`t:A`</t>] <a s=49>EC_LEGENDRE_NONSINGULAR</a>) <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`t:A`</t>] <a s=51>EC_LEGENDRE_CURVE_JINV</a>) <a s=19>THEN</a>
+    <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a> <a s=28>REWRITE_TAC</a>[<a s=113>GSYM</a> <a s=52>legendre_j</a>] <a s=19>THEN</a>
+    <a s=28>REWRITE_TAC</a>[<a s=50>ec_legendre</a>] <a s=19>THEN</a> <a s=17>REPEAT</a> <a s=18>STRIP_TAC</a> <a s=23>THENL</a>
+     [<a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`<a s=10>ring_0</a> k:A`</t>;
+        <t>`<a s=39>ring_neg</a> k (<a s=40>ring_add</a> k (<a s=11>ring_1</a> k) t):A`</t>; <t>`<a s=10>ring_0</a> k:A`</t>; <t>`t:A`</t>;
+        <t>`<a s=10>ring_0</a> k:A`</t>] <a s=139>EC_LEGENDRE_FIBER_AUT</a>);
+      <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`<a s=10>ring_0</a> k:A`</t>;
+        <t>`<a s=39>ring_neg</a> k (<a s=40>ring_add</a> k (<a s=11>ring_1</a> k) t):A`</t>; <t>`<a s=10>ring_0</a> k:A`</t>; <t>`t:A`</t>;
+        <t>`<a s=10>ring_0</a> k:A`</t>] <a s=140>EC_AUT_CARD</a>)] <a s=19>THEN</a>
+    <a s=43>ASM_SIMP_TAC</a>[<a s=50>ec_legendre</a>; <a s=44>RING_0</a>; <a s=45>RING_1</a>; <a s=46>RING_NEG</a>; <a s=47>RING_ADD</a>]) <k>in</k>
+  <a s=2>prove</a>
+   (<t>`<a s=3>!</a><v>q</v> (<v>k</v>:A ring).
+       <a s=64>algebraically_closed_field</a> <v>k</v> <a s=5>/\</a> <a s=6>prime</a> <v>q</v> <a s=5>/\</a> 5 <m c=5>&lt;=</m> <v>q</v> <a s=5>/\</a> ring_char <v>k</v> = <v>q</v>
+       <a s=12>==&gt;</a> <a s=120>CARD</a>(<a s=14>ss_jset_hasse</a> <v>q</v> <v>k</v>) =
+           <v>q</v> DIV 12 <m c=1>+</m> (if <v>q</v> MOD 3 = 2 then 1 else 0) <m c=1>+</m>
+           (if <v>q</v> MOD 4 = 3 then 1 else 0)`</t>,
+    <a s=17>REPEAT</a> <a s=66>GEN_TAC</a> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`<a s=7>~</a>(q = 2) <a s=5>/\</a> <a s=7>~</a>(q = 3) <a s=5>/\</a> <a s=7>~</a>(2 <m c=0>divides</m> q) <a s=5>/\</a> <a s=7>~</a>(3 <m c=0>divides</m> q)`</t>
+    <a s=86>STRIP_ASSUME_TAC</a> <a s=23>THENL</a>
+     [<a s=43>ASM_SIMP_TAC</a>[<a s=36>DIVIDES_PRIME_PRIME</a>; <a s=37>PRIME_2</a>; <a s=144>PRIME_3</a>] <a s=19>THEN</a> <a s=145>ASM_ARITH_TAC</a>;
+      <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=28>REWRITE_TAC</a>[<a s=113>GSYM</a> <a s=146>ADD_ASSOC</a>] <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=147>SPEC</a> <t>`q:num`</t> <a href="#L159">ssjc_mod12</a>) <a s=19>THEN</a> <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=53>DISCH_THEN</a>(<a s=54>SUBST1_TAC</a> <a s=69>o</a> <a s=70>SYM</a>) <a s=19>THEN</a>
+    <a s=67>UNDISCH_THEN</a> <t>`ring_char(k:A ring) = q`</t> (<a s=68>SUBST_ALL_TAC</a> <a s=69>o</a> <a s=70>SYM</a>) <a s=19>THEN</a>
+    <a s=71>FIRST_ASSUM</a>(<a s=22>ASSUME_TAC</a> <a s=69>o</a> <a s=72>MATCH_MP</a> <a s=73>ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD</a>) <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a>
+     <t>`<a s=148>?</a><v>lsel</v>. <a s=3>!</a><v>j</v>. <v>j</v> <a s=8>IN</a> <a s=14>ss_jset_hasse</a> (ring_char k) k
+                <a s=12>==&gt;</a> (<v>lsel</v> <v>j</v>:A) <a s=8>IN</a> <a s=9>ring_carrier</a> k <a s=5>/\</a> <a s=7>~</a>(<v>lsel</v> <v>j</v> = <a s=10>ring_0</a> k) <a s=5>/\</a>
+                    <a s=7>~</a>(<v>lsel</v> <v>j</v> = <a s=11>ring_1</a> k) <a s=5>/\</a> <a s=13>legendre_j</a> k (<v>lsel</v> <v>j</v>) = <v>j</v>`</t>
+    (<a s=85>X_CHOOSE_THEN</a> <t>`lsel:A-&gt;A`</t> (<a s=149>LABEL_TAC</a> <g>"lsel"</g>)) <a s=23>THENL</a>
+     [<a s=28>REWRITE_TAC</a>[<a s=113>GSYM</a> <a s=150>SKOLEM_THM</a>; <a s=151>RIGHT_EXISTS_IMP_THM</a>] <a s=19>THEN</a>
+      <a s=79>X_GEN_TAC</a> <t>`j:A`</t> <a s=19>THEN</a> <a s=28>REWRITE_TAC</a>[<a s=83>ss_jset_hasse</a>; <a s=78>IN_ELIM_THM</a>] <a s=19>THEN</a>
+      <a s=18>STRIP_TAC</a> <a s=19>THEN</a> <a s=91>MATCH_MP_TAC</a> <a s=84>EXISTS_LEGENDRE_J_EQ</a> <a s=19>THEN</a>
+      <a s=34>ASM_REWRITE_TAC</a>[<a s=29>RING_OF_NUM_EQ_0</a>] <a s=19>THEN</a>
+      <a s=43>ASM_SIMP_TAC</a>[<a s=36>DIVIDES_PRIME_PRIME</a>; <a s=37>PRIME_2</a>];
+      <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=91>MATCH_MP_TAC</a>(<a s=38>ISPECL</a>
+     [<t>`<a s=14>ss_jset_hasse</a> (ring_char k) (k:A ring)`</t>; <t>`ring_char(k:A ring)`</t>;
+      <t>`\<v>j</v>. <a s=120>CARD</a> {t | t <a s=8>IN</a> <a s=9>ring_carrier</a> k <a s=5>/\</a> <a s=7>~</a>(t = <a s=10>ring_0</a> k) <a s=5>/\</a>
+                     <a s=7>~</a>(t = <a s=11>ring_1</a> k) <a s=5>/\</a> <a s=13>legendre_j</a> k t = (<v>j</v>:A)}`</t>;
+      <t>`\<v>j</v>. <a s=120>CARD</a>(<a s=138>ec_aut</a>(<a s=112>ec_legendre</a> k ((lsel:A-&gt;A) <v>j</v>)))`</t>;
+      <t>`<a s=10>ring_0</a> k:A`</t>; <t>`<a s=27>ring_of_num</a> k 1728:A`</t>] <a s=152>SSE_COUNT_ABSTRACT</a>) <a s=19>THEN</a>
+    <a s=43>ASM_SIMP_TAC</a>[<a s=89>SS_JSET_HASSE_FINITE</a>; <a href="#L193">ssjc_nsum</a>] <a s=19>THEN</a> <a s=48>CONJ_TAC</a> <a s=23>THENL</a>
+     [<a s=79>X_GEN_TAC</a> <t>`j:A`</t> <a s=19>THEN</a> <a s=30>DISCH_TAC</a> <a s=19>THEN</a>
+      <a s=153>USE_THEN</a> <g>"lsel"</g> (<k>fun</k> th -&gt; <a s=31>MP_TAC</a>(<a s=154>MP</a> (<a s=147>SPEC</a> <t>`j:A`</t> <a href="#L295">th</a>)
+        (<a s=155>ASSUME</a> <t>`(j:A) <a s=8>IN</a> <a s=14>ss_jset_hasse</a> (ring_char k) k`</t>))) <a s=19>THEN</a>
+      <a s=53>DISCH_THEN</a>(<a s=156>CONJUNCTS_THEN2</a> <a s=22>ASSUME_TAC</a> (<a s=156>CONJUNCTS_THEN2</a> <a s=22>ASSUME_TAC</a>
+        (<a s=156>CONJUNCTS_THEN2</a> <a s=22>ASSUME_TAC</a> <a s=22>ASSUME_TAC</a>))) <a s=19>THEN</a>
+      <a s=31>MP_TAC</a>(<a s=38>ISPECL</a> [<t>`k:A ring`</t>; <t>`(lsel:A-&gt;A) j`</t>] <a href="#L227">ssjc_fib</a>) <a s=19>THEN</a>
+      <a s=34>ASM_REWRITE_TAC</a>[];
+      <a s=100>ONCE_REWRITE_TAC</a>[<a s=157>EQ_SYM_EQ</a>] <a s=19>THEN</a> <a s=28>REWRITE_TAC</a>[<a s=29>RING_OF_NUM_EQ_0</a>] <a s=19>THEN</a>
+      <a s=28>REWRITE_TAC</a>[<a s=113>GSYM</a>(<a s=103>NUM_REDUCE_CONV</a> <t>`2 <a s=158>EXP</a> 6 <m c=4>*</m> 3 <a s=158>EXP</a> 3`</t>)] <a s=19>THEN</a>
+      <a s=24>ASM_MESON_TAC</a>[<a s=33>PRIME_DIVPROD</a>; <a s=159>PRIME_DIVEXP</a>; <a s=36>DIVIDES_PRIME_PRIME</a>; <a s=37>PRIME_2</a>;
+                    <a s=144>PRIME_3</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* SS_JSET_HASSE_SUM_INV_JWIDTH: for a prime q &gt;= 5, the sum over            *)</c>
+<c>(* ss_jset_hasse q k of the inverse widths (3 at j = 0, 2 at j = 1728, else  *)</c>
+<c>(* 1; the conditional is &amp;(ec_jwidth k j) by the definition ec_jwidth of     *)</c>
+<c>(* FLT/ecautstab.ml, stated inline) is (q - 1) / 12. Proof: the inverse      *)</c>
+<c>(* width is 1 plus two delta terms at 0 and 1728 (distinct as q does not     *)</c>
+<c>(* divide 1728); SUM_ADD, SUM_CONST, SUM_DELTA with SS_JSET_HASSE_FINITE,    *)</c>
+<c>(* SS_JSET_HASSE_CARD, SS_JSET_HASSE_0 and SS_JSET_HASSE_1728, and the       *)</c>
+<c>(* local ssjw_arith (the q MOD 12 arithmetic).                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=160>SS_JSET_HASSE_SUM_INV_JWIDTH</d> =
+  <k>let</k> ssjw_arith = <a s=2>prove</a>
+   (<t>`<a s=3>!</a><v>q</v>. <a s=7>~</a>(2 <m c=0>divides</m> <v>q</v>) <a s=5>/\</a> <a s=7>~</a>(3 <m c=0>divides</m> <v>q</v>)
+         <a s=12>==&gt;</a> <m c=6>&amp;</m>(<v>q</v> DIV 12 <m c=1>+</m> (if <v>q</v> MOD 3 = 2 then 1 else 0) <m c=1>+</m>
+               (if <v>q</v> MOD 4 = 3 then 1 else 0)) <m c=1>+</m>
+             (if <v>q</v> MOD 3 = 2 then <a s=163>inv</a>(<m c=6>&amp;</m>3) <m c=3>-</m> <m c=6>&amp;</m>1 else <m c=6>&amp;</m>0) <m c=1>+</m>
+             (if <v>q</v> MOD 4 = 3 then <a s=163>inv</a>(<m c=6>&amp;</m>2) <m c=3>-</m> <m c=6>&amp;</m>1 else <m c=6>&amp;</m>0) = (<m c=6>&amp;</m><v>q</v> <m c=3>-</m> <m c=6>&amp;</m>1) <m c=7>/</m>
+               (<m c=6>&amp;</m>12:<a s=166>real</a>)`</t>,
+    <a s=66>GEN_TAC</a> <a s=19>THEN</a> <a s=28>REWRITE_TAC</a>[<a s=99>DIVIDES_MOD</a>] <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`q MOD 2 = (q MOD 12) MOD 2 <a s=5>/\</a> q MOD 3 = (q MOD 12) MOD 3 <a s=5>/\</a>
+                  q MOD 4 = (q MOD 12) MOD 4`</t> (<k>fun</k> th -&gt; <a s=100>ONCE_REWRITE_TAC</a>[<a href="#L327">th</a>])
+    <a s=23>THENL</a>
+     [<a s=31>MP_TAC</a>(<a s=32>SPECL</a> [<t>`q:num`</t>; <t>`2`</t>; <t>`6`</t>] <a s=101>MOD_MOD</a>) <a s=19>THEN</a>
+      <a s=31>MP_TAC</a>(<a s=32>SPECL</a> [<t>`q:num`</t>; <t>`3`</t>; <t>`4`</t>] <a s=101>MOD_MOD</a>) <a s=19>THEN</a>
+      <a s=31>MP_TAC</a>(<a s=32>SPECL</a> [<t>`q:num`</t>; <t>`4`</t>; <t>`3`</t>] <a s=101>MOD_MOD</a>) <a s=19>THEN</a>
+      <a s=102>CONV_TAC</a> <a s=103>NUM_REDUCE_CONV</a> <a s=19>THEN</a> <a s=82>SIMP_TAC</a>[];
+      <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=32>SPECL</a> [<t>`q:num`</t>; <t>`12`</t>] <a s=167>DIVISION</a>) <a s=19>THEN</a> <a s=28>REWRITE_TAC</a>[<a s=108>ARITH_EQ</a>] <a s=19>THEN</a>
+    <a s=109>SPEC_TAC</a>(<t>`q MOD 12`</t>,<t>`r:num`</t>) <a s=19>THEN</a> <a s=109>SPEC_TAC</a>(<t>`q DIV 12`</t>,<t>`a:num`</t>) <a s=19>THEN</a>
+    <a s=17>REPEAT</a> <a s=66>GEN_TAC</a> <a s=19>THEN</a> <a s=53>DISCH_THEN</a>(<a s=156>CONJUNCTS_THEN2</a> <a s=54>SUBST1_TAC</a> <a s=31>MP_TAC</a>) <a s=19>THEN</a>
+    <a s=109>SPEC_TAC</a>(<t>`r:num`</t>,<t>`r:num`</t>) <a s=19>THEN</a> <a s=102>CONV_TAC</a> <a s=110>EXPAND_CASES_CONV</a> <a s=19>THEN</a>
+    <a s=102>CONV_TAC</a> <a s=103>NUM_REDUCE_CONV</a> <a s=19>THEN</a> <a s=28>REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <a s=28>REWRITE_TAC</a>[<a s=113>GSYM</a> <a s=168>REAL_OF_NUM_ADD</a>; <a s=113>GSYM</a> <a s=169>REAL_OF_NUM_MUL</a>] <a s=19>THEN</a>
+    <a s=102>CONV_TAC</a> <a s=170>REAL_RAT_REDUCE_CONV</a> <a s=19>THEN</a> <a s=17>REPEAT</a> <a s=48>CONJ_TAC</a> <a s=19>THEN</a> <m c=8>REAL_ARITH_TAC</m>) <k>in</k>
+  <a s=2>prove</a>
+   (<t>`<a s=3>!</a><v>q</v> (<v>k</v>:A ring).
+       <a s=64>algebraically_closed_field</a> <v>k</v> <a s=5>/\</a> <a s=6>prime</a> <v>q</v> <a s=5>/\</a> 5 <m c=5>&lt;=</m> <v>q</v> <a s=5>/\</a> ring_char <v>k</v> = <v>q</v>
+       <a s=12>==&gt;</a> <a s=173>sum</a> (<a s=14>ss_jset_hasse</a> <v>q</v> <v>k</v>)
+               (\<v>j</v>. <a s=163>inv</a>(if <v>j</v> = <a s=10>ring_0</a> <v>k</v> then <m c=6>&amp;</m>3
+                        else if <v>j</v> = <a s=27>ring_of_num</a> <v>k</v> 1728 then <m c=6>&amp;</m>2 else <m c=6>&amp;</m>1)) =
+           (<m c=6>&amp;</m><v>q</v> <m c=3>-</m> <m c=6>&amp;</m>1) <m c=7>/</m> (<m c=6>&amp;</m>12:<a s=166>real</a>)`</t>,
+    <a s=17>REPEAT</a> <a s=66>GEN_TAC</a> <a s=19>THEN</a> <a s=18>STRIP_TAC</a> <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`<a s=7>~</a>(q = 2) <a s=5>/\</a> <a s=7>~</a>(q = 3) <a s=5>/\</a> <a s=7>~</a>(2 <m c=0>divides</m> q) <a s=5>/\</a> <a s=7>~</a>(3 <m c=0>divides</m> q)`</t>
+    <a s=86>STRIP_ASSUME_TAC</a> <a s=23>THENL</a>
+     [<a s=43>ASM_SIMP_TAC</a>[<a s=36>DIVIDES_PRIME_PRIME</a>; <a s=37>PRIME_2</a>; <a s=144>PRIME_3</a>] <a s=19>THEN</a> <a s=145>ASM_ARITH_TAC</a>;
+      <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=71>FIRST_ASSUM</a>(<a s=22>ASSUME_TAC</a> <a s=69>o</a> <a s=72>MATCH_MP</a> <a s=73>ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD</a>) <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`<a s=7>~</a>(<a s=10>ring_0</a> k:A = <a s=27>ring_of_num</a> k 1728)`</t> <a s=22>ASSUME_TAC</a> <a s=23>THENL</a>
+     [<a s=100>ONCE_REWRITE_TAC</a>[<a s=157>EQ_SYM_EQ</a>] <a s=19>THEN</a> <a s=34>ASM_REWRITE_TAC</a>[<a s=29>RING_OF_NUM_EQ_0</a>] <a s=19>THEN</a>
+      <a s=28>REWRITE_TAC</a>[<a s=113>GSYM</a>(<a s=103>NUM_REDUCE_CONV</a> <t>`2 <a s=158>EXP</a> 6 <m c=4>*</m> 3 <a s=158>EXP</a> 3`</t>)] <a s=19>THEN</a>
+      <a s=24>ASM_MESON_TAC</a>[<a s=33>PRIME_DIVPROD</a>; <a s=159>PRIME_DIVEXP</a>; <a s=36>DIVIDES_PRIME_PRIME</a>; <a s=37>PRIME_2</a>;
+                    <a s=144>PRIME_3</a>];
+      <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a>
+     <t>`<a s=3>!</a><v>j</v>:A. <a s=163>inv</a>(if <v>j</v> = <a s=10>ring_0</a> k then (<m c=6>&amp;</m>3:<a s=166>real</a>)
+                else if <v>j</v> = <a s=27>ring_of_num</a> k 1728 then <m c=6>&amp;</m>2 else <m c=6>&amp;</m>1) =
+            <m c=6>&amp;</m>1 <m c=1>+</m> (if <v>j</v> = <a s=10>ring_0</a> k then <a s=163>inv</a>(<m c=6>&amp;</m>3) <m c=3>-</m> <m c=6>&amp;</m>1 else <m c=6>&amp;</m>0) <m c=1>+</m>
+            (if <v>j</v> = <a s=27>ring_of_num</a> k 1728 then <a s=163>inv</a>(<m c=6>&amp;</m>2) <m c=3>-</m> <m c=6>&amp;</m>1 else <m c=6>&amp;</m>0)`</t>
+    (<k>fun</k> th -&gt; <a s=28>REWRITE_TAC</a>[<a href="#L365">th</a>]) <a s=23>THENL</a>
+     [<a s=66>GEN_TAC</a> <a s=19>THEN</a> <a s=17>REPEAT</a> <a s=174>COND_CASES_TAC</a> <a s=19>THEN</a> <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+      <a s=175>TRY</a>(<a s=102>CONV_TAC</a> <a s=170>REAL_RAT_REDUCE_CONV</a>) <a s=19>THEN</a> <a s=24>ASM_MESON_TAC</a>[];
+      <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=20>SUBGOAL_THEN</a> <t>`<a s=90>FINITE</a>(<a s=14>ss_jset_hasse</a> q (k:A ring))`</t> <a s=22>ASSUME_TAC</a> <a s=23>THENL</a>
+     [<a s=24>ASM_MESON_TAC</a>[<a s=89>SS_JSET_HASSE_FINITE</a>]; <a s=26>ALL_TAC</a>] <a s=19>THEN</a>
+    <a s=43>ASM_SIMP_TAC</a>[<a s=176>SUM_ADD</a>; <a s=177>SUM_CONST</a>; <a s=178>SUM_DELTA</a>; <a s=93>SS_JSET_HASSE_CARD</a>;
+                 <a s=179>SS_JSET_HASSE_0</a>; <a s=180>SS_JSET_HASSE_1728</a>] <a s=19>THEN</a>
+    <a s=31>MP_TAC</a>(<a s=147>SPEC</a> <t>`q:num`</t> <a href="#L318">ssjw_arith</a>) <a s=19>THEN</a> <a s=34>ASM_REWRITE_TAC</a>[] <a s=19>THEN</a>
+    <m c=8>REAL_ARITH_TAC</m>);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[2458,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3045,"../../hol-light/int.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2380,"modcurve_legendrej.ml.html"],[2457,"modcurve_ssjhasse.ml.html"],[156,"../Elliptic/supersing.ml.html"],[3017,"../../hol-light/arith.ml.html"],[3053,"../../hol-light/meson.ml.html"],[2966,"../../hol-light/Library/prime.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[721,"eclegendrevr.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3070,"../../hol-light/smt.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[3065,"../../hol-light/realax.ml.html"],[78,"../Elliptic/ecjinv.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3047,"../../hol-light/iterate.ml.html"],[3026,"../../hol-light/class.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[3023,"../../hol-light/calc_rat.ml.html"],[3063,"../../hol-light/real.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,34,0],[2,907,115],[3,244,70],[4,5369,2704],[3,98,68],[5,2621,590],[3,429,74],[6,39,680],[4,45,2673],[4,49,2674],[4,53,2675],[3,159,69],[7,38,4],[8,20,8],[4,29079,2785],[9,89,154],[2,183,16],[2,688,89],[2,134,8],[2,705,92],[10,721,280],[2,249,32],[2,134,9],[11,979,70],[12,774,141],[2,177,14],[4,504,2682],[13,666,55],[4,623,91],[2,432,57],[2,446,58],[3,263,32],[12,628,115],[13,675,59],[14,196,17],[12,750,137],[12,608,110],[3,294,36],[4,57,2676],[4,61,2677],[8,37,1],[2,762,100],[13,738,76],[4,92,10],[4,96,11],[4,100,12],[4,104,13],[2,538,67],[9,2701,100],[9,80,5],[15,498,1],[7,36,0],[2,639,79],[2,404,53],[15,655,4],[9,1981,73],[4,5417,584],[4,5723,610],[4,5424,585],[4,303,45],[4,721,107],[4,512,77],[4,889,126],[16,8752,714],[6,145,698],[2,518,65],[2,693,90],[2,407,54],[17,28,7],[18,66,7],[2,273,38],[19,501,17],[16,8757,453],[3,286,35],[9,2566,98],[6,45,1],[6,225,39],[6,63,4],[2,472,62],[2,451,59],[2,458,60],[13,732,73],[8,19,0],[7,63,3],[2,642,80],[2,671,85],[2,474,64],[20,1875,62],[1,105,1],[6,134,696],[2,582,73],[6,1507,260],[1,127,2],[5,1184,580],[5,2121,585],[5,105,570],[10,49,270],[21,2659,1253],[5,2505,516],[13,670,57],[10,1255,191],[2,350,46],[14,1478,40],[5,78,565],[22,1767,256],[10,278,274],[10,1109,170],[14,161,15],[2,466,61],[14,1511,45],[23,100,112],[9,81,153],[18,373,43],[17,26,6],[19,447,15],[18,22,0],[24,410,41],[23,2143,85],[25,1322,350],[6,2017,706],[5,122,571],[22,1764,255],[10,842,281],[21,2662,1254],[13,748,79],[25,1614,158],[25,1583,155],[6,1437,250],[25,1436,130],[6,253,45],[2,410,55],[2,392,50],[13,766,80],[26,165,18],[5,130,572],[10,146,271],[27,54,373],[23,108,113],[9,3608,128],[23,2604,99],[5,75,564],[10,274,273],[28,44795,2797],[29,14682,1200],[5,2192,494],[10,71,6],[3,249,31],[3,326,71],[2,244,31],[26,418,57],[26,307,40],[9,4197,146],[2,285,40],[3,163,19],[24,541,57],[2,620,75],[30,29,3],[10,219,272],[12,715,130],[1,317,3],[5,87,568],[22,397,242],[27,58,374],[22,1783,261],[27,62,375],[27,1556,379],[10,1088,165],[22,1726,223],[22,1726,224],[31,425,26],[31,566,41],[32,101,13],[25,2070,351],[26,405,56],[2,180,15],[25,2117,217],[25,2221,233],[25,2284,241],[8,411,7],[8,375,6]];window.HOLDOC_SETS=[[94,95],[96,97,98],[104,105,106],[121,122,123,124],[135,136,137],[141,142,143],[161,162],[164,165],[171,172]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

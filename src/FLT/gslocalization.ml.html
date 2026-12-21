@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/gslocalization.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/gslocalization.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/gslocalization.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (3)</summary><ul class="outline"><li class="k-theorem"><a href="#L55" title="VALUATION_LIES_OVER_PADIC_EMBEDDING_EXISTS">VALUATION_LIES_OVER_PADIC_EMBEDDING_EXISTS</a></li>
+<li class="k-theorem"><a href="#L105" title="GALOIS_GROUP_UNRAMIFIED_OUTSIDE_PLACE_RESTRICTIONS">GALOIS_GROUP_UNRAMIFIED_OUTSIDE_PLACE_RESTRICTIONS</a></li>
+<li class="k-theorem"><a href="#L264" title="GALOIS_GROUP_UNRAMIFIED_OUTSIDE_DISCRETE_DUAL_TWIST">GALOIS_GROUP_UNRAMIFIED_OUTSIDE_DISCRETE_DUAL_TWIST</a></li></ul></details>
+<details open><summary>Loads (11)</summary><ul><li><a href="contcohomology.ml.html">FLT/contcohomology.ml</a></li><li><a href="../Library/pidmodules.ml.html">Library/pidmodules.ml</a></li><li><a href="gstatenakayama.ml.html">FLT/gstatenakayama.ml</a></li><li><a href="kummer.ml.html">FLT/kummer.ml</a></li><li><a href="localfield_l2g.ml.html">FLT/localfield_l2g.ml</a></li><li><a href="localfield_brauerunr.ml.html">FLT/localfield_brauerunr.ml</a></li><li><a href="../Library/representations.ml.html">Library/representations.ml</a></li><li><a href="brauer_reciprocity.ml.html">FLT/brauer_reciprocity.ml</a></li><li><a href="../../hol-light/ANT/unramified_outside.ml.html">ANT/unramified_outside.ml</a></li><li><a href="../../hol-light/ANT/sunits.ml.html">ANT/sunits.ml</a></li><li><a href="localfield_eulerp.ml.html">FLT/localfield_eulerp.ml</a></li></ul></details>
+<details><summary>Loaded by (9)</summary><ul><li><a href="gsselmer.ml.html">FLT/gsselmer.ml</a></li><li><a href="ml_frame_lift_good.ml.html">FLT/ml_frame_lift_good.ml</a></li><li><a href="ml_frame_lift_old.ml.html">FLT/ml_frame_lift_old.ml</a></li><li><a href="ml_rt_chain_data.ml.html">FLT/ml_rt_chain_data.ml</a></li><li><a href="ml_rt_chain_min.ml.html">FLT/ml_rt_chain_min.ml</a></li><li><a href="ml_rt_chain_rungs.ml.html">FLT/ml_rt_chain_rungs.ml</a></li><li><a href="ml_rt_line_bound.ml.html">FLT/ml_rt_line_bound.ml</a></li><li><a href="ml_rt_type.ml.html">FLT/ml_rt_type.ml</a></li><li><a href="rungbound_ordline.ml.html">FLT/rungbound_ordline.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="310"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Lemmas for the localization of the global bridge data at a finite place.  *)</c>
+<c>(* For a finite Galois level L inside Q_S of an algebraic closure k of Q, an *)</c>
+<c>(* algebraic closure c of Q_q with (q) in S and an embedding j : k -&gt; c, the *)</c>
+<c>(* units of the completion of L at the prime Q of j are the units of the     *)</c>
+<c>(* local field e of FLT/gslocalbridge.ml, and at a place of k the            *)</c>
+<c>(* restriction to the decomposition group vanishes iff the local pullback is *)</c>
+<c>(* a continuous coboundary.                                                  *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Plan of the file:                                                         *)</c>
+<c>(*  1. The local-to-global maps of H = Gal(c/Q_q): local_galois_to_global    *)</c>
+<c>(*     is continuous; prl is its restriction to L, and its restriction iv to *)</c>
+<c>(*     Q_S is a continuous homomorphism into G_S.                            *)</c>
+<c>(*  2. The completion of L at Q against e: D_Q = prl(H) and a                *)</c>
+<c>(*     D_Q-isomorphism of the units of the completion onto e^x extending j.  *)</c>
+<c>(*  3. The places bridge.                                                    *)</c>
+<c>(*  4. The global inputs: the place restrictions, the twisted dual as a      *)</c>
+<c>(*     discrete G_S-module and the G_S-equivariance of the mu_p pairing      *)</c>
+<c>(*     (MUEQ).                                                               *)</c>
+<c>(*  5. The local package: in the Sha setting, at every place of W the local  *)</c>
+<c>(*     H^i (i &lt;= 2) of M and of its twisted dual are finite, the local Euler *)</c>
+<c>(*     characteristic of M is 0 at q &lt;&gt; p and -dim M at p, and H^i of the    *)</c>
+<c>(*     real place vanishes for i &lt;&gt; 0 (p odd).                               *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Needs: FLT/brauer_reciprocity.ml (the completion embedding                *)</c>
+<c>(* PADIC_EMBEDDING_NUMBER_FIELD_PLACE and                                    *)</c>
+<c>(* NUMBER_FIELD_COMPLETION_EMBEDDING_EXISTS/_IMAGE),                         *)</c>
+<c>(* ANT/unramified_outside.ml (maximal_unramified_outside), ANT/sunits.ml     *)</c>
+<c>(* (s_unit_group) and FLT/localfield_eulerp.ml (CFT_LOCAL_EULER_P, for       *)</c>
+<c>(* section 5).                                                               *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 3 of the 10 theorems of this file are kept.   *)</c>
+
+<a s=0>needs</a> <a href="contcohomology.ml.html"><g>"FLT/contcohomology.ml"</g></a>;;
+<a s=0>needs</a> <a href="../Library/pidmodules.ml.html"><g>"Library/pidmodules.ml"</g></a>;;
+<a s=0>needs</a> <a href="gstatenakayama.ml.html"><g>"FLT/gstatenakayama.ml"</g></a>;;
+<a s=0>needs</a> <a href="kummer.ml.html"><g>"FLT/kummer.ml"</g></a>;;
+<a s=0>needs</a> <a href="localfield_l2g.ml.html"><g>"FLT/localfield_l2g.ml"</g></a>;;
+<a s=0>needs</a> <a href="localfield_brauerunr.ml.html"><g>"FLT/localfield_brauerunr.ml"</g></a>;;
+<a s=0>needs</a> <a href="../Library/representations.ml.html"><g>"Library/representations.ml"</g></a>;;
+<a s=0>needs</a> <a href="brauer_reciprocity.ml.html"><g>"FLT/brauer_reciprocity.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/ANT/unramified_outside.ml.html"><g>"ANT/unramified_outside.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/ANT/sunits.ml.html"><g>"ANT/sunits.ml"</g></a>;;
+<a s=0>needs</a> <a href="localfield_eulerp.ml.html"><g>"FLT/localfield_eulerp.ml"</g></a>;;
+
+<c>(* ========================================================================= *)</c>
+<c>(* 3. The places bridge.                                                     *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* Local data c, hq, j inducing a valuation of k over q exist, at the type   *)</c>
+<c>(* of the place data of GALOIS_GROUP_UNRAMIFIED_OUTSIDE_POITOU_TATE_TAIL of  *)</c>
+<c>(* FLT/gstail.ml (ALGEBRAIC_CLOSURE_EXISTS_BIGENOUGH and                     *)</c>
+<c>(* QBAR_PADIC_EMBEDDING_PLACE_EXISTS of FLT/gslocal.ml).                     *)</c>
+
+<k>let</k> <d s=1>VALUATION_LIES_OVER_PADIC_EMBEDDING_EXISTS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>k</v>:A ring) <v>q</v> (<v>V</v>:A-&gt;bool) (<v>Mv</v>:A-&gt;bool).
+     ring_char <v>k</v> = 0 <a s=4>/\</a> <a s=5>algebraically_closed_field</a> <v>k</v> <a s=4>/\</a>
+     <a s=6>galois_extension</a>(<a s=7>subfield_generated</a> <v>k</v> {},<v>k</v>) <a s=8>I</a> <a s=4>/\</a>
+     <a s=9>prime</a> <v>q</v> <a s=4>/\</a> <a s=10>valuation_lies_over</a> <v>k</v> (<v>V</v>,<v>Mv</v>) <v>q</v>
+     <a s=11>==&gt;</a> <a s=12>?</a>(c:(((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)#num) ring) hq j.
+           <a s=13>algebraic_extension</a>(<a s=14>padic_number_field</a> <v>q</v>,c) hq <a s=4>/\</a>
+           <a s=5>algebraically_closed_field</a> c <a s=4>/\</a> <a s=15>ring_monomorphism</a>(<v>k</v>,c) j <a s=4>/\</a>
+           {x | x <a s=16>IN</a> <a s=17>ring_carrier</a> <v>k</v> <a s=4>/\</a>
+                <a s=18>integral_element</a> (<a s=19>padic_integer_ring</a> <v>q</v>,c)
+                  (hq <a s=20>o</a> <a s=21>padic_integer_inclusion</a> <v>q</v>) (j x)} = <v>V</v>`</t>,
+  <a s=22>REPEAT</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a> <a s=25>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=26>UNDISCH_TAC</a> <t>`<a s=10>valuation_lies_over</a> (k:A ring) (V,Mv) q`</t> <a s=24>THEN</a>
+  <a s=27>ASM_SIMP_TAC</a>[<a s=28>VALUATION_LIES_OVER_PRIME</a>] <a s=24>THEN</a> <a s=25>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=29>SUBGOAL_THEN</a> <t>`<a s=30>field</a>(<a s=14>padic_number_field</a> q)`</t> <a s=31>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=33>ASM_SMT_TAC</a>[<a s=34>PADIC_NUMBER_FIELD</a>; <a s=35>field_of_fractions</a>]; <a s=36>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=37>FIRST_ASSUM</a>(<a s=38>MP_TAC</a> <a s=39>o</a> <a s=40>MATCH_MP</a> <a s=41>ALGEBRAIC_CLOSURE_EXISTS_BIGENOUGH</a>) <a s=24>THEN</a>
+  <a s=42>DISCH_THEN</a>(<a s=43>X_CHOOSE_THEN</a>
+   <t>`c:(((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)#num) ring`</t>
+   (<a s=43>X_CHOOSE_THEN</a>
+     <t>`hq:((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)-&gt;
+         ((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)#num`</t>
+     <a s=44>STRIP_ASSUME_TAC</a>)) <a s=24>THEN</a>
+  <a s=38>MP_TAC</a>(<a s=45>ISPECL</a>
+   [<t>`k:A ring`</t>; <t>`q:num`</t>; <t>`V:A-&gt;bool`</t>; <t>`Mv:A-&gt;bool`</t>;
+    <t>`c:(((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)#num) ring`</t>;
+    <t>`hq:((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)-&gt;
+        ((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)#num`</t>]
+    <a s=46>QBAR_PADIC_EMBEDDING_PLACE_EXISTS</a>) <a s=24>THEN</a>
+  <a s=47>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=42>DISCH_THEN</a>(<a s=43>X_CHOOSE_THEN</a>
+   <t>`j:A-&gt;((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)#num`</t> <a s=44>STRIP_ASSUME_TAC</a>) <a s=24>THEN</a>
+  <a s=48>MAP_EVERY</a> <a s=49>EXISTS_TAC</a>
+   [<t>`c:(((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)#num) ring`</t>;
+    <t>`hq:((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)-&gt;
+        ((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)#num`</t>;
+    <t>`j:A-&gt;((num-&gt;int-&gt;bool)#(num-&gt;int-&gt;bool)-&gt;bool)#num`</t>] <a s=24>THEN</a>
+  <a s=47>ASM_REWRITE_TAC</a>[]);;
+
+<c>(* ========================================================================= *)</c>
+<c>(* 4. The global inputs.                                                     *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* Under the place hypotheses each Gv v is profinite and the restriction iv  *)</c>
+<c>(* v to Q_S is a continuous homomorphism Gv v -&gt; G_S: the restriction G_Q -&gt; *)</c>
+<c>(* G_S is (GALOIS_GROUP_RESTRICTION_HOMOMORPHISM and                         *)</c>
+<c>(* CONTINUOUS_MAP_KRULL_TOPOLOGY_INTERMEDIATE_RESTRICTION); the real place   *)</c>
+<c>(* &lt;ccj&gt; has order 2 and the discrete topology; a finite place by            *)</c>
+<c>(* QBAR_DECOMPOSITION_GROUP_LOCAL_GALOIS_GROUP.                              *)</c>
+
+<k>let</k> <d s=50>GALOIS_GROUP_UNRAMIFIED_OUTSIDE_PLACE_RESTRICTIONS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>qb</v>:A ring) (<v>W</v>:num-&gt;bool) <v>SI</v> (<v>V</v>:num-&gt;A-&gt;bool) (<v>Mv</v>:num-&gt;A-&gt;bool) <v>ccj</v>
+   (<v>Gv</v>:num-&gt;(A-&gt;A)group) (<v>topv</v>:num-&gt;(A-&gt;A)topology) (<v>iv</v>:num-&gt;(A-&gt;A)-&gt;A-&gt;A).
+     ring_char <v>qb</v> = 0 <a s=4>/\</a> <a s=5>algebraically_closed_field</a> <v>qb</v> <a s=4>/\</a>
+     <a s=6>galois_extension</a>(<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=8>I</a> <a s=4>/\</a>
+     <a s=51>FINITE</a> <v>W</v> <a s=4>/\</a> (<a s=3>!</a><v>q</v>. <v>q</v> <a s=16>IN</a> <v>W</v> <a s=11>==&gt;</a> <v>q</v> = 0 <a s=52>\/</a> <a s=9>prime</a> <v>q</v>) <a s=4>/\</a>
+     (<a s=3>!</a><v>P</v>. <v>P</v> <a s=16>IN</a> <v>SI</v> &lt;=&gt;
+          <a s=12>?</a><v>q</v>. <v>q</v> <a s=16>IN</a> <v>W</v> <a s=4>/\</a> <a s=53>~</a>(<v>q</v> = 0) <a s=4>/\</a>
+              <v>P</v> = <a s=54>ideal_generated</a>
+                    (<a s=55>ring_of_integers</a>(<a s=7>subfield_generated</a> <v>qb</v> {}))
+                    {<a s=56>ring_of_num</a> <v>qb</v> <v>q</v>}) <a s=4>/\</a>
+     (<a s=3>!</a><v>q</v>. <v>q</v> <a s=16>IN</a> <v>W</v> <a s=4>/\</a> <a s=53>~</a>(<v>q</v> = 0)
+          <a s=11>==&gt;</a> <a s=10>valuation_lies_over</a> <v>qb</v> (<v>V</v> <v>q</v>,<v>Mv</v> <v>q</v>) <v>q</v> <a s=4>/\</a>
+              <v>Gv</v> <v>q</v> = <a s=57>decomposition_group</a>
+                       (<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=8>I</a>
+                       (<v>Mv</v> <v>q</v> <a s=58>INTER</a> <a s=17>ring_carrier</a>(<a s=55>ring_of_integers</a> <v>qb</v>)) <a s=4>/\</a>
+              <v>topv</v> <v>q</v> = <a s=59>subtopology</a>
+                        (<a s=60>krull_topology</a>
+                          (<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=8>I</a>)
+                        (<a s=61>group_carrier</a>(<v>Gv</v> <v>q</v>))) <a s=4>/\</a>
+     (<a s=3>!</a><v>v</v>. <v>iv</v> <v>v</v> = (\<v>f</v> <v>x</v>. if <v>x</v> <a s=16>IN</a> <a s=62>maximal_unramified_outside</a>
+                                  (<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>)
+                                  <a s=8>I</a> <v>SI</v>
+                        then <v>f</v> <v>x</v> else <v>x</v>)) <a s=4>/\</a>
+     <v>ccj</v> <a s=16>IN</a> <a s=61>group_carrier</a>(<a s=63>galois_group</a>(<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>)
+                           <a s=8>I</a>) <a s=4>/\</a>
+     <a s=64>group_mul</a> (<a s=63>galois_group</a>(<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=8>I</a>) <v>ccj</v> <v>ccj</v> =
+     <a s=65>group_id</a> (<a s=63>galois_group</a>(<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=8>I</a>) <a s=4>/\</a>
+     <a s=53>~</a>(<v>ccj</v> = <a s=65>group_id</a>(<a s=63>galois_group</a>(<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=8>I</a>)) <a s=4>/\</a>
+     <v>Gv</v> 0 = <a s=66>subgroup_generated</a>
+             (<a s=63>galois_group</a>(<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=8>I</a>) {<v>ccj</v>} <a s=4>/\</a>
+     <v>topv</v> 0 = <a s=67>discrete_topology</a>(<a s=61>group_carrier</a>(<v>Gv</v> 0))
+     <a s=11>==&gt;</a> <a s=3>!</a><v>v</v>. <v>v</v> <a s=16>IN</a> <v>W</v>
+             <a s=11>==&gt;</a> <a s=68>profinite_group</a> (<v>Gv</v> <v>v</v>) (<v>topv</v> <v>v</v>) <a s=4>/\</a>
+                 <a s=69>group_homomorphism</a>
+                  (<v>Gv</v> <v>v</v>,
+                   <a s=63>galois_group</a>(<a s=7>subfield_generated</a> <v>qb</v> {},
+          <a s=7>subfield_generated</a> <v>qb</v> (<a s=62>maximal_unramified_outside</a>
+            (<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=8>I</a> <v>SI</v>)) <a s=8>I</a>)
+                  (<v>iv</v> <v>v</v>) <a s=4>/\</a>
+                 <a s=70>continuous_map</a>
+                  (<v>topv</v> <v>v</v>,
+                   <a s=60>krull_topology</a>(<a s=7>subfield_generated</a> <v>qb</v> {},
+          <a s=7>subfield_generated</a> <v>qb</v> (<a s=62>maximal_unramified_outside</a>
+            (<a s=7>subfield_generated</a> <v>qb</v> {},<v>qb</v>) <a s=8>I</a> <v>SI</v>)) <a s=8>I</a>)
+                  (<v>iv</v> <v>v</v>)`</t>,
+  <a s=22>REPEAT</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a> <a s=25>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=29>SUBGOAL_THEN</a> <t>`<a s=30>field</a>(qb:A ring)`</t> <a s=31>ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=27>ASM_SIMP_TAC</a>[<a s=71>ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD</a>]; <a s=36>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=29>SUBGOAL_THEN</a>
+   <t>`<a s=72>number_field</a>(<a s=7>subfield_generated</a> qb {}) <a s=4>/\</a>
+    <a s=73>field_extension</a>(<a s=7>subfield_generated</a> qb {},qb) (<a s=8>I</a>:A-&gt;A)`</t>
+  <a s=44>STRIP_ASSUME_TAC</a> <a s=32>THENL</a>
+   [<a s=27>ASM_SIMP_TAC</a>[<a s=74>NUMBER_FIELD_PRIME_SUBFIELD</a>;
+                 <a s=75>FIELD_EXTENSION_SUBFIELD_GENERATED</a>];
+    <a s=36>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=38>MP_TAC</a>(<a s=45>ISPECL</a> [<t>`<a s=8>I</a>:A-&gt;A`</t>; <t>`<a s=7>subfield_generated</a> (qb:A ring) {}`</t>; <t>`qb:A ring`</t>;
+                 <t>`SI:(A-&gt;bool)-&gt;bool`</t>] <a s=76>MAXIMAL_UNRAMIFIED_OUTSIDE</a>) <a s=24>THEN</a>
+  <a s=38>MP_TAC</a>(<a s=45>ISPECL</a> [<t>`<a s=8>I</a>:A-&gt;A`</t>; <t>`<a s=7>subfield_generated</a> (qb:A ring) {}`</t>; <t>`qb:A ring`</t>;
+                 <t>`SI:(A-&gt;bool)-&gt;bool`</t>] <a s=77>GALOIS_MAXIMAL_UNRAMIFIED_OUTSIDE</a>) <a s=24>THEN</a>
+  <a s=47>ASM_REWRITE_TAC</a>[<a s=78>IMAGE_I</a>] <a s=24>THEN</a> <a s=79>DISCH_TAC</a> <a s=24>THEN</a> <a s=42>DISCH_THEN</a> <a s=44>STRIP_ASSUME_TAC</a> <a s=24>THEN</a>
+  <c>(* The restriction R to Q_S is a continuous homomorphism G_Q -&gt; G_S.    *)</c>
+  <a s=29>SUBGOAL_THEN</a>
+   <t>`<a s=69>group_homomorphism</a>
+     (<a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a>,
+      <a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},
+        <a s=7>subfield_generated</a> qb (<a s=62>maximal_unramified_outside</a>
+          (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI)) <a s=8>I</a>)
+     (\<v>f</v> <v>x</v>. if <v>x</v> <a s=16>IN</a> <a s=62>maximal_unramified_outside</a>
+                     (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI
+            then (<v>f</v>:A-&gt;A) <v>x</v> else <v>x</v>) <a s=4>/\</a>
+    <a s=70>continuous_map</a>
+     (<a s=60>krull_topology</a>(<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a>,
+      <a s=60>krull_topology</a>(<a s=7>subfield_generated</a> qb {},
+        <a s=7>subfield_generated</a> qb (<a s=62>maximal_unramified_outside</a>
+          (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI)) <a s=8>I</a>)
+     (\<v>f</v> <v>x</v>. if <v>x</v> <a s=16>IN</a> <a s=62>maximal_unramified_outside</a>
+                     (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI
+            then (<v>f</v>:A-&gt;A) <v>x</v> else <v>x</v>)`</t>
+  (<a s=80>CONJUNCTS_THEN2</a> (<a s=81>LABEL_TAC</a> <g>"RH"</g>) (<a s=81>LABEL_TAC</a> <g>"RC"</g>)) <a s=32>THENL</a>
+   [<a s=82>CONJ_TAC</a> <a s=32>THENL</a>
+     [<a s=38>MP_TAC</a>(<a s=45>ISPECL</a> [<t>`<a s=8>I</a>:A-&gt;A`</t>; <t>`<a s=7>subfield_generated</a> (qb:A ring) {}`</t>;
+                     <t>`qb:A ring`</t>;
+                     <t>`<a s=62>maximal_unramified_outside</a>
+                       (<a s=7>subfield_generated</a> qb {},qb) (<a s=8>I</a>:A-&gt;A) SI`</t>]
+        <a s=83>GALOIS_GROUP_RESTRICTION_HOMOMORPHISM</a>) <a s=24>THEN</a>
+      <a s=27>ASM_SIMP_TAC</a>[<a s=78>IMAGE_I</a>; <a s=84>GALOIS_IMP_NORMAL_EXTENSION</a>];
+      <a s=85>MATCH_MP_TAC</a> <a s=86>CONTINUOUS_MAP_KRULL_TOPOLOGY_INTERMEDIATE_RESTRICTION</a> <a s=24>THEN</a>
+      <a s=27>ASM_SIMP_TAC</a>[<a s=78>IMAGE_I</a>; <a s=84>GALOIS_IMP_NORMAL_EXTENSION</a>]];
+    <a s=36>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=87>X_GEN_TAC</a> <t>`v:num`</t> <a s=24>THEN</a> <a s=79>DISCH_TAC</a> <a s=24>THEN</a>
+  <a s=37>FIRST_ASSUM</a>((<k>fun</k> th -&gt; <a s=88>REWRITE_TAC</a>[<a href="#L196">th</a>]) <a s=39>o</a> <a s=89>check</a> (<k>fun</k> th -&gt;
+    <a s=90>is_forall</a>(<a s=91>concl</a> <a href="#L196">th</a>) &amp;&amp;
+    (<k>let</k> v,b = <a s=92>dest_forall</a>(<a s=91>concl</a> <a href="#L196">th</a>) <k>in</k> <a s=93>is_eq</a> <a s=94>b</a> &amp;&amp;
+     <a s=95>is_comb</a>(<a s=96>lhs</a> <a s=94>b</a>) &amp;&amp; <a s=97>rand</a>(<a s=96>lhs</a> <a s=94>b</a>) = <a href="#L198">v</a> &amp;&amp;
+     <a s=98>is_var</a>(<a s=99>rator</a>(<a s=96>lhs</a> <a s=94>b</a>)) &amp;&amp; fst(<a s=100>dest_var</a>(<a s=99>rator</a>(<a s=96>lhs</a> <a s=94>b</a>))) = <g>"iv"</g>))) <a s=24>THEN</a>
+  <a s=101>ASM_CASES_TAC</a> <t>`v = 0`</t> <a s=32>THENL</a>
+   [<c>(* The real place: Gv 0 = &lt;ccj&gt; of order 2, discrete.                 *)</c>
+    <a s=102>FIRST_X_ASSUM</a> <a s=103>SUBST_ALL_TAC</a> <a s=24>THEN</a> <a s=47>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+    <a s=29>SUBGOAL_THEN</a>
+     <t>`<a s=51>FINITE</a>(<a s=61>group_carrier</a>(<a s=66>subgroup_generated</a>
+        (<a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a>) {ccj:A-&gt;A}))`</t>
+    <a s=31>ASSUME_TAC</a> <a s=32>THENL</a>
+     [<a s=29>SUBGOAL_THEN</a>
+       <t>`<a s=104>group_element_order</a>
+         (<a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a>) (ccj:A-&gt;A) =
+        2`</t>
+      <a s=31>ASSUME_TAC</a> <a s=32>THENL</a>
+       [<a s=38>MP_TAC</a>(<a s=45>ISPECL</a> [<t>`<a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},qb)
+                          (<a s=8>I</a>:A-&gt;A)`</t>; <t>`ccj:A-&gt;A`</t>] <a s=105>GROUP_ELEMENT_ORDER_EQ_2</a>) <a s=24>THEN</a>
+        <a s=27>ASM_SIMP_TAC</a>[<a s=106>GROUP_POW_2</a>];
+        <a s=36>ALL_TAC</a>] <a s=24>THEN</a>
+      <a s=38>MP_TAC</a>(<a s=45>ISPECL</a> [<t>`<a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},qb)
+                        (<a s=8>I</a>:A-&gt;A)`</t>; <t>`ccj:A-&gt;A`</t>]
+        <a s=107>FINITE_CYCLIC_SUBGROUP_ORDER</a>) <a s=24>THEN</a>
+      <a s=47>ASM_REWRITE_TAC</a>[<a s=108>ARITH_EQ</a>];
+      <a s=36>ALL_TAC</a>] <a s=24>THEN</a>
+    <a s=27>ASM_SIMP_TAC</a>[<a s=109>PROFINITE_GROUP_FINITE_DISCRETE</a>;
+                 <a s=110>CONTINUOUS_MAP_FROM_DISCRETE_TOPOLOGY</a>] <a s=24>THEN</a>
+    <a s=111>USE_THEN</a> <g>"RH"</g> (<k>fun</k> th -&gt; <a s=88>REWRITE_TAC</a>[<a s=40>MATCH_MP</a>
+      <a s=112>GROUP_HOMOMORPHISM_FROM_SUBGROUP_GENERATED</a> <a href="#L224">th</a>]) <a s=24>THEN</a>
+    <a s=88>REWRITE_TAC</a>[<a s=113>krull_topology</a>; <a s=114>TOPSPACE_POINTWISE_TOPOLOGY</a>] <a s=24>THEN</a>
+    <a s=85>MATCH_MP_TAC</a> <a s=115>SUBSET_TRANS</a> <a s=24>THEN</a>
+    <a s=49>EXISTS_TAC</a>
+     <t>`<a s=116>IMAGE</a> (\<v>f</v> <v>x</v>. if <v>x</v> <a s=16>IN</a> <a s=62>maximal_unramified_outside</a>
+                            (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI
+                   then (<v>f</v>:A-&gt;A) <v>x</v> else <v>x</v>)
+            (<a s=61>group_carrier</a>(<a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},qb)
+               <a s=8>I</a>))`</t> <a s=24>THEN</a>
+    <a s=82>CONJ_TAC</a> <a s=32>THENL</a>
+     [<a s=85>MATCH_MP_TAC</a> <a s=117>IMAGE_SUBSET</a> <a s=24>THEN</a>
+      <a s=88>REWRITE_TAC</a>[<a s=118>GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET</a>];
+      <a s=111>USE_THEN</a> <g>"RH"</g> (<a s=119>ACCEPT_TAC</a> <a s=39>o</a> <a s=120>CONJUNCT1</a> <a s=39>o</a>
+        <a s=121>GEN_REWRITE_RULE</a> <a s=122>I</a> [<a s=123>group_homomorphism</a>])];
+    <a s=36>ALL_TAC</a>] <a s=24>THEN</a>
+  <c>(* A finite place q: Gv q is the decomposition group of (V q,Mv q).      *)</c>
+  <a s=29>SUBGOAL_THEN</a> <t>`<a s=9>prime</a> v`</t> <a s=31>ASSUME_TAC</a> <a s=32>THENL</a> [<a s=33>ASM_SMT_TAC</a>[]; <a s=36>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=102>FIRST_X_ASSUM</a>(<a s=38>MP_TAC</a> <a s=39>o</a> <a s=124>SPEC</a> <t>`v:num`</t> <a s=39>o</a> <a s=89>check</a> (<k>fun</k> th -&gt;
+    <a s=90>is_forall</a>(<a s=91>concl</a> <a href="#L242">th</a>) &amp;&amp;
+    <a s=125>can</a> (<a s=126>find_term</a> (<k>fun</k> t -&gt; <a s=127>is_const</a> <a href="#L244">t</a> &amp;&amp;
+           fst(<a s=128>dest_const</a> <a href="#L244">t</a>) = <g>"valuation_lies_over"</g>)) (<a s=91>concl</a> <a href="#L242">th</a>))) <a s=24>THEN</a>
+  <a s=47>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=25>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=38>MP_TAC</a>(<a s=45>ISPECL</a> [<t>`qb:A ring`</t>; <t>`v:num`</t>; <t>`(V:num-&gt;A-&gt;bool) v`</t>;
+                 <t>`(Mv:num-&gt;A-&gt;bool) v`</t>; <t>`(Gv:num-&gt;(A-&gt;A)group) v`</t>;
+                 <t>`(topv:num-&gt;(A-&gt;A)topology) v`</t>]
+    <a s=129>QBAR_DECOMPOSITION_GROUP_LOCAL_GALOIS_GROUP</a>) <a s=24>THEN</a>
+  <a s=130>ANTS_TAC</a> <a s=32>THENL</a> [<a s=47>ASM_REWRITE_TAC</a>[]; <a s=25>STRIP_TAC</a>] <a s=24>THEN</a>
+  <a s=82>CONJ_TAC</a> <a s=32>THENL</a> [<a s=37>FIRST_ASSUM</a> <a s=119>ACCEPT_TAC</a>; <a s=36>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=47>ASM_REWRITE_TAC</a>[<a s=131>decomposition_group</a>] <a s=24>THEN</a> <a s=82>CONJ_TAC</a> <a s=32>THENL</a>
+   [<a s=85>MATCH_MP_TAC</a> <a s=112>GROUP_HOMOMORPHISM_FROM_SUBGROUP_GENERATED</a> <a s=24>THEN</a>
+    <a s=111>USE_THEN</a> <g>"RH"</g> <a s=119>ACCEPT_TAC</a>;
+    <a s=85>MATCH_MP_TAC</a> <a s=132>CONTINUOUS_MAP_FROM_SUBTOPOLOGY</a> <a s=24>THEN</a>
+    <a s=111>USE_THEN</a> <g>"RC"</g> <a s=119>ACCEPT_TAC</a>]);;
+
+<c>(* The dual of a finite discrete G_S-module over a field of                  *)</c>
+<c>(* characteristic p, twisted by the mod-p cyclotomic character, is a         *)</c>
+<c>(* discrete G_S-module (DISCRETE_GROUP_MODULE_DUAL_TWIST with gsbase's       *)</c>
+<c>(* GALOIS_GROUP_UNRAMIFIED_OUTSIDE_CYCLOTOMIC_CHARACTER).                    *)</c>
+
+<k>let</k> <d s=133>GALOIS_GROUP_UNRAMIFIED_OUTSIDE_DISCRETE_DUAL_TWIST</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>p (qb:A ring) (SI:(A-&gt;bool)-&gt;bool) (r:K ring) (M:X group#(K-&gt;X-&gt;X)) act.
+     <a s=9>prime</a> p <a s=4>/\</a> ring_char qb = 0 <a s=4>/\</a> <a s=5>algebraically_closed_field</a> qb <a s=4>/\</a>
+     <a s=6>galois_extension</a>(<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> <a s=4>/\</a>
+     <a s=54>ideal_generated</a> (<a s=55>ring_of_integers</a>(<a s=7>subfield_generated</a> qb {}))
+                     {<a s=56>ring_of_num</a> qb p} <a s=16>IN</a> SI <a s=4>/\</a>
+     <a s=30>field</a> r <a s=4>/\</a> ring_char r = p <a s=4>/\</a>
+     <a s=134>discrete_group_module</a> r
+       (<a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},
+          <a s=7>subfield_generated</a> qb (<a s=62>maximal_unramified_outside</a>
+            (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI)) <a s=8>I</a>)
+       (<a s=60>krull_topology</a>(<a s=7>subfield_generated</a> qb {},
+          <a s=7>subfield_generated</a> qb (<a s=62>maximal_unramified_outside</a>
+            (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI)) <a s=8>I</a>) M act <a s=4>/\</a>
+     <a s=51>FINITE</a>(<a s=61>group_carrier</a>(<a s=135>FST</a> M))
+     <a s=11>==&gt;</a> <a s=134>discrete_group_module</a> r
+          (<a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},
+          <a s=7>subfield_generated</a> qb (<a s=62>maximal_unramified_outside</a>
+            (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI)) <a s=8>I</a>)
+          (<a s=60>krull_topology</a>(<a s=7>subfield_generated</a> qb {},
+          <a s=7>subfield_generated</a> qb (<a s=62>maximal_unramified_outside</a>
+            (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI)) <a s=8>I</a>)
+          (<a s=136>dual_module</a> r M)
+          (<a s=137>hom_module_action</a>
+            (<a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},
+          <a s=7>subfield_generated</a> qb (<a s=62>maximal_unramified_outside</a>
+            (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI)) <a s=8>I</a>)
+            M act
+            (\<v>g</v> <v>a</v>. <a s=138>ring_mul</a> r (<a s=139>ring_of_int</a> r (<a s=140>cyclotomic_character</a> qb p <v>g</v>))
+             <v>a</v>))`</t>,
+  <a s=22>REPEAT</a> <a s=25>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=38>MP_TAC</a>(<a s=45>ISPECL</a>
+   [<t>`r:K ring`</t>;
+    <t>`<a s=63>galois_group</a>(<a s=7>subfield_generated</a> qb {},
+       <a s=7>subfield_generated</a> qb (<a s=62>maximal_unramified_outside</a>
+         (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI)) (<a s=8>I</a>:A-&gt;A)`</t>;
+    <t>`<a s=60>krull_topology</a>(<a s=7>subfield_generated</a> qb {},
+       <a s=7>subfield_generated</a> qb (<a s=62>maximal_unramified_outside</a>
+         (<a s=7>subfield_generated</a> qb {},qb) <a s=8>I</a> SI)) (<a s=8>I</a>:A-&gt;A)`</t>;
+    <t>`M:X group#(K-&gt;X-&gt;X)`</t>; <t>`act:(A-&gt;A)-&gt;X-&gt;X`</t>;
+    <t>`\<v>g</v>:A-&gt;A. <a s=139>ring_of_int</a> (r:K ring) (<a s=140>cyclotomic_character</a> (qb:A ring) p <v>g</v>)`</t>]
+    <a s=141>DISCRETE_GROUP_MODULE_DUAL_TWIST</a>) <a s=24>THEN</a>
+  <a s=88>REWRITE_TAC</a>[<a s=142>ETA_AX</a>] <a s=24>THEN</a> <a s=42>DISCH_THEN</a> <a s=85>MATCH_MP_TAC</a> <a s=24>THEN</a>
+  <a s=38>MP_TAC</a>(<a s=45>ISPECL</a> [<t>`qb:A ring`</t>; <t>`SI:(A-&gt;bool)-&gt;bool`</t>; <t>`p:num`</t>; <t>`r:K ring`</t>]
+    <a s=143>GALOIS_GROUP_UNRAMIFIED_OUTSIDE_CYCLOTOMIC_CHARACTER</a>) <a s=24>THEN</a>
+  <a s=47>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=25>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=47>ASM_REWRITE_TAC</a>[<a s=144>TOPOLOGICAL_GROUP_KRULL_TOPOLOGY</a>]);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[837,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[2955,"../../hol-light/Library/galois.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[3045,"../../hol-light/int.ml.html"],[807,"galrep.ml.html"],[984,"localfield.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2897,"../../hol-light/ANT/integral.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3070,"../../hol-light/smt.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3029,"../../hol-light/drule.ml.html"],[836,"gslocal.ml.html"],[2907,"../../hol-light/ANT/numfield.ml.html"],[2863,"../../hol-light/ANT/decomposition.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[935,"infgalois.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[2935,"../../hol-light/ANT/unramified_outside.ml.html"],[3003,"../../hol-light/Multivariate/profinite_groups.ml.html"],[835,"gskummer.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3026,"../../hol-light/class.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[512,"contcohomology.ml.html"],[3058,"../../hol-light/pair.ml.html"],[2772,"../Library/modules.ml.html"],[2764,"../Library/group_cohomology.ml.html"],[2853,"../../hol-light/ANT/cyclotomic_character.ml.html"],[514,"contduality.ml.html"],[831,"gsbase.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,55,0],[2,907,115],[3,244,70],[3,98,68],[4,8752,714],[5,660,264],[4,294,694],[6,22,18],[7,2621,590],[8,356,98],[3,159,69],[3,326,71],[4,4826,706],[9,1340,30],[10,6151,2706],[11,39,680],[10,45,2673],[12,96,65],[9,1331,28],[6,19,17],[9,1343,31],[2,183,16],[2,518,65],[2,134,8],[2,688,89],[2,458,60],[13,738,76],[8,360,11],[2,705,92],[10,5369,2704],[2,249,32],[2,134,9],[14,1875,62],[9,1426,25],[10,14187,1175],[2,177,14],[2,273,38],[2,446,58],[15,28,7],[16,501,17],[4,10153,481],[2,639,79],[2,642,80],[2,671,85],[3,294,36],[17,63,0],[13,675,59],[2,192,19],[2,474,64],[1,105,1],[11,134,696],[3,373,72],[3,429,74],[10,4567,2702],[18,93,65],[10,504,2682],[19,376,41],[11,97,688],[20,428,2671],[21,62,23],[22,30,1464],[23,467,14],[5,24,263],[22,39,1467],[22,33,1465],[22,2177,1482],[20,300,2669],[24,893,64],[22,3341,1487],[20,2215,2678],[4,8757,453],[18,89,64],[4,1586,695],[18,481,15],[4,1667,137],[23,497,8],[23,576,11],[11,983,183],[2,432,57],[2,620,75],[2,244,31],[2,538,67],[5,2060,79],[5,663,31],[2,582,73],[25,9777,58],[2,472,62],[13,666,55],[15,95,20],[26,330,42],[27,492,52],[26,331,43],[27,652,71],[2,982,124],[27,251,23],[28,24,1],[27,410,41],[27,245,20],[27,405,40],[27,279,28],[29,165,18],[2,698,91],[2,407,54],[22,10250,1512],[22,10620,987],[22,389,66],[22,11394,1043],[30,161,15],[24,942,30],[20,2569,315],[2,285,40],[22,3693,376],[21,61,0],[20,5076,469],[11,398,63],[11,145,698],[11,991,185],[22,2305,244],[2,337,45],[3,124,13],[13,640,44],[15,20,3],[22,3340,330],[3,249,31],[15,93,19],[26,259,27],[27,247,21],[27,282,29],[17,461,4],[2,762,100],[19,375,6],[20,2543,311],[1,264,2],[31,138,239],[32,68,70],[33,4907,611],[34,510,551],[10,65,2678],[10,508,2683],[35,65,10],[36,2020,20],[29,16,0],[37,2371,9],[21,65,1]];window.HOLDOC_SETS=[];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

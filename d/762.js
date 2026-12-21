@@ -1,0 +1,1 @@
+HOLDOC.defs(762,[["theorem","ALGEBRAIC_EXTENSION_COUNTABLE","|- !k l (h:A->B).\n      algebraic_extension (k,l) h /\\ COUNTABLE(ring_carrier k)\n      ==> COUNTABLE(ring_carrier l)","FLT/fieldcomplexembed.ml:23"],["value","COUNTABLE_FIELD_COMPLEX_EMBEDDING","","FLT/fieldcomplexembed.ml:82"]]);

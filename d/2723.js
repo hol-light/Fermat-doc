@@ -1,0 +1,1 @@
+HOLDOC.defs(2723,[["value","valuationsuptop_saved_interface","","FLT/valuationsuptop.ml:59"],["theorem","VALUATION_SUBRING_UNIT_INV_EQ","|- !(l:B ring) p x.\n        valuation_subring l p\n        ==> (ring_unit (subring_generated l p) x <=>\n             x IN p /\\ ~(x = ring_0 l) /\\ ring_inv l x IN p)","FLT/valuationsuptop.ml:66"]]);

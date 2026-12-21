@@ -1,0 +1,1 @@
+HOLDOC.defs(2776,[["theorem","FINITE_PRIME_FACTORS","|- !n. ~(n = 0) ==> FINITE {p | prime p /\\ p divides n}","Library/prime_lemmas.ml:8"],["theorem","COPRIME_DIV_NONZERO","|- !n q. coprime(q,n DIV q) ==> ~(q = 0)","Library/prime_lemmas.ml:14"]]);

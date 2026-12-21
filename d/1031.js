@@ -1,0 +1,1 @@
+HOLDOC.defs(1031,[["value","ltgaloisrepjoin_saved_tie","","FLT/ltgaloisrepjoin.ml:37"],["value","ltgaloisrepjoin_eta_hidden","","FLT/ltgaloisrepjoin.ml:40"],["value","ltgaloisrepjoin_saved_interface","","FLT/ltgaloisrepjoin.ml:51"]]);

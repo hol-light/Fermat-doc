@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/ratfuncreduction.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/ratfuncreduction.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/ratfuncreduction.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (1)</summary><ul class="outline"><li class="k-theorem"><a href="#L47" title="VALUATION_SUBRING_REDUCTION_CLAUSES">VALUATION_SUBRING_REDUCTION_CLAUSES</a></li></ul></details>
+<details open><summary>Loads (1)</summary><ul><li><a href="ratfuncplaces.ml.html">FLT/ratfuncplaces.ml</a></li></ul></details>
+<details><summary>Loaded by (20)</summary><ul><li><a href="fibremodelpifin_state.ml.html">FLT/fibremodelpifin_state.ml</a></li><li><a href="mg_cpx_ram.ml.html">FLT/mg_cpx_ram.ml</a></li><li><a href="mg_diff_basic.ml.html">FLT/mg_diff_basic.ml</a></li><li><a href="mg_e_jzero3.ml.html">FLT/mg_e_jzero3.ml</a></li><li><a href="mg_g6_end_base.ml.html">FLT/mg_g6_end_base.ml</a></li><li><a href="mg_good_degree.ml.html">FLT/mg_good_degree.ml</a></li><li><a href="mg_ig_floor.ml.html">FLT/mg_ig_floor.ml</a></li><li><a href="mg_lat_real.ml.html">FLT/mg_lat_real.ml</a></li><li><a href="mg_lat_tate.ml.html">FLT/mg_lat_tate.ml</a></li><li><a href="mg_lat_trivial.ml.html">FLT/mg_lat_trivial.ml</a></li><li><a href="mg_trivial_tate.ml.html">FLT/mg_trivial_tate.ml</a></li><li><a href="mg_x0_integral_lift_jcharts.ml.html">FLT/mg_x0_integral_lift_jcharts.ml</a></li><li><a href="mg_x0model_assembly.ml.html">FLT/mg_x0model_assembly.ml</a></li><li><a href="mg_x0model_heightone_gauss.ml.html">FLT/mg_x0model_heightone_gauss.ml</a></li><li><a href="mg_x0model_nodejoin.ml.html">FLT/mg_x0model_nodejoin.ml</a></li><li><a href="mg_x0node_base.ml.html">FLT/mg_x0node_base.ml</a></li><li><a href="mg_x0node_frobsq.ml.html">FLT/mg_x0node_frobsq.ml</a></li><li><a href="modcurve_prolongmul.ml.html">FLT/modcurve_prolongmul.ml</a></li><li><a href="modcurve_valltoneinf.ml.html">FLT/modcurve_valltoneinf.ml</a></li><li><a href="ratfuncordinfty.ml.html">FLT/ratfuncordinfty.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="81"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* The reduction of the divisor of a quotient of primitive polynomials on    *)</c>
+<c>(* P^1, with no new constant. For l algebraically closed, av a valuation     *)</c>
+<c>(* subring of l, red : av -&gt; kr a ring map killing the maximal ideal and sp  *)</c>
+<c>(* a map of the places of l(x) sending the place at a in av to the place at  *)</c>
+<c>(* red a and the places at points outside av and at infinity to infinity,    *)</c>
+<c>(* the image of div(p/q) under sp (frag_extend (frag_of o sp)) is div(red o  *)</c>
+<c>(* p / red o q) when p and q are polynomials over av with a unit coefficient *)</c>
+<c>(* each.                                                                     *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route: induction on deg p, one root at a time                             *)</c>
+<c>(* (ALGEBRAICALLY_CLOSED_FIELD_DECOMPOSE: p = (X - a) q), carrying           *)</c>
+<c>(* primitivity as red o p &lt;&gt; 0                                               *)</c>
+<c>(* (VALUATION_SUBRING_REDUCTION_PRIMITIVE_NONZERO; the induction is          *)</c>
+<c>(* RATFUNC_REDUCTION_DIVISOR_POLY). For a in av the cofactor q is over av    *)</c>
+<c>(* (FLT/valuationext.ml's Gauss lemma                                        *)</c>
+<c>(* VALUATION_SUBRING_POLY_DIVIDE_PRIMITIVE) and red o p is X - red a times   *)</c>
+<c>(* red o q (VALUATION_SUBRING_REDUCTION_ROOT_INSIDE). For a outside av the   *)</c>
+<c>(* polynomial (-a) q is over av, by a recursion on its coefficients with 1/a *)</c>
+<c>(* in the maximal ideal, and has the same reduction as p                     *)</c>
+<c>(* (VALUATION_SUBRING_REDUCTION_ROOT_OUTSIDE); sp sends the places at a and  *)</c>
+<c>(* at infinity to the same place, so their contributions cancel. The divisor *)</c>
+<c>(* of X - b is RATFUNC_ORD_X_SUB_C (RATFUNC_DIVISOR_X_SUB_C), the image of a *)</c>
+<c>(* frag splits by DEST_FRAG_EXTEND_SPLIT_DIFFERENCE, and div(p/q) = div p -  *)</c>
+<c>(* div q by RATFUNC_DIVISOR_POLY, CURVE_DIVISOR_EQ and CURVE_ORD_DIV. No     *)</c>
+<c>(* factorization into products and no multisets are needed.                  *)</c>
+<c>(*                                                                           *)</c>
+<c>(* As in ratfuncplaces.ml and curveintmodel.ml: l(x) is                      *)</c>
+<c>(* fraction_ring(poly_ring l (:1)), the place at a is ratfunc_place l (X -   *)</c>
+<c>(* a) and the place at infinity is ratfunc_place_infty; a polynomial over av *)</c>
+<c>(* is a polynomial over l with coefficients in av, its reduction is red o p; *)</c>
+<c>(* a coefficient outside the maximal ideal is a nonzero coefficient with     *)</c>
+<c>(* inverse in av; the image of a divisor d under sp is frag_extend (frag_of  *)</c>
+<c>(* o sp) d. Hypotheses are kept where the proof does not need them: sp       *)</c>
+<c>(* sending places of l(x) to places of kr(x) is discarded at the start of    *)</c>
+<c>(* the proof.                                                                *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 1 of the 14 theorems of this file is kept.    *)</c>
+
+<a s=0>needs</a> <a href="ratfuncplaces.ml.html"><g>"FLT/ratfuncplaces.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Polynomials over av and their reductions                                  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The reduction map on av in the operations of l.                           *)</c>
+<k>let</k> <d s=1>VALUATION_SUBRING_REDUCTION_CLAUSES</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>l</v>:A ring) <v>av</v> (<v>kr</v>:B ring) <v>red</v>.
+        <a s=4>valuation_subring</a> <v>l</v> <v>av</v> <a s=5>/\</a>
+        <a s=6>ring_homomorphism</a> (<a s=7>subring_generated</a> <v>l</v> <v>av</v>,<v>kr</v>) <v>red</v>
+        <a s=8>==&gt;</a> <v>av</v> <a s=9>subring_of</a> <v>l</v> <a s=5>/\</a>
+            <v>red</v>(<a s=10>ring_0</a> <v>l</v>) = <a s=10>ring_0</a> <v>kr</v> <a s=5>/\</a> <v>red</v>(<a s=11>ring_1</a> <v>l</v>) = <a s=11>ring_1</a> <v>kr</v> <a s=5>/\</a>
+            (<a s=3>!</a><v>x</v>. <v>x</v> <a s=12>IN</a> <v>av</v> <a s=8>==&gt;</a> <v>red</v> <v>x</v> <a s=12>IN</a> <a s=13>ring_carrier</a> <v>kr</v>) <a s=5>/\</a>
+            (<a s=3>!</a><v>x</v>. <v>x</v> <a s=12>IN</a> <v>av</v> <a s=8>==&gt;</a> <v>red</v>(<a s=14>ring_neg</a> <v>l</v> <v>x</v>) = <a s=14>ring_neg</a> <v>kr</v> (<v>red</v> <v>x</v>)) <a s=5>/\</a>
+            (<a s=3>!</a><v>x</v> <v>y</v>. <v>x</v> <a s=12>IN</a> <v>av</v> <a s=5>/\</a> <v>y</v> <a s=12>IN</a> <v>av</v>
+                   <a s=8>==&gt;</a> <v>red</v>(<a s=15>ring_add</a> <v>l</v> <v>x</v> <v>y</v>) = <a s=15>ring_add</a> <v>kr</v> (<v>red</v> <v>x</v>) (<v>red</v> <v>y</v>)) <a s=5>/\</a>
+            (<a s=3>!</a><v>x</v> <v>y</v>. <v>x</v> <a s=12>IN</a> <v>av</v> <a s=5>/\</a> <v>y</v> <a s=12>IN</a> <v>av</v>
+                   <a s=8>==&gt;</a> <v>red</v>(<a s=16>ring_sub</a> <v>l</v> <v>x</v> <v>y</v>) = <a s=16>ring_sub</a> <v>kr</v> (<v>red</v> <v>x</v>) (<v>red</v> <v>y</v>)) <a s=5>/\</a>
+            (<a s=3>!</a><v>x</v> <v>y</v>. <v>x</v> <a s=12>IN</a> <v>av</v> <a s=5>/\</a> <v>y</v> <a s=12>IN</a> <v>av</v>
+                   <a s=8>==&gt;</a> <v>red</v>(<a s=17>ring_mul</a> <v>l</v> <v>x</v> <v>y</v>) = <a s=17>ring_mul</a> <v>kr</v> (<v>red</v> <v>x</v>) (<v>red</v> <v>y</v>))`</t>,
+  <a s=18>REPEAT</a> <a s=19>GEN_TAC</a> <a s=20>THEN</a> <a s=21>STRIP_TAC</a> <a s=20>THEN</a>
+  <a s=22>SUBGOAL_THEN</a> <t>`(av:A-&gt;bool) <a s=9>subring_of</a> l`</t> <a s=23>ASSUME_TAC</a> <a s=24>THENL</a>
+   [<a s=25>ASM_MESON_TAC</a>[<a s=26>valuation_subring</a>]; <a s=27>ALL_TAC</a>] <a s=20>THEN</a>
+  <a s=28>FIRST_ASSUM</a>(<a s=23>ASSUME_TAC</a> <a s=29>o</a> <a s=30>MATCH_MP</a> <a s=31>CARRIER_SUBRING_GENERATED_SUBRING</a>) <a s=20>THEN</a>
+  <a s=32>MP_TAC</a>(<a s=33>ISPECL</a> [<t>`<a s=7>subring_generated</a> l (av:A-&gt;bool)`</t>; <t>`kr:B ring`</t>;
+                 <t>`red:A-&gt;B`</t>] <a s=34>RING_HOMOMORPHISM_0</a>) <a s=20>THEN</a>
+  <a s=32>MP_TAC</a>(<a s=33>ISPECL</a> [<t>`<a s=7>subring_generated</a> l (av:A-&gt;bool)`</t>; <t>`kr:B ring`</t>;
+                 <t>`red:A-&gt;B`</t>] <a s=35>RING_HOMOMORPHISM_1</a>) <a s=20>THEN</a>
+  <a s=32>MP_TAC</a>(<a s=33>ISPECL</a> [<t>`<a s=7>subring_generated</a> l (av:A-&gt;bool)`</t>; <t>`kr:B ring`</t>;
+                 <t>`red:A-&gt;B`</t>] <a s=36>RING_HOMOMORPHISM_NEG</a>) <a s=20>THEN</a>
+  <a s=32>MP_TAC</a>(<a s=33>ISPECL</a> [<t>`<a s=7>subring_generated</a> l (av:A-&gt;bool)`</t>; <t>`kr:B ring`</t>;
+                 <t>`red:A-&gt;B`</t>] <a s=37>RING_HOMOMORPHISM_ADD</a>) <a s=20>THEN</a>
+  <a s=32>MP_TAC</a>(<a s=33>ISPECL</a> [<t>`<a s=7>subring_generated</a> l (av:A-&gt;bool)`</t>; <t>`kr:B ring`</t>;
+                 <t>`red:A-&gt;B`</t>] <a s=38>RING_HOMOMORPHISM_SUB</a>) <a s=20>THEN</a>
+  <a s=32>MP_TAC</a>(<a s=33>ISPECL</a> [<t>`<a s=7>subring_generated</a> l (av:A-&gt;bool)`</t>; <t>`kr:B ring`</t>;
+                 <t>`red:A-&gt;B`</t>] <a s=39>RING_HOMOMORPHISM_MUL</a>) <a s=20>THEN</a>
+  <a s=40>ASM_REWRITE_TAC</a>[<a s=41>CONJUNCT2</a> <a s=42>SUBRING_GENERATED</a>; <a s=43>RING_SUB_SUBRING_GENERATED</a>] <a s=20>THEN</a>
+  <a s=18>REPEAT</a> <a s=44>DISCH_TAC</a> <a s=20>THEN</a> <a s=40>ASM_REWRITE_TAC</a>[] <a s=20>THEN</a>
+  <a s=45>X_GEN_TAC</a> <t>`x:A`</t> <a s=20>THEN</a> <a s=44>DISCH_TAC</a> <a s=20>THEN</a>
+  <a s=46>MATCH_MP_TAC</a> <a s=47>RING_HOMOMORPHISM_IN_CARRIER</a> <a s=20>THEN</a>
+  <a s=48>EXISTS_TAC</a> <t>`<a s=7>subring_generated</a> l (av:A-&gt;bool)`</t> <a s=20>THEN</a> <a s=40>ASM_REWRITE_TAC</a>[]);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[2574,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2939,"../../hol-light/ANT/valuation_ring.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3068,"../../hol-light/sets.ml.html"],[3053,"../../hol-light/meson.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3069,"../../hol-light/simp.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,47,0],[2,907,115],[3,244,70],[4,111,48],[3,98,68],[5,6139,2705],[5,3193,2697],[3,159,69],[5,3184,2696],[5,49,2674],[5,53,2675],[6,39,680],[5,45,2673],[5,57,2676],[5,61,2677],[5,69,2679],[5,65,2678],[2,183,16],[2,518,65],[2,134,8],[2,688,89],[2,705,92],[2,249,32],[2,134,9],[7,979,70],[4,110,1],[2,177,14],[2,273,38],[8,28,7],[9,501,17],[5,3498,400],[2,446,58],[3,294,36],[5,6288,653],[5,6292,654],[5,6296,655],[5,6303,656],[5,6317,658],[5,6310,657],[10,675,59],[3,136,14],[5,3295,375],[5,3329,377],[2,432,57],[2,472,62],[2,582,73],[5,6282,652],[2,474,64]];window.HOLDOC_SETS=[];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

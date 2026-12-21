@@ -1,0 +1,1 @@
+HOLDOC.defs(1048,[["theorem","MAZUR_FREY_SMALL","|- !(k:A ring) a b c p.\n        qbar_setting k /\\ frey_package(a,b,c,p) /\\ p <= 13\n        ==> ec_mod_rep_irreducible k (frey_curve_int(a,b,c,p)) p","FLT/mazur_frey_small.ml:22"]]);

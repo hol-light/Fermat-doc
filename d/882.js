@@ -1,0 +1,1 @@
+HOLDOC.defs(882,[["value","hopfpointcount_saved_interface","","FLT/hopfpointcount.ml:19"],["theorem","RATIONAL_FIELD_HOMOMORPHISM_CHAR_0_EXISTS","|- !k:A ring.\n     field k /\\ ring_char k = 0\n     ==> ?h. ring_homomorphism(rational_field,k) h /\\\n             !n. h(real_of_int n) = ring_of_int k n","FLT/hopfpointcount.ml:26"]]);

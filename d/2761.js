@@ -1,0 +1,1 @@
+HOLDOC.defs(2761,[["theorem","FIELD_EXTENSION_IMAGE_NONZERO","|- !k l (h:A->B) x.\n        field_extension (k,l) h /\\ x IN ring_carrier k /\\ ~(x = ring_0 k)\n        ==> h x IN ring_carrier l /\\ ~(h x = ring_0 l)","Library/fieldtheory_lemmas.ml:8"]]);

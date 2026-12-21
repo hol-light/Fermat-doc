@@ -1,0 +1,1 @@
+HOLDOC.defs(1767,[["value","mg_red_frobquadend_saved_tie","","FLT/mg_red_frobquadend.ml:10"],["value","mg_red_frobquadend_saved_interface","","FLT/mg_red_frobquadend.ml:255"],["value","FROBENIUS_QUADRATIC_TATE_MODULE_JONE","","FLT/mg_red_frobquadend.ml:259"]]);

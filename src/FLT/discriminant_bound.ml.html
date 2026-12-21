@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/discriminant_bound.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/discriminant_bound.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/discriminant_bound.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (2)</summary><ul class="outline"><li class="k-theorem"><a href="#L151" title="NUMBER_FIELD_DISCRIMINANT_SQUARE_DIVIDES">NUMBER_FIELD_DISCRIMINANT_SQUARE_DIVIDES</a></li>
+<li class="k-theorem"><a href="#L246" title="NUMBER_FIELD_TAME_UNRAMIFIED_OUTSIDE_THREE">NUMBER_FIELD_TAME_UNRAMIFIED_OUTSIDE_THREE</a></li></ul></details>
+<details open><summary>Loads (10)</summary><ul><li><a href="../../hol-light/ANT/different.ml.html">ANT/different.ml</a></li><li><a href="../../hol-light/ANT/dedekind_valuation.ml.html">ANT/dedekind_valuation.ml</a></li><li><a href="../../hol-light/ANT/infinite_places.ml.html">ANT/infinite_places.ml</a></li><li><a href="../../hol-light/ANT/linear_forms.ml.html">ANT/linear_forms.ml</a></li><li><a href="../../hol-light/ANT/minkowski_theory.ml.html">ANT/minkowski_theory.ml</a></li><li><a href="../../hol-light/Library/ring_det.ml.html">Library/ring_det.ml</a></li><li><a href="../../hol-light/Library/agm.ml.html">Library/agm.ml</a></li><li><a href="../../hol-light/ANT/different_exponent.ml.html">ANT/different_exponent.ml</a></li><li><a href="../../hol-light/ANT/different_extension.ml.html">ANT/different_extension.ml</a></li><li><a href="../../hol-light/ANT/hermite.ml.html">ANT/hermite.ml</a></li></ul></details>
+<details><summary>Loaded by (1)</summary><ul><li><a href="../Elliptic/ecdensity.ml.html">Elliptic/ecdensity.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="288"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* The discriminant bound: a number field of degree at most 16 whose primes  *)</c>
+<c>(* are unramified outside 3 and have ramification index at most 2 above 3    *)</c>
+<c>(* has degree at most 2. The route avoids measure theory: (a) a tame bound   *)</c>
+<c>(* on the different, (b) d^2 divides 3^n, (c) Hermite's inequality for       *)</c>
+<c>(* positive definite real quadratic forms on integer vectors, type-free in   *)</c>
+<c>(* the style of ANT/linear_forms.ml, (d) the form sum_l |e_l(x)|^2 of the    *)</c>
+<c>(* complex embeddings with AM-GM, (e) the numerical range 3 &lt;= n &lt;= 16       *)</c>
+<c>(* (NUMBER_FIELD_TAME_UNRAMIFIED_OUTSIDE_THREE).                             *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Part (a). If p does not divide e = e(P) then the different is not         *)</c>
+<c>(* contained in P^e (NUMBER_FIELD_DIFFERENT_TAME), so with                   *)</c>
+<c>(* NUMBER_FIELD_DIFFERENT_SUBSET_RAMIFICATION of ANT/different.ml the        *)</c>
+<c>(* exponent of P in the different is exactly e - 1. Route: pO = P^e Q with Q *)</c>
+<c>(* the ideal quotient (pO : P^e); Q is not contained in P, P^e + Q = O and   *)</c>
+<c>(* P^e INTER Q = pO, so O/pO is O/P^e x O/Q                                  *)</c>
+<c>(* (RING_ISOMORPHISM_QUOTIENT_RING_INTER) and the trace of O/pO over Z/pZ is *)</c>
+<c>(* the sum of the traces of the factors. On O/P^e the trace is e times the   *)</c>
+<c>(* trace of the residue field O/P (DEDEKIND_ALGEBRA_TRACE_QUOTIENT_POW). As  *)</c>
+<c>(* p does not divide e and the trace of the finite field O/P is not          *)</c>
+<c>(* identically zero, some x IN Q has a trace prime to p                      *)</c>
+<c>(* (ALGEBRA_TRACE_INTEGER_MOD_COMAXIMAL_POW, generalizing                    *)</c>
+<c>(* ALGEBRA_TRACE_INTEGER_MOD_COMAXIMAL of ANT/ramification.ml from e = 1),   *)</c>
+<c>(* and D SUBSET P^e would put x / p in the codifferent, as in                *)</c>
+<c>(* NUMBER_FIELD_DIFFERENT_RAMIFIED.                                          *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The trace of O/P^e. For a uniformizer t (in P but not in P^2) and lifts   *)</c>
+<c>(* b(j) of a basis of O/P over Z/pZ, the cosets of t^(s DIV f) b(s MOD f), s *)</c>
+<c>(* &lt; f * e, form a basis of O/P^e (DEDEKIND_QUOTIENT_POW_FREE_BASIS), where  *)</c>
+<c>(* s DIV f is the level of s. Every element of P^i is a combination of       *)</c>
+<c>(* levels i and above modulo P^e (DEDEKIND_IDEAL_POW_LEVEL_SPAN), the        *)</c>
+<c>(* level-l coefficients of a combination congruent to t^l a modulo P^(l+1)   *)</c>
+<c>(* are the coordinates of a in O/P (DEDEKIND_IDEAL_POW_LEVEL_COEFFS), and    *)</c>
+<c>(* those of an element of P^m vanish below level m                           *)</c>
+<c>(* (DEDEKIND_IDEAL_POW_LEVEL_INDEPENDENT); all three rest on                 *)</c>
+<c>(* DEDEKIND_UNIFORMIZER_CRITERION of ANT/dedekind_valuation.ml. So           *)</c>
+<c>(* multiplication by x is block triangular with the matrix of x on O/P on    *)</c>
+<c>(* each of the e diagonal blocks.                                            *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Part (b). If p is an odd prime and every nonzero prime P of O has e(P)    *)</c>
+<c>(* &lt;= 2 when p IN P and e(P) &lt;= 1 otherwise, then d_K^2 divides p^n          *)</c>
+<c>(* (NUMBER_FIELD_DISCRIMINANT_SQUARE_DIVIDES): by (a) the exponent of P in   *)</c>
+<c>(* the different D is at most e(P) - 1 above p and 0 elsewhere               *)</c>
+<c>(* (NUMBER_FIELD_DIFFERENT_RAMIFIED), so 2 v_P(D) &lt;= v_P(pO) for all P, pO   *)</c>
+<c>(* SUBSET D^2 (DEDEKIND_IDEAL_SUBSET_VALUATION), and the norms N(D)^2 =      *)</c>
+<c>(* d_K^2 (NUMBER_FIELD_IDEAL_NORM_DIFFERENT) and N(pO) = p^n                 *)</c>
+<c>(* (RING_OF_INTEGERS_IDEAL_NORM_INTEGER) divide.                             *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Part (c). Hermite's inequality, type-free (HERMITE_INEQUALITY): if A is a *)</c>
+<c>(* real symmetric matrix indexed by a finite nonempty set s with n elements  *)</c>
+<c>(* and the form Q(x) = sum_i sum_j A i j x_i x_j is positive definite, then  *)</c>
+<c>(* some nonzero integer vector x has Q(x)^(2 n) &lt;= (4/3)^(n (n - 1))         *)</c>
+<c>(* det(A)^2, that is Q(x) &lt;= (4/3)^((n - 1) / 2) det(A)^(1 / n).             *)</c>
+<c>(* Route (Hermite): an integer vector x of least nonzero value m = Q(x)      *)</c>
+<c>(* exists (QUADRATIC_FORM_FINITE_INTEGER_POINTS,                             *)</c>
+<c>(* QUADRATIC_FORM_MINIMAL_VECTOR) and is primitive                           *)</c>
+<c>(* (QUADRATIC_FORM_MINIMAL_PRIMITIVE), so it is the column a of an integer   *)</c>
+<c>(* matrix U with |det U| = 1 (INT_PRIMITIVE_UNIMODULAR_COLUMN, Euclid's      *)</c>
+<c>(* algorithm on the coordinates). The congruent form B = U^T A U             *)</c>
+<c>(* (QUADRATIC_FORM_CHANGE_BASIS, QUADRATIC_FORM_CONGRUENT_POSITIVE) has B a  *)</c>
+<c>(* a = m, det B = det A (REAL_DET_CONGRUENT_MATRIX) and the same nonzero     *)</c>
+<c>(* integer values. Completing the square at a                                *)</c>
+<c>(* (QUADRATIC_FORM_COMPLETE_SQUARE) leaves the Schur complement S on s       *)</c>
+<c>(* DELETE a, positive definite (QUADRATIC_FORM_SCHUR_POSITIVE) with det B =  *)</c>
+<c>(* m det S (REAL_DET_SCHUR_COMPLEMENT); induction gives a nonzero integer y  *)</c>
+<c>(* for S, and rounding the a-coordinate (REAL_INT_ROUND_HALF) gives m &lt;= m / *)</c>
+<c>(* 4 + Q_S(y), so ((3 / 4) m)^(2 (n - 1)) &lt;= (4/3)^((n - 1) (n - 2)) (det A  *)</c>
+<c>(* / m)^2.                                                                   *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Part (d). For a number field of degree n, n^(2 n) &lt;= (4/3)^(n (n - 1))    *)</c>
+<c>(* d_K^2 (NUMBER_FIELD_DISCRIMINANT_HERMITE_BOUND). For an integral basis w  *)</c>
+<c>(* and an enumeration e_0, ..., e_(n-1) of the complex embeddings, G i j =   *)</c>
+<c>(* Re(sum_l cnj(e_l(w_i)) e_l(w_j)) is the matrix of the positive definite   *)</c>
+<c>(* form sum_l |e_l(x)|^2 (COMPLEX_NORM_POW_2_VSUM_FORM), the sums are real   *)</c>
+<c>(* since conjugation permutes the embeddings                                 *)</c>
+<c>(* (COMPLEX_EMBEDDINGS_VSUM_CNJ_REAL), and det G = |det(e_l(w_j))|^2 = |d_K| *)</c>
+<c>(* (NUMBER_FIELD_EMBEDDING_GRAM_DET, from                                    *)</c>
+<c>(* NUMBER_FIELD_DISCRIMINANT_EMBEDDINGS). Hermite gives a nonzero x in O     *)</c>
+<c>(* with Q(x)^(2 n) &lt;= (4/3)^(n (n - 1)) d_K^2, and by AM-GM (AGM of          *)</c>
+<c>(* Library/agm.ml) Q(x)^n &gt;= n^n (prod_l |e_l(x)|)^2 = n^n N(x)^2 &gt;= n^n     *)</c>
+<c>(* (NUMBER_FIELD_EMBEDDINGS_AGM).                                            *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Part (e). NUMBER_FIELD_TAME_UNRAMIFIED_OUTSIDE_THREE: with p = 3, (b)     *)</c>
+<c>(* gives d_K^2 &lt;= 3^n and (d) gives n^(2 n) &lt;= (4/3)^(n (n - 1)) 3^n, which  *)</c>
+<c>(* fails for each n with 3 &lt;= n &lt;= 16 (checked numerically; the margin is    *)</c>
+<c>(* smallest at n = 16, where 16^32 3^224 &gt; 4^240, and the inequality holds   *)</c>
+<c>(* again from n = 17), so n &lt;= 2.                                            *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Uses: ANT/different.ml (the different and the codifferent; with it        *)</c>
+<c>(* ANT/ramification.ml, ANT/finite_field_trace.ml and ANT/trace_form.ml),    *)</c>
+<c>(* ANT/dedekind_valuation.ml (DEDEKIND_UNIFORMIZER_CRITERION),               *)</c>
+<c>(* Library/ring_det.ml (free bases, coordinates, mul_matrix, algebra_trace,  *)</c>
+<c>(* ring_det and its multiplicativity), and through these Library/floor.ml    *)</c>
+<c>(* (floor) and Library/isum.ml; ANT/infinite_places.ml (the complex          *)</c>
+<c>(* embeddings, NUMBER_FIELD_DISCRIMINANT_EMBEDDINGS,                         *)</c>
+<c>(* NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_EMBEDDINGS), Library/agm.ml (AGM),      *)</c>
+<c>(* ANT/linear_forms.ml and ANT/minkowski_theory.ml (the quadratic form       *)</c>
+<c>(* lemmas and COMPLEX_NORM_POW_2_VSUM_FORM).                                 *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 2 of the 5 theorems of this file are kept.    *)</c>
+
+<a s=0>needs</a> <a href="../../hol-light/ANT/different.ml.html"><g>"ANT/different.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/ANT/dedekind_valuation.ml.html"><g>"ANT/dedekind_valuation.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/ANT/infinite_places.ml.html"><g>"ANT/infinite_places.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/ANT/linear_forms.ml.html"><g>"ANT/linear_forms.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/ANT/minkowski_theory.ml.html"><g>"ANT/minkowski_theory.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/Library/ring_det.ml.html"><g>"Library/ring_det.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/Library/agm.ml.html"><g>"Library/agm.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/ANT/different_exponent.ml.html"><g>"ANT/different_exponent.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/ANT/different_extension.ml.html"><g>"ANT/different_extension.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/ANT/hermite.ml.html"><g>"ANT/hermite.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Sums over {s | s &lt; f * e} by levels s DIV f.                              *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The terms of one level l of a sum over {s | s &lt; f * e} (from              *)</c>
+<c>(* RING_SUM_MOD_DIV of Library/ring_det.ml).                                 *)</c>
+
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Characteristic of quotients, lifted combinations, sums in ideals.         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The coset of an integer combination of lifts b i of elements g i of r/j   *)</c>
+<c>(* is the combination of the g i.                                            *)</c>
+
+<c>(* Dropping terms in j from a sum congruent to y modulo j.                   *)</c>
+
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A basis of r/P^e from a basis of r/P over Z/pZ and a uniformizer.         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The trace of r/P^e is e times the trace of the residue field.             *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Tame ramification and the different.                                      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* If p does not divide e(P) then the different is not contained in P^e(P):  *)</c>
+<c>(* the exponent of P in the different is e(P) - 1 (tame ramification).       *)</c>
+
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The discriminant when the ramification is at most tame of index 2.        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=1>NUMBER_FIELD_DISCRIMINANT_SQUARE_DIVIDES</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v>:A ring p.
+        <a s=4>number_field</a> <v>k</v> <a s=5>/\</a> <a s=6>prime</a> p <a s=5>/\</a> <a s=7>~</a>(p = 2) <a s=5>/\</a>
+        (<a s=3>!</a><v>P</v>. <a s=8>prime_ideal</a> (<a s=9>ring_of_integers</a> <v>k</v>) <v>P</v> <a s=5>/\</a> <a s=7>~</a>(<v>P</v> = {<a s=10>ring_0</a> <v>k</v>})
+             <a s=11>==&gt;</a> <a s=12>ramification_index</a> (<a s=13>integer_ring</a>,<a s=9>ring_of_integers</a> <v>k</v>)
+                   (<a s=14>ring_of_int</a> <v>k</v>) <v>P</v>
+                 <m c=0>&lt;=</m> (if <a s=18>ring_of_num</a> <v>k</v> p <a s=19>IN</a> <v>P</v> then 2 else 1))
+        <a s=11>==&gt;</a> <a s=20>number_field_discriminant</a> <v>k</v> <m c=1>pow</m> 2 <m c=2>divides</m>
+            <m c=3>&amp;</m>p <m c=1>pow</m> <a s=29>extension_degree</a> (<a s=30>subfield_generated</a> <v>k</v> {},<v>k</v>) <a s=31>I</a>`</t>,
+  <a s=32>REPEAT</a> <a s=33>STRIP_TAC</a> <a s=34>THEN</a>
+  <a s=35>FIRST_ASSUM</a>(<a s=36>ASSUME_TAC</a> <a s=37>o</a> <a s=38>MATCH_MP</a> <a s=39>DEDEKIND_RING_OF_INTEGERS</a>) <a s=34>THEN</a>
+  <a s=40>ABBREV_TAC</a>
+   <t>`q = <a s=41>ideal_generated</a> (<a s=9>ring_of_integers</a> k) {<a s=18>ring_of_num</a> k p:A}`</t> <a s=34>THEN</a>
+  <a s=40>ABBREV_TAC</a>
+   <t>`D = <a s=42>number_field_different</a> (<a s=30>subfield_generated</a> k {},k)
+          (<a s=31>I</a>:A-&gt;A)`</t> <a s=34>THEN</a>
+  <a s=43>SUBGOAL_THEN</a>
+   <t>`<a s=44>ring_ideal</a> (<a s=9>ring_of_integers</a> k) (D:A-&gt;bool) <a s=5>/\</a> <a s=7>~</a>(D = {<a s=10>ring_0</a> k})`</t>
+  <a s=45>STRIP_ASSUME_TAC</a> <a s=46>THENL</a>
+   [<a s=47>EXPAND_TAC</a> <g>"D"</g> <a s=34>THEN</a>
+    <a s=48>ASM_SIMP_TAC</a>[<a s=49>RING_IDEAL_NUMBER_FIELD_DIFFERENT</a>;
+                 <a s=50>NUMBER_FIELD_DIFFERENT_NONZERO</a>; <a s=51>FIELD_SUBFIELD_GENERATED</a>;
+                 <a s=52>NUMBER_FIELD_IMP_FIELD</a>; <a s=53>RING_HOMOMORPHISM_SUBFIELD_INCLUSION</a>];
+    <a s=54>ALL_TAC</a>] <a s=34>THEN</a>
+  <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`k:A ring`</t>; <t>`p:num`</t>]
+    <a s=57>RING_OF_INTEGERS_IDEAL_GENERATED_PRIME</a>) <a s=34>THEN</a>
+  <a s=58>ASM_REWRITE_TAC</a>[] <a s=34>THEN</a> <a s=33>STRIP_TAC</a> <a s=34>THEN</a>
+  <a s=43>SUBGOAL_THEN</a> <t>`<a s=44>ring_ideal</a> (<a s=9>ring_of_integers</a> k) (q:A-&gt;bool)`</t> <a s=36>ASSUME_TAC</a> <a s=46>THENL</a>
+   [<a s=47>EXPAND_TAC</a> <g>"q"</g> <a s=34>THEN</a> <a s=59>REWRITE_TAC</a>[<a s=60>RING_IDEAL_IDEAL_GENERATED</a>]; <a s=54>ALL_TAC</a>] <a s=34>THEN</a>
+  <a s=43>SUBGOAL_THEN</a> <t>`(q:A-&gt;bool) <a s=61>SUBSET</a> <a s=62>ideal_pow</a> (<a s=9>ring_of_integers</a> k) D 2`</t>
+  <a s=36>ASSUME_TAC</a> <a s=46>THENL</a>
+   [<a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`<a s=9>ring_of_integers</a> k:A ring`</t>; <t>`q:A-&gt;bool`</t>;
+                   <t>`<a s=62>ideal_pow</a> (<a s=9>ring_of_integers</a> k) (D:A-&gt;bool) 2`</t>]
+      <a s=63>DEDEKIND_IDEAL_SUBSET_VALUATION</a>) <a s=34>THEN</a>
+    <a s=48>ASM_SIMP_TAC</a>[<a s=64>RING_IDEAL_IDEAL_POW</a>; <a s=65>IDEAL_POW_EQ_ZERO</a>;
+                 <a s=66>DEDEKIND_IMP_INTEGRAL_DOMAIN</a>; <a s=67>RING_OF_INTEGERS</a>; <a s=68>ARITH_EQ</a>] <a s=34>THEN</a>
+    <a s=69>DISCH_THEN</a> <a s=70>SUBST1_TAC</a> <a s=34>THEN</a> <a s=71>X_GEN_TAC</a> <t>`P:A-&gt;bool`</t> <a s=34>THEN</a> <a s=33>STRIP_TAC</a> <a s=34>THEN</a>
+    <a s=48>ASM_SIMP_TAC</a>[<a s=72>IDEAL_VALUATION_IDEAL_POW</a>; <a s=67>RING_OF_INTEGERS</a>] <a s=34>THEN</a>
+    <a s=73>FIRST_X_ASSUM</a>(<a s=55>MP_TAC</a> <a s=37>o</a> <a s=74>SPEC</a> <t>`P:A-&gt;bool`</t> <a s=37>o</a> <a s=75>check</a> (<a s=76>is_forall</a> <a s=37>o</a> <a s=77>concl</a>)) <a s=34>THEN</a>
+    <a s=58>ASM_REWRITE_TAC</a>[] <a s=34>THEN</a>
+    <a s=78>ASM_CASES_TAC</a> <t>`<a s=18>ring_of_num</a> k p <a s=19>IN</a> (P:A-&gt;bool)`</t> <a s=34>THEN</a> <a s=58>ASM_REWRITE_TAC</a>[] <a s=34>THEN</a>
+    <a s=79>DISCH_TAC</a> <a s=46>THENL</a>
+     [<a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`<a s=9>ring_of_integers</a> k:A ring`</t>; <t>`P:A-&gt;bool`</t>; <t>`p:num`</t>]
+        <a s=80>RAMIFICATION_INDEX_PRIME</a>) <a s=34>THEN</a>
+      <a s=58>ASM_REWRITE_TAC</a>[<a s=67>RING_OF_INTEGERS</a>] <a s=34>THEN</a> <a s=69>DISCH_THEN</a>(<a s=70>SUBST1_TAC</a> <a s=37>o</a> <a s=81>SYM</a>) <a s=34>THEN</a>
+      <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`k:A ring`</t>; <t>`P:A-&gt;bool`</t>; <t>`p:num`</t>]
+        <a s=82>NUMBER_FIELD_DIFFERENT_TAME</a>) <a s=34>THEN</a>
+      <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`k:A ring`</t>; <t>`P:A-&gt;bool`</t>; <t>`p:num`</t>]
+        <a s=83>NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS_Q</a>) <a s=34>THEN</a>
+      <a s=58>ASM_REWRITE_TAC</a>[] <a s=34>THEN</a>
+      <a s=40>ABBREV_TAC</a> <t>`e = <a s=12>ramification_index</a> (<a s=13>integer_ring</a>,<a s=9>ring_of_integers</a> k)
+                        (<a s=14>ring_of_int</a> k) (P:A-&gt;bool)`</t> <a s=34>THEN</a>
+      <a s=33>STRIP_TAC</a> <a s=34>THEN</a> <a s=84>ANTS_TAC</a> <a s=46>THENL</a>
+       [<a s=43>SUBGOAL_THEN</a> <t>`e = 1 <a s=85>\/</a> e = 2`</t> <a s=55>MP_TAC</a> <a s=46>THENL</a>
+         [<a s=86>ASM_ARITH_TAC</a>; <a s=33>STRIP_TAC</a> <a s=34>THEN</a> <a s=58>ASM_REWRITE_TAC</a>[<a s=87>DIVIDES_ONE</a>]] <a s=34>THEN</a>
+        <a s=88>ASM_SMT_TAC</a>[<a s=89>DIVIDES_PRIME_PRIME</a>; <a s=90>PRIME_2</a>; <a s=91>PRIME_1</a>];
+        <a s=54>ALL_TAC</a>] <a s=34>THEN</a>
+      <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`<a s=9>ring_of_integers</a> k:A ring`</t>; <t>`P:A-&gt;bool`</t>; <t>`D:A-&gt;bool`</t>;
+                     <t>`e:num`</t>] <a s=92>DEDEKIND_IDEAL_SUBSET_POW_VALUATION</a>) <a s=34>THEN</a>
+      <a s=58>ASM_REWRITE_TAC</a>[<a s=67>RING_OF_INTEGERS</a>] <a s=34>THEN</a> <a s=69>DISCH_THEN</a> <a s=70>SUBST1_TAC</a> <a s=34>THEN</a>
+      <a s=86>ASM_ARITH_TAC</a>;
+      <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`<a s=30>subfield_generated</a> k {}:A ring`</t>; <t>`k:A ring`</t>;
+                     <t>`<a s=31>I</a>:A-&gt;A`</t>; <t>`P:A-&gt;bool`</t>]
+        <a s=93>NUMBER_FIELD_DIFFERENT_RAMIFIED</a>) <a s=34>THEN</a>
+      <a s=48>ASM_SIMP_TAC</a>[<a s=51>FIELD_SUBFIELD_GENERATED</a>; <a s=52>NUMBER_FIELD_IMP_FIELD</a>;
+                   <a s=53>RING_HOMOMORPHISM_SUBFIELD_INCLUSION</a>; <a s=94>PRIME_IMP_RING_IDEAL</a>;
+                   <a s=95>RAMIFICATION_INDEX_PRIME_SUBFIELD</a>] <a s=34>THEN</a>
+      <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`<a s=9>ring_of_integers</a> k:A ring`</t>; <t>`P:A-&gt;bool`</t>; <t>`D:A-&gt;bool`</t>;
+                     <t>`1:num`</t>] <a s=92>DEDEKIND_IDEAL_SUBSET_POW_VALUATION</a>) <a s=34>THEN</a>
+      <a s=48>ASM_SIMP_TAC</a>[<a s=67>RING_OF_INTEGERS</a>; <a s=96>IDEAL_POW_1</a>; <a s=94>PRIME_IMP_RING_IDEAL</a>] <a s=34>THEN</a>
+      <a s=69>DISCH_THEN</a> <a s=70>SUBST1_TAC</a> <a s=34>THEN</a> <a s=86>ASM_ARITH_TAC</a>];
+    <a s=54>ALL_TAC</a>] <a s=34>THEN</a>
+  <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`<a s=9>ring_of_integers</a> k:A ring`</t>; <t>`q:A-&gt;bool`</t>;
+                 <t>`<a s=62>ideal_pow</a> (<a s=9>ring_of_integers</a> k) (D:A-&gt;bool) 2`</t>]
+    <a s=97>IDEAL_NORM_SUBSET_DIVIDES</a>) <a s=34>THEN</a>
+  <a s=48>ASM_SIMP_TAC</a>[<a s=64>RING_IDEAL_IDEAL_POW</a>; <a s=98>RING_OF_INTEGERS_FINITE_QUOTIENT</a>] <a s=34>THEN</a>
+  <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`<a s=9>ring_of_integers</a> k:A ring`</t>; <t>`D:A-&gt;bool`</t>; <t>`2:num`</t>]
+    <a s=99>IDEAL_NORM_IDEAL_POW</a>) <a s=34>THEN</a>
+  <a s=48>ASM_SIMP_TAC</a>[<a s=98>RING_OF_INTEGERS_FINITE_QUOTIENT</a>; <a s=67>RING_OF_INTEGERS</a>] <a s=34>THEN</a>
+  <a s=69>DISCH_THEN</a>(<a s=70>SUBST1_TAC</a> <a s=37>o</a> <a s=100>CONJUNCT2</a>) <a s=34>THEN</a>
+  <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`k:A ring`</t>; <t>`<m c=3>&amp;</m>p:int`</t>] <a s=101>RING_OF_INTEGERS_IDEAL_NORM_INTEGER</a>) <a s=34>THEN</a>
+  <a s=48>ASM_SIMP_TAC</a>[<a s=102>INT_OF_NUM_EQ</a>; <a s=103>PRIME_IMP_NZ</a>; <a s=104>RING_OF_INT_OF_NUM</a>; <a s=105>INT_ABS_NUM</a>;
+               <a s=106>NUM_OF_INT_OF_NUM</a>] <a s=34>THEN</a>
+  <a s=69>DISCH_THEN</a> <a s=70>SUBST1_TAC</a> <a s=34>THEN</a>
+  <a s=55>MP_TAC</a>(<a s=107>ISPEC</a> <t>`k:A ring`</t> <a s=108>NUMBER_FIELD_IDEAL_NORM_DIFFERENT</a>) <a s=34>THEN</a>
+  <a s=58>ASM_REWRITE_TAC</a>[] <a s=34>THEN</a> <a s=69>DISCH_THEN</a> <a s=70>SUBST1_TAC</a> <a s=34>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=109>num_divides</a>; <a s=110>GSYM</a> <a s=111>INT_OF_NUM_POW</a>] <a s=34>THEN</a>
+  <a s=112>SIMP_TAC</a>[<a s=113>INT_OF_NUM_OF_INT</a>; <a s=114>INT_ABS_POS</a>; <a s=115>INT_POW2_ABS</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Fields of degree at most 16 that are tamely ramified only above 3.        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* A number field of degree at most 16 whose primes are unramified outside 3 *)</c>
+<c>(* and have ramification index at most 2 above 3 has degree at most 2.       *)</c>
+<k>let</k> <d s=116>NUMBER_FIELD_TAME_UNRAMIFIED_OUTSIDE_THREE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v>:A ring.
+        <a s=4>number_field</a> <v>k</v> <a s=5>/\</a>
+        <a s=29>extension_degree</a> (<a s=30>subfield_generated</a> <v>k</v> {},<v>k</v>) <a s=31>I</a> <m c=0>&lt;=</m> 16 <a s=5>/\</a>
+        (<a s=3>!</a><v>P</v>. <a s=8>prime_ideal</a> (<a s=9>ring_of_integers</a> <v>k</v>) <v>P</v> <a s=5>/\</a> <a s=7>~</a>(<v>P</v> = {<a s=10>ring_0</a> <v>k</v>})
+             <a s=11>==&gt;</a> <a s=12>ramification_index</a> (<a s=13>integer_ring</a>,<a s=9>ring_of_integers</a> <v>k</v>)
+                   (<a s=14>ring_of_int</a> <v>k</v>) <v>P</v>
+                 <m c=0>&lt;=</m> (if <a s=18>ring_of_num</a> <v>k</v> 3 <a s=19>IN</a> <v>P</v> then 2 else 1))
+        <a s=11>==&gt;</a> <a s=29>extension_degree</a> (<a s=30>subfield_generated</a> <v>k</v> {},<v>k</v>) <a s=31>I</a> <m c=0>&lt;=</m> 2`</t>,
+  <a s=32>REPEAT</a> <a s=33>STRIP_TAC</a> <a s=34>THEN</a>
+  <a s=55>MP_TAC</a>(<a s=107>ISPEC</a> <t>`k:A ring`</t> <a s=117>NUMBER_FIELD_DISCRIMINANT_HERMITE_BOUND</a>) <a s=34>THEN</a>
+  <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`k:A ring`</t>; <t>`3`</t>] <a s=1>NUMBER_FIELD_DISCRIMINANT_SQUARE_DIVIDES</a>) <a s=34>THEN</a>
+  <a s=58>ASM_REWRITE_TAC</a>[] <a s=34>THEN</a> <a s=118>CONV_TAC</a>(<a s=119>ONCE_DEPTH_CONV</a> <a s=120>PRIME_CONV</a>) <a s=34>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=68>ARITH_EQ</a>] <a s=34>THEN</a>
+  <a s=40>ABBREV_TAC</a>
+   <t>`n = <a s=29>extension_degree</a> (<a s=30>subfield_generated</a> k {},k:A ring) <a s=31>I</a>`</t> <a s=34>THEN</a>
+  <a s=40>ABBREV_TAC</a> <t>`d = <a s=20>number_field_discriminant</a> (k:A ring)`</t> <a s=34>THEN</a>
+  <a s=69>DISCH_THEN</a>(<a s=55>MP_TAC</a> <a s=37>o</a> <a s=38>MATCH_MP</a> <m c=4>INT_DIVIDES_LE</m>) <a s=34>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=123>INT_POW_EQ_0</a>; <a s=102>INT_OF_NUM_EQ</a>; <a s=68>ARITH_EQ</a>] <a s=34>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=124>INT_ABS_POW</a>; <a s=105>INT_ABS_NUM</a>] <a s=34>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=125>int_le</a>; <a s=126>int_pow_th</a>; <a s=127>int_abs_th</a>; <a s=128>int_of_num_th</a>; <a s=129>REAL_POW2_ABS</a>] <a s=34>THEN</a>
+  <a s=79>DISCH_TAC</a> <a s=34>THEN</a> <a s=79>DISCH_TAC</a> <a s=34>THEN</a>
+  <a s=43>SUBGOAL_THEN</a>
+   <t>`(<m c=3>&amp;</m>n:<a s=130>real</a>) <m c=1>pow</m> (2 <m c=5>*</m> n) <m c=0>&lt;=</m> (<m c=3>&amp;</m>4 <m c=6>/</m> <m c=3>&amp;</m>3) <m c=1>pow</m> (n <m c=5>*</m> (n <m c=7>-</m> 1)) <m c=5>*</m> <m c=3>&amp;</m>3 <m c=1>pow</m> n`</t>
+  <a s=55>MP_TAC</a> <a s=46>THENL</a>
+   [<a s=140>TRANS_TAC</a> <a s=141>REAL_LE_TRANS</a>
+     <t>`(<m c=3>&amp;</m>4 <m c=6>/</m> <m c=3>&amp;</m>3) <m c=1>pow</m> (n <m c=5>*</m> (n <m c=7>-</m> 1)) <m c=5>*</m> real_of_int d <m c=1>pow</m> 2`</t> <a s=34>THEN</a>
+    <a s=58>ASM_REWRITE_TAC</a>[] <a s=34>THEN</a> <a s=142>MATCH_MP_TAC</a> <a s=143>REAL_LE_LMUL</a> <a s=34>THEN</a>
+    <a s=58>ASM_REWRITE_TAC</a>[] <a s=34>THEN</a>
+    <a s=142>MATCH_MP_TAC</a> <a s=144>REAL_POW_LE</a> <a s=34>THEN</a> <a s=118>CONV_TAC</a> <a s=145>REAL_RAT_REDUCE_CONV</a>;
+    <a s=54>ALL_TAC</a>] <a s=34>THEN</a>
+  <a s=59>REWRITE_TAC</a>[<a s=110>GSYM</a> <a s=146>NOT_LT</a>] <a s=34>THEN</a> <a s=79>DISCH_TAC</a> <a s=34>THEN</a> <a s=79>DISCH_TAC</a> <a s=34>THEN</a>
+  <a s=55>MP_TAC</a>(<a s=147>ARITH_RULE</a>
+   <t>`<a s=7>~</a>(n <m c=8>&lt;</m> 3) <a s=5>/\</a> n <m c=0>&lt;=</m> 16
+    <a s=11>==&gt;</a> n = 3 <a s=85>\/</a> n = 4 <a s=85>\/</a> n = 5 <a s=85>\/</a> n = 6 <a s=85>\/</a> n = 7 <a s=85>\/</a> n = 8 <a s=85>\/</a> n = 9 <a s=85>\/</a>
+        n = 10 <a s=85>\/</a> n = 11 <a s=85>\/</a> n = 12 <a s=85>\/</a> n = 13 <a s=85>\/</a> n = 14 <a s=85>\/</a> n = 15 <a s=85>\/</a>
+          n = 16`</t>) <a s=34>THEN</a>
+  <a s=84>ANTS_TAC</a> <a s=46>THENL</a> [<a s=86>ASM_ARITH_TAC</a>; <a s=54>ALL_TAC</a>] <a s=34>THEN</a>
+  <a s=33>STRIP_TAC</a> <a s=34>THEN</a>
+  <a s=151>UNDISCH_TAC</a>
+   <t>`(<m c=3>&amp;</m>n:<a s=130>real</a>) <m c=1>pow</m> (2 <m c=5>*</m> n) <m c=0>&lt;=</m> (<m c=3>&amp;</m>4 <m c=6>/</m> <m c=3>&amp;</m>3) <m c=1>pow</m> (n <m c=5>*</m> (n <m c=7>-</m> 1)) <m c=5>*</m> <m c=3>&amp;</m>3 <m c=1>pow</m> n`</t> <a s=34>THEN</a>
+  <a s=58>ASM_REWRITE_TAC</a>[] <a s=34>THEN</a> <a s=118>CONV_TAC</a> <a s=152>NUM_REDUCE_CONV</a> <a s=34>THEN</a>
+  <a s=118>CONV_TAC</a> <a s=145>REAL_RAT_REDUCE_CONV</a>);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[689,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2907,"../../hol-light/ANT/numfield.ml.html"],[3045,"../../hol-light/int.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[2912,"../../hol-light/ANT/prime_split.ml.html"],[3017,"../../hol-light/arith.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2877,"../../hol-light/ANT/discriminant.ml.html"],[3065,"../../hol-light/realax.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[2754,"zsigmondy.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3029,"../../hol-light/drule.ml.html"],[2924,"../../hol-light/ANT/ring_of_integers.ml.html"],[3069,"../../hol-light/simp.ml.html"],[2874,"../../hol-light/ANT/different.ml.html"],[2891,"../../hol-light/ANT/ideal_arith.ml.html"],[2865,"../../hol-light/ANT/dedekind.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3026,"../../hol-light/class.ml.html"],[3030,"../../hol-light/equal.ml.html"],[2875,"../../hol-light/ANT/different_exponent.ml.html"],[3070,"../../hol-light/smt.ml.html"],[2966,"../../hol-light/Library/prime.ml.html"],[2876,"../../hol-light/ANT/different_extension.ml.html"],[2923,"../../hol-light/ANT/relative_split.ml.html"],[2893,"../../hol-light/ANT/ideal_norm.ml.html"],[2888,"../../hol-light/ANT/hermite.ml.html"],[2965,"../../hol-light/Library/pocklington.ml.html"],[2957,"../../hol-light/Library/integer.ml.html"],[3063,"../../hol-light/real.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[3023,"../../hol-light/calc_rat.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,151,0],[2,907,115],[3,244,70],[4,89,64],[3,98,68],[5,2621,590],[3,429,74],[6,14441,2733],[4,93,65],[6,49,2674],[3,159,69],[7,75,27],[6,21986,2752],[6,508,2683],[5,75,564],[8,274,273],[9,44795,2797],[6,504,2682],[10,39,680],[11,48,18],[5,173,577],[12,1779,260],[13,65,376],[14,1774,234],[5,1184,580],[5,2121,585],[5,87,568],[12,397,242],[15,4365,702],[15,294,694],[16,22,18],[2,183,16],[2,688,89],[2,134,8],[2,273,38],[2,249,32],[17,28,7],[18,501,17],[19,796,18],[20,748,79],[6,4567,2702],[21,103,26],[2,705,92],[6,3847,2698],[2,671,85],[2,134,9],[20,766,80],[20,738,76],[21,108,2],[21,455,11],[15,503,48],[4,356,7],[15,1068,100],[2,177,14],[2,446,58],[3,294,36],[7,302,12],[20,675,59],[20,666,55],[6,4576,522],[10,117,692],[22,912,119],[23,1530,50],[22,945,52],[22,1058,63],[23,102,1],[4,781,27],[24,161,15],[2,639,79],[2,404,53],[2,472,62],[23,1426,45],[2,698,91],[3,249,31],[17,95,20],[25,330,42],[26,492,52],[27,165,18],[2,432,57],[7,189,6],[28,66,7],[29,1224,10],[7,452,16],[2,762,100],[3,373,72],[5,2192,494],[5,2493,514],[30,1875,62],[31,750,137],[31,608,110],[31,599,108],[23,1245,38],[32,1603,9],[6,14501,1202],[33,2743,48],[22,933,50],[34,187,10],[19,748,15],[34,461,16],[3,136,14],[19,780,17],[5,513,234],[31,737,134],[6,522,79],[5,335,56],[5,2080,479],[3,286,35],[21,1121,22],[5,2120,485],[28,373,43],[5,522,243],[20,732,73],[5,2084,480],[5,337,58],[5,529,250],[1,246,1],[35,147,1],[2,350,46],[28,214,31],[36,2594,226],[5,1186,376],[37,867,175],[5,536,257],[5,338,59],[5,74,9],[5,175,32],[5,144,24],[5,89,14],[38,1190,229],[13,1556,379],[5,130,572],[8,146,271],[13,54,373],[12,1783,261],[13,62,375],[5,122,571],[12,1764,255],[8,842,281],[39,2662,1254],[2,603,74],[12,1723,215],[2,582,73],[38,639,136],[38,622,133],[40,425,26],[8,440,75],[5,2159,492],[5,78,565],[12,1767,256],[8,278,274],[2,458,60],[24,1478,40]];window.HOLDOC_SETS=[[15,16,17],[21,22,23,24],[25,26],[27,28],[121,122],[131,132,133],[134,135],[136,137,138,139],[148,149,150]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

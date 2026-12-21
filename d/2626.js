@@ -1,0 +1,1 @@
+HOLDOC.defs(2626,[["value","ssplacesfinite_saved_interface","","FLT/ssplacesfinite.ml:21"],["theorem","SS_PLACES_FINITE","|- !q n (k:A ring).\n        ~(n = 0) /\\ prime q /\\ algebraically_closed_field k /\\\n        ring_char k = q\n        ==> FINITE(ss_places q n k)","FLT/ssplacesfinite.ml:248"]]);

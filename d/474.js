@@ -1,0 +1,1 @@
+HOLDOC.defs(474,[["theorem","MAT2_MUL_RING_MAT2","|- !(x:mat2) (y:mat2). ring_matrix_mul integer_ring x y =\n          group_mul (special_linear_group integer_ring) x y","FLT/cohheckemf.ml:32"],["value","COHCARRIER_HECKE_T_EQ_COHOM1_HECKET","","FLT/cohheckemf.ml:45"],["value","GAMMA0_HECKE_ALGEBRA_POINT_OF_PARABOLIC_EIGENVECTOR","","FLT/cohheckemf.ml:1254"]]);

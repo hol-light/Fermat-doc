@@ -1,0 +1,1 @@
+HOLDOC.defs(2459,[["theorem","EC_SSJSET_CHAR2_EQ_0","|- !(k:A ring) a.\n        field k /\\ ring_char k = 2 /\\ a IN ec_ssjset 2 k /\\\n        ring_pow k a (2 EXP 2) = a\n        ==> a = ring_0 k","FLT/modcurve_ssjsmall.ml:18"],["value","EC_SSJSET_CHAR3_EQ_0","","FLT/modcurve_ssjsmall.ml:106"],["value","EC_SSJSET_ZERO_SMALL_CHAR","","FLT/modcurve_ssjsmall.ml:234"]]);

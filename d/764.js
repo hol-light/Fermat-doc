@@ -1,0 +1,1 @@
+HOLDOC.defs(764,[["theorem","RING_INDEPENDENT_IMAGE_RING_MUL","|- !k l (h:A->B) s v.\n        integral_domain l /\\ ring_homomorphism (k,l) h /\\\n        v IN ring_carrier l /\\ ~(v = ring_0 l) /\\\n        ring_independent (k,l) h s\n        ==> ring_independent (k,l) h (IMAGE (ring_mul l v) s)","FLT/fieldpolybasis.ml:36"]]);

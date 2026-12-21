@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/defcondition.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/defcondition.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/defcondition.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (10)</summary><ul class="outline"><li class="k-theorem"><a href="#L51" title="ARTINIAN_LOCAL_ALGEBRA_FIRST_ORDER">ARTINIAN_LOCAL_ALGEBRA_FIRST_ORDER</a></li>
+<li class="k-definition"><a href="#L96" title="condition_cocycles">condition_cocycles</a></li>
+<li class="k-constant"><a href="#L97" title="condition_cocycles">condition_cocycles</a></li>
+<li class="k-theorem"><a href="#L107" title="CONDITION_COCYCLES_CONJ">CONDITION_COCYCLES_CONJ</a></li>
+<li class="k-theorem"><a href="#L116" title="TANGENT_LIFT_CONDITION_AGREE">TANGENT_LIFT_CONDITION_AGREE</a></li>
+<li class="k-theorem"><a href="#L142" title="TANGENT_COMBINATION_PAIR">TANGENT_COMBINATION_PAIR</a></li>
+<li class="k-theorem"><a href="#L254" title="CONDITION_COCYCLES_PAIR">CONDITION_COCYCLES_PAIR</a></li>
+<li class="k-theorem"><a href="#L556" title="CONDITION_COCYCLES_ZERO">CONDITION_COCYCLES_ZERO</a></li>
+<li class="k-theorem"><a href="#L643" title="DEFORMATIONS_COND_DUAL_NUMBERS">DEFORMATIONS_COND_DUAL_NUMBERS</a></li>
+<li class="k-theorem"><a href="#L703" title="DEFORMATION_CONDITION_TANGENT">DEFORMATION_CONDITION_TANGENT</a></li></ul></details>
+<details open><summary>Loads (3)</summary><ul><li><a href="schlessinger.ml.html">FLT/schlessinger.ml</a></li><li><a href="../Library/representations.ml.html">Library/representations.ml</a></li><li><a href="defcondbase.ml.html">FLT/defcondbase.ml</a></li></ul></details>
+<details><summary>Loaded by (3)</summary><ul><li><a href="contmazur.ml.html">FLT/contmazur.ml</a></li><li><a href="deformationdet.ml.html">FLT/deformationdet.ml</a></li><li><a href="framedlocal.ml.html">FLT/framedlocal.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="1016"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Deformation conditions, the relative theory. For a property Q of lifts    *)</c>
+<c>(* with the closure axioms of defcondbase.ml (Gouvea's Park City lectures,   *)</c>
+<c>(* Lecture 6, Definition 6.1; Mazur's chapter in Cornell-Silverman-Stevens,  *)</c>
+<c>(* Section 23), the universal ring of D_Q is a quotient of that of D         *)</c>
+<c>(* (Gouvea, Theorem 6.1, p. 303): for a class x over S/b, with S = l[[x_s]], *)</c>
+<c>(* the ideals j containing b for which the image of x over S/j has property  *)</c>
+<c>(* Q have a least element (condition_kernel, CONDITION_KERNEL). Applied      *)</c>
+<c>(* levelwise to a pro-couple for D, this gives a pro-couple for D_Q with     *)</c>
+<c>(* larger ideals (DEFORMATION_CONDITION_PROCOUPLE), hence a hull for D_Q     *)</c>
+<c>(* when H^1(G,ad rb) is finite-dimensional (DEFORMATION_CONDITION_HULL). The *)</c>
+<c>(* tangent space D_Q(k[eps]) is the subspace H^1_Q of H^1(G,ad rb) given by  *)</c>
+<c>(* the cocycles c whose first-order lift (1 + eps c) rb has property Q       *)</c>
+<c>(* (condition_cocycles, DEFORMATION_CONDITION_TANGENT; Gouvea, Definition    *)</c>
+<c>(* 6.3, p. 304).                                                             *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The idiom for relative representability: a HOL term cannot quantify over  *)</c>
+<c>(* types, so Q is a predicate at one ring type. The theorems need the        *)</c>
+<c>(* condition at two types only, the quotients S/j where the universal ring   *)</c>
+<c>(* is built and the target ring b, so they take one predicate variable for   *)</c>
+<c>(* each, Q and QB, with the axioms that relate them (lift_condition_joint Q  *)</c>
+<c>(* QB QB, lift_condition_pushforward Q QB); a polymorphic definition, such   *)</c>
+<c>(* as a fixed determinant, supplies both instances.                          *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 8 of the 21 theorems of this file are kept.   *)</c>
+
+<a s=0>needs</a> <a href="schlessinger.ml.html"><g>"FLT/schlessinger.ml"</g></a>;;
+<a s=0>needs</a> <a href="../Library/representations.ml.html"><g>"Library/representations.ml"</g></a>;;
+<a s=0>needs</a> <a href="defcondbase.ml.html"><g>"FLT/defcondbase.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The tangent space of D_Q (Gouvea, Definition 6.3, p. 304; Mazur, Section  *)</c>
+<c>(* 23, pp. 290-291). Through DEFORMATIONS_DUAL_NUMBERS_CROSSED, D(k[eps]) is *)</c>
+<c>(* Z^1(G,ad rb)/B^1(G,ad rb), a cocycle c giving the class of tangent_lift   *)</c>
+<c>(* c, the lift (1 + eps c) rb. The cocycles c for which tangent_lift c has   *)</c>
+<c>(* property Q are condition_cocycles. The first-order ring k[eps_0,eps_1] =  *)</c>
+<c>(* first_order_ring k {0,1} is an Artinian local l-algebra                   *)</c>
+<c>(* (ARTINIAN_LOCAL_ALGEBRA_FIRST_ORDER). For cocycles c1, c2 with property   *)</c>
+<c>(* Q, the lift first_order_lift of (c1,c2) over it has property Q' (a        *)</c>
+<c>(* condition at the type of the first-order rings) by the joint axiom along  *)</c>
+<c>(* the two projections to k[eps], and its pushforward along eps_0 |-&gt; a1     *)</c>
+<c>(* eps, eps_1 |-&gt; a2 eps agrees on the carrier with tangent_lift (a1 c1 + a2 *)</c>
+<c>(* c2) (FIRST_ORDER_LIFT_PUSHFORWARD, TANGENT_COMBINATION_PAIR). So a1 c1 +  *)</c>
+<c>(* a2 c2 has property Q (CONDITION_COCYCLES_PAIR), since property Q passes   *)</c>
+<c>(* between lifts that agree on the carrier (TANGENT_LIFT_CONDITION_AGREE).   *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The cocycles of a conjunction of two conditions are the intersection of   *)</c>
+<c>(* their cocycles (CONDITION_COCYCLES_CONJ).                                 *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=1>ARTINIAN_LOCAL_ALGEBRA_FIRST_ORDER</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>l</v> <v>k</v> (<v>pl</v>:L-&gt;K) (<v>s</v>:V-&gt;bool).
+        <a s=4>residue_map</a> (<v>l</v>,<v>k</v>) <v>pl</v> <a s=5>/\</a> <a s=6>FINITE</a> <v>s</v>
+        <a s=7>==&gt;</a> <a s=8>artinian_local_algebra</a> (<v>l</v>,<v>k</v>,<v>pl</v>)
+              (<a s=9>first_order_ring</a> <v>k</v> <v>s</v>,
+               (\<v>c</v>. <v>pl</v> <v>c</v>,<a s=10>group_id</a>(<a s=11>FST</a>(<a s=12>free_module</a> <v>k</v> <v>s</v>))),<a s=11>FST</a>)`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=17>ASSUME_TAC</a> <a s=18>o</a> <a s=19>MATCH_MP</a> <a s=20>RESIDUE_MAP_FIELD</a>) <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=21>STRIP_ASSUME_TAC</a> <a s=18>o</a> <a s=22>SPEC</a> <t>`s:V-&gt;bool`</t> <a s=18>o</a>
+    <a s=19>MATCH_MP</a> <a s=23>FIRST_ORDER_RING</a>) <a s=15>THEN</a>
+  <a s=24>REWRITE_TAC</a>[<a s=25>artinian_local_algebra</a>] <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[<a s=27>FST</a>] <a s=15>THEN</a>
+  <a s=28>CONJ_TAC</a> <a s=29>THENL</a>
+   [<a s=24>REWRITE_TAC</a>[<a s=30>RESIDUE_MAP_EQ_FIELD</a>; <a s=31>ring_epimorphism</a>] <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=28>CONJ_TAC</a> <a s=29>THENL</a>
+     [<a s=24>REWRITE_TAC</a>[<a s=32>EXTENSION</a>; <a s=33>IN_IMAGE</a>; <a s=34>EXISTS_PAIR_THM</a>; <a s=27>FST</a>; <a s=35>IN_CROSS</a>] <a s=15>THEN</a>
+      <a s=36>MESON_TAC</a>[<a s=37>GROUP_ID</a>];
+      <a s=24>REWRITE_TAC</a>[<a s=38>FORALL_PAIR_THM</a>; <a s=35>IN_CROSS</a>; <a s=27>FST</a>] <a s=15>THEN</a>
+      <a s=39>MAP_EVERY</a> <a s=40>X_GEN_TAC</a> [<t>`x:K`</t>; <t>`m:V-&gt;K`</t>] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+      <a s=24>REWRITE_TAC</a>[<a s=41>first_order_ring</a>] <a s=15>THEN</a>
+      <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=12>free_module</a> (k:K ring) (s:V-&gt;bool)`</t>;
+                     <t>`x:K`</t>; <t>`m:V-&gt;K`</t>] <a s=44>RING_UNIT_TRIVIAL_EXTENSION</a>) <a s=15>THEN</a>
+      <a s=26>ASM_REWRITE_TAC</a>[<a s=45>MODULE_FREE_MODULE</a>] <a s=15>THEN</a> <a s=46>DISCH_THEN</a> <a s=47>SUBST1_TAC</a> <a s=15>THEN</a>
+      <a s=48>ASM_SIMP_TAC</a>[<a s=49>FIELD_UNIT</a>]];
+    <a s=24>REWRITE_TAC</a>[<a s=41>first_order_ring</a>] <a s=15>THEN</a>
+    <a s=50>MATCH_MP_TAC</a> <a s=51>TRIVIAL_EXTENSION_ARTINIAN</a> <a s=15>THEN</a>
+    <a s=48>ASM_SIMP_TAC</a>[<a s=52>FIELD_IMP_ARTINIAN_RING</a>; <a s=45>MODULE_FREE_MODULE</a>] <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=12>free_module</a> (k:K ring) (s:V-&gt;bool)`</t>;
+                   <t>`{<a s=53>ring_0</a> k:K}`</t>] <a s=54>MODULE_MAXIMAL_IDEAL_FINITE_LENGTH</a>) <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=12>free_module</a> (k:K ring) (s:V-&gt;bool)`</t>]
+      <a s=55>NOETHERIAN_MODULE_EQ_FINITELY_GENERATED</a>) <a s=15>THEN</a>
+    <a s=48>ASM_SIMP_TAC</a>[<a s=45>MODULE_FREE_MODULE</a>; <a s=56>MAXIMAL_IDEAL_0</a>; <a s=57>IN_SING</a>;
+                 <a s=58>FIELD_IMP_NOETHERIAN_RING</a>; <a s=59>FINITELY_GENERATED_FREE_MODULE</a>] <a s=15>THEN</a>
+    <a s=60>SUBGOAL_THEN</a> <t>`<a s=61>noetherian_module</a> k (<a s=12>free_module</a> (k:K ring) (s:V-&gt;bool))`</t>
+     (<k>fun</k> th -&gt; <a s=24>REWRITE_TAC</a>[<a href="#L84">th</a>]) <a s=29>THENL</a>
+     [<a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=12>free_module</a> (k:K ring) (s:V-&gt;bool)`</t>]
+        <a s=55>NOETHERIAN_MODULE_EQ_FINITELY_GENERATED</a>) <a s=15>THEN</a>
+      <a s=48>ASM_SIMP_TAC</a>[<a s=45>MODULE_FREE_MODULE</a>; <a s=58>FIELD_IMP_NOETHERIAN_RING</a>;
+                   <a s=59>FINITELY_GENERATED_FREE_MODULE</a>];
+      <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+    <a s=63>ANTS_TAC</a> <a s=29>THENL</a> [<a s=62>ALL_TAC</a>; <a s=64>SIMP_TAC</a>[]] <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=11>FST</a>(<a s=12>free_module</a> (k:K ring) (s:V-&gt;bool))`</t>;
+                   <t>`<a s=65>SND</a>(<a s=12>free_module</a> (k:K ring) (s:V-&gt;bool))`</t>]
+      <a s=66>MODULE_0_SMUL</a>) <a s=15>THEN</a>
+    <a s=24>REWRITE_TAC</a>[<a s=67>PAIR</a>; <a s=45>MODULE_FREE_MODULE</a>] <a s=15>THEN</a> <a s=36>MESON_TAC</a>[]]);;
+
+<k>let</k> <d s=68>condition_cocycles</d> = <m c=0>new_definition</m>
+ <t>`<d s=71>condition_cocycles</d> (G:H group) n (k:K ring) rb (pl:L-&gt;K)
+                     (Q:(K#K)ring#(L-&gt;K#K)#(K#K-&gt;K)-&gt;
+                        (H-&gt;(num-&gt;K#K)-&gt;num-&gt;K#K)-&gt;bool) =
+        {c | c <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> G
+                    (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                   <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+                    (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}) rb rb) <a s=5>/\</a>
+             Q (<a s=79>dual_numbers_ring</a> k,(\<v>x</v>. pl <v>x</v>,<a s=53>ring_0</a> k),<a s=11>FST</a>)
+               (<a s=80>tangent_lift</a> n k rb c)}`</t>;;
+
+<k>let</k> <d s=81>CONDITION_COCYCLES_CONJ</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(G:H group) n (k:K ring) rb (pl:L-&gt;K)
+    (Q1:(K#K)ring#(L-&gt;K#K)#(K#K-&gt;K)-&gt;(H-&gt;(num-&gt;K#K)-&gt;num-&gt;K#K)-&gt;bool) Q2.
+        <a s=71>condition_cocycles</a> G n k rb pl (\<v>x</v> <v>rho</v>. Q1 <v>x</v> <v>rho</v> <a s=5>/\</a> Q2 <v>x</v> <v>rho</v>) =
+        <a s=71>condition_cocycles</a> G n k rb pl Q1 <a s=82>INTER</a>
+        <a s=71>condition_cocycles</a> G n k rb pl Q2`</t>,
+  <a s=24>REWRITE_TAC</a>[<a s=68>condition_cocycles</a>; <a s=32>EXTENSION</a>; <a s=83>IN_INTER</a>; <a s=84>IN_ELIM_THM</a>] <a s=15>THEN</a>
+  <a s=85>SMT_TAC</a>[]);;
+
+<k>let</k> <d s=86>TANGENT_LIFT_CONDITION_AGREE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>G</v>:H group) <v>n</v> (<v>k</v>:K ring) <v>rb</v> <v>l</v> (<v>pl</v>:L-&gt;K) <v>Q</v> <v>rho</v> <v>c</v>.
+        <a s=4>residue_map</a> (<v>l</v>,<v>k</v>) <v>pl</v> <a s=5>/\</a>
+        <a s=87>group_module</a> <v>k</v> <v>G</v> (<a s=12>free_module</a> <v>k</v> {i:num | i <m c=1>&lt;</m> <v>n</v>}) <v>rb</v> <a s=5>/\</a>
+        <a s=88>lift_condition_strict</a> <v>G</v> <v>n</v> <v>k</v> <v>rb</v> (<v>l</v>,<v>pl</v>) <v>Q</v> <a s=5>/\</a>
+        <v>c</v> <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> <v>G</v>
+               (<a s=74>hom_module</a> <v>k</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>},
+                              <a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>}))
+               (<a s=78>hom_module_action</a> <v>G</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>}) <v>rb</v> <v>rb</v>) <a s=5>/\</a>
+        <a s=89>deformation_lift</a> <v>G</v> <v>n</v> <v>k</v> <v>rb</v> (<a s=79>dual_numbers_ring</a> <v>k</v>) <a s=11>FST</a> <v>rho</v> <a s=5>/\</a>
+        (<a s=3>!</a><v>g</v> <v>z</v>. <v>g</v> <a s=72>IN</a> <a s=90>group_carrier</a> <v>G</v> <a s=5>/\</a>
+               <v>z</v> <a s=72>IN</a> <a s=90>group_carrier</a>(<a s=11>FST</a>(<a s=12>free_module</a> (<a s=79>dual_numbers_ring</a> <v>k</v>)
+                                        {i | i <m c=1>&lt;</m> <v>n</v>}))
+               <a s=7>==&gt;</a> <v>rho</v> <v>g</v> <v>z</v> = <a s=80>tangent_lift</a> <v>n</v> <v>k</v> <v>rb</v> <v>c</v> <v>g</v> <v>z</v>)
+        <a s=7>==&gt;</a> (<v>Q</v> (<a s=79>dual_numbers_ring</a> <v>k</v>,(\<v>x</v>. <v>pl</v> <v>x</v>,<a s=53>ring_0</a> <v>k</v>),<a s=11>FST</a>) <v>rho</v> &lt;=&gt;
+             <v>Q</v> (<a s=79>dual_numbers_ring</a> <v>k</v>,(\<v>x</v>. <v>pl</v> <v>x</v>,<a s=53>ring_0</a> <v>k</v>),<a s=11>FST</a>)
+               (<a s=80>tangent_lift</a> <v>n</v> <v>k</v> <v>rb</v> <v>c</v>))`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=91>GEN_REWRITE_RULE</a> <a s=92>I</a> [<a s=93>lift_condition_strict</a>]) <a s=15>THEN</a>
+  <a s=46>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=94>EQ_TAC</a> <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a> <a s=50>MATCH_MP_TAC</a> <a href="#L135">th</a>) <a s=29>THENL</a>
+   [<a s=96>EXISTS_TAC</a> <t>`rho:H-&gt;(num-&gt;K#K)-&gt;num-&gt;K#K`</t>;
+    <a s=96>EXISTS_TAC</a> <t>`<a s=80>tangent_lift</a> n (k:K ring) (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) c`</t>] <a s=15>THEN</a>
+  <a s=48>ASM_SIMP_TAC</a>[<a s=97>ARTINIAN_LOCAL_ALGEBRA_DUAL_NUMBERS</a>;
+               <a s=98>TANGENT_LIFT_DEFORMATION_LIFT</a>] <a s=15>THEN</a>
+  <a s=50>MATCH_MP_TAC</a> <a s=99>STRICTLY_EQUIVALENT_LIFTS_AGREE</a> <a s=15>THEN</a> <a s=48>ASM_SIMP_TAC</a>[]);;
+
+<k>let</k> <d s=100>TANGENT_COMBINATION_PAIR</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>G</v>:H group) <v>n</v> (<v>k</v>:K ring) <v>rb</v> <v>c1</v> <v>c2</v> <v>b</v>.
+        <a s=87>group_module</a> <v>k</v> <v>G</v> (<a s=12>free_module</a> <v>k</v> {i:num | i <m c=1>&lt;</m> <v>n</v>}) <v>rb</v> <a s=5>/\</a>
+        <v>c1</v> <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> <v>G</v>
+               (<a s=74>hom_module</a> <v>k</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>},
+                              <a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>}))
+               (<a s=78>hom_module_action</a> <v>G</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>}) <v>rb</v> <v>rb</v>) <a s=5>/\</a>
+        <v>c2</v> <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> <v>G</v>
+               (<a s=74>hom_module</a> <v>k</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>},
+                              <a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>}))
+               (<a s=78>hom_module_action</a> <v>G</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>}) <v>rb</v> <v>rb</v>) <a s=5>/\</a>
+        <v>b</v> 0 <a s=72>IN</a> <a s=101>ring_carrier</a> <v>k</v> <a s=5>/\</a> <v>b</v> 1 <a s=72>IN</a> <a s=101>ring_carrier</a> <v>k</v>
+        <a s=7>==&gt;</a> <a s=102>tangent_combination</a> <v>n</v> <v>k</v> <v>G</v> {0,1} (\<v>v</v>. if <v>v</v> = 0 then <v>c1</v> else <v>c2</v>) <v>b</v> =
+            <a s=103>group_mul</a> (<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> <v>G</v>)
+                            (\<v>g</v>. <a s=74>hom_module</a> <v>k</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>},
+                                               <a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>}))))
+              (<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> <v>G</v>)
+                    (\<v>g</v>. <a s=74>hom_module</a> <v>k</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>},
+                                       <a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>})))
+                 (<v>b</v> 0) <v>c1</v>)
+              (<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> <v>G</v>)
+                    (\<v>g</v>. <a s=74>hom_module</a> <v>k</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>},
+                                       <a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>})))
+                 (<v>b</v> 1) <v>c2</v>) <a s=5>/\</a>
+            <a s=102>tangent_combination</a> <v>n</v> <v>k</v> <v>G</v> {0,1} (\<v>v</v>. if <v>v</v> = 0 then <v>c1</v> else <v>c2</v>) <v>b</v>
+            <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> <v>G</v>
+                 (<a s=74>hom_module</a> <v>k</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>},
+                                <a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>}))
+                 (<a s=78>hom_module_action</a> <v>G</v> (<a s=12>free_module</a> <v>k</v> {i | i <m c=1>&lt;</m> <v>n</v>}) <v>rb</v> <v>rb</v>)`</t>,
+  <a s=13>REPEAT</a> <a s=105>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>; <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+                 <t>`{0,1}:num-&gt;bool`</t>;
+                 <t>`\<v>v</v>:num. if <v>v</v> = 0 then (c1:H-&gt;(num-&gt;K)-&gt;num-&gt;K) else c2`</t>;
+                 <t>`b:num-&gt;K`</t>] <a s=106>TANGENT_COMBINATION_PRODUCT</a>) <a s=15>THEN</a>
+  <a s=63>ANTS_TAC</a> <a s=29>THENL</a>
+   [<a s=26>ASM_REWRITE_TAC</a>[<a s=107>FINITE_INSERT</a>; <a s=108>FINITE_EMPTY</a>; <a s=109>FORALL_IN_INSERT</a>;
+                    <a s=110>NOT_IN_EMPTY</a>; <a s=111>ARITH_EQ</a>];
+    <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[]] <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=19>MATCH_MP</a> <a s=112>GROUP_MODULE_HOM_MODULE</a> <a s=18>o</a> <a s=113>W</a> <a s=114>CONJ</a>) <a s=15>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=17>ASSUME_TAC</a> <a s=18>o</a> <a s=19>MATCH_MP</a> <a s=115>SUBMODULE_CROSSED_HOMOMORPHISMS</a>) <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=12>free_module</a> (k:K ring) {i:num | i <m c=1>&lt;</m> n}`</t>;
+                 <t>`<a s=12>free_module</a> (k:K ring) {i:num | i <m c=1>&lt;</m> n}`</t>] <a s=116>HOM_MODULE_GEN</a>) <a s=15>THEN</a>
+  <a s=24>REWRITE_TAC</a>[<a s=45>MODULE_FREE_MODULE</a>] <a s=15>THEN</a> <a s=46>DISCH_THEN</a>(<a s=17>ASSUME_TAC</a> <a s=18>o</a> <a s=117>CONJUNCT1</a>) <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=90>group_carrier</a>(G:H group)`</t>;
+                 <t>`\<v>g</v>:H. <a s=74>hom_module</a> (k:K ring) (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                               <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})`</t>]
+    <a s=118>MODULE_PRODUCT_MODULE</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=60>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>x</v> <v>a</v>. <v>x</v> <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> (G:H group)
+                 (<a s=74>hom_module</a> (k:K ring) (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+                 (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+                    (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb) <a s=5>/\</a>
+          <v>a</v> <a s=72>IN</a> <a s=101>ring_carrier</a> k
+          <a s=7>==&gt;</a> <a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                   (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                      <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))) <v>a</v> <v>x</v> <a s=72>IN</a>
+              <a s=90>group_carrier</a>(<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                   (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                      <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))`</t>
+  <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+   [<a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>;
+                   <t>`<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                   <t>`<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>] <a s=119>MODULE_SMUL</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[<a s=67>PAIR</a>] <a s=15>THEN</a> <a s=46>DISCH_THEN</a> <a s=50>MATCH_MP_TAC</a> <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>;
+                   <t>`<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                   <t>`<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                   <t>`<a s=73>crossed_homomorphisms</a> (G:H group)
+                      (<a s=74>hom_module</a> (k:K ring)
+                         (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                          <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+                      (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+                         (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)`</t>]
+      <a s=120>SUBMODULE_IMP_SUBSET</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[<a s=67>PAIR</a>] <a s=15>THEN</a> <a s=121>ASM</a> <a s=122>SET_TAC</a>[];
+    <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=60>SUBGOAL_THEN</a> <t>`{0,1} = {0} <a s=123>UNION</a> {1:num}`</t> <a s=47>SUBST1_TAC</a> <a s=29>THENL</a>
+   [<a s=122>SET_TAC</a>[]; <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=113>W</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=124>PART_MATCH</a> (<a s=125>lhand</a> <a s=18>o</a> <a s=126>rand</a>) <a s=127>GROUP_SUM_UNION</a> <a s=18>o</a> <a s=125>lhand</a> <a s=18>o</a> snd) <a s=15>THEN</a>
+  <a s=63>ANTS_TAC</a> <a s=29>THENL</a>
+   [<a s=24>REWRITE_TAC</a>[<a s=128>FINITE_SING</a>; <a s=129>DISJOINT_SING</a>; <a s=57>IN_SING</a>; <a s=130>IN_UNION</a>; <a s=111>ARITH_EQ</a>] <a s=15>THEN</a>
+    <a s=28>CONJ_TAC</a> <a s=29>THENL</a>
+     [<a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>;
+                     <t>`<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                       (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                         (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                          <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                     <t>`<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                       (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                         (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                          <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>]
+        <a s=131>MODULE_IMP_ABELIAN_GROUP</a>) <a s=15>THEN</a>
+      <a s=26>ASM_REWRITE_TAC</a>[<a s=67>PAIR</a>];
+      <a s=105>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=48>ASM_SIMP_TAC</a>[<a s=111>ARITH_EQ</a>]];
+    <a s=46>DISCH_THEN</a> <a s=47>SUBST1_TAC</a> <a s=15>THEN</a> <a s=48>ASM_SIMP_TAC</a>[<a s=132>GROUP_SUM_SING</a>; <a s=111>ARITH_EQ</a>]]);;
+
+<k>let</k> <d s=133>CONDITION_COCYCLES_PAIR</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(G:H group) n (k:K ring) rb l (pl:L-&gt;K) Q
+    (Q':(K#(num-&gt;K))ring#(L-&gt;K#(num-&gt;K))#(K#(num-&gt;K)-&gt;K)-&gt;
+        (H-&gt;(num-&gt;K#(num-&gt;K))-&gt;num-&gt;K#(num-&gt;K))-&gt;bool) c1 c2 a1 a2.
+        <a s=4>residue_map</a> (l,k) pl <a s=5>/\</a>
+        <a s=87>group_module</a> k G (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n}) rb <a s=5>/\</a>
+        <a s=88>lift_condition_strict</a> G n k rb (l,pl) Q <a s=5>/\</a>
+        <a s=134>lift_condition_joint</a> G n k rb (l,pl) Q' Q Q <a s=5>/\</a>
+        <a s=135>lift_condition_pushforward</a> G n k rb (l,pl) Q' Q <a s=5>/\</a>
+        c1 <a s=72>IN</a> <a s=71>condition_cocycles</a> G n k rb pl Q <a s=5>/\</a>
+        c2 <a s=72>IN</a> <a s=71>condition_cocycles</a> G n k rb pl Q <a s=5>/\</a>
+        a1 <a s=72>IN</a> <a s=101>ring_carrier</a> k <a s=5>/\</a> a2 <a s=72>IN</a> <a s=101>ring_carrier</a> k
+        <a s=7>==&gt;</a> <a s=103>group_mul</a> (<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                            (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                               <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))
+              (<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                    (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                       <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))) a1 c1)
+              (<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                    (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                       <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))) a2 c2) <a s=72>IN</a>
+            <a s=71>condition_cocycles</a> G n k rb pl Q`</t>,
+  <a s=13>REPEAT</a> <a s=105>GEN_TAC</a> <a s=15>THEN</a> <a s=24>REWRITE_TAC</a>[<a s=68>condition_cocycles</a>; <a s=84>IN_ELIM_THM</a>] <a s=15>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=60>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>b</v>. <v>b</v> 0 <a s=72>IN</a> <a s=101>ring_carrier</a> k <a s=5>/\</a> <v>b</v> 1 <a s=72>IN</a> <a s=101>ring_carrier</a> k
+        <a s=7>==&gt;</a> <a s=102>tangent_combination</a> n k (G:H group) {0,1}
+              (\<v>v</v>. if <v>v</v> = 0 then c1 else c2) <v>b</v> <a s=72>IN</a>
+            <a s=73>crossed_homomorphisms</a> G
+              (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                             <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+              (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+                 (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb) <a s=5>/\</a>
+            ((Q:(K#K)ring#(L-&gt;K#K)#(K#K-&gt;K)-&gt;
+                (H-&gt;(num-&gt;K#K)-&gt;num-&gt;K#K)-&gt;bool)
+               (<a s=79>dual_numbers_ring</a> k,(\<v>x</v>. pl <v>x</v>,<a s=53>ring_0</a> k),<a s=11>FST</a>)
+               (<a s=136>pushforward_lift</a> n (<a s=9>first_order_ring</a> k {0,1})
+                  (<a s=79>dual_numbers_ring</a> k) (<a s=137>first_order_tangent</a> k {0,1} <v>b</v>)
+                  (<a s=138>first_order_lift</a> n k {0,1} rb
+                     (\<v>v</v>. if <v>v</v> = 0 then c1 else c2))) &lt;=&gt;
+             Q (<a s=79>dual_numbers_ring</a> k,(\<v>x</v>. (pl:L-&gt;K) <v>x</v>,<a s=53>ring_0</a> k),<a s=11>FST</a>)
+               (<a s=80>tangent_lift</a> n k rb
+                  (<a s=102>tangent_combination</a> n k G {0,1}
+                     (\<v>v</v>. if <v>v</v> = 0 then c1 else c2) <v>b</v>)))`</t>
+  <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+   [<a s=105>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+    <a s=60>SUBGOAL_THEN</a>
+     <t>`<a s=3>!</a><v>v</v>. <v>v</v> <a s=72>IN</a> {0,1}
+          <a s=7>==&gt;</a> (if <v>v</v> = 0 then (c1:H-&gt;(num-&gt;K)-&gt;num-&gt;K) else c2) <a s=72>IN</a>
+              <a s=73>crossed_homomorphisms</a> (G:H group)
+                (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                               <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+                (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+                   (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb) <a s=5>/\</a>
+              (b:num-&gt;K) <v>v</v> <a s=72>IN</a> <a s=101>ring_carrier</a> k`</t>
+    <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+     [<a s=24>REWRITE_TAC</a>[<a s=109>FORALL_IN_INSERT</a>; <a s=110>NOT_IN_EMPTY</a>; <a s=111>ARITH_EQ</a>] <a s=15>THEN</a>
+      <a s=26>ASM_REWRITE_TAC</a>[];
+      <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>;
+                   <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>; <t>`c1:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+                   <t>`c2:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>; <t>`b:num-&gt;K`</t>]
+      <a s=100>TANGENT_COMBINATION_PAIR</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=46>DISCH_THEN</a>(<a s=17>ASSUME_TAC</a> <a s=18>o</a> <a s=139>CONJUNCT2</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>]
+      <a s=97>ARTINIAN_LOCAL_ALGEBRA_DUAL_NUMBERS</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=46>DISCH_THEN</a>(<a s=21>STRIP_ASSUME_TAC</a> <a s=18>o</a>
+      <a s=19>MATCH_MP</a> <a s=140>ARTINIAN_LOCAL_ALGEBRA_HOMOMORPHISMS</a>) <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>; <t>`{0,1}:num-&gt;bool`</t>]
+      <a s=23>FIRST_ORDER_RING</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>; <t>`{0,1}:num-&gt;bool`</t>;
+                   <t>`b:num-&gt;K`</t>] <a s=141>FIRST_ORDER_TANGENT</a>) <a s=15>THEN</a>
+    <a s=48>ASM_SIMP_TAC</a>[<a s=107>FINITE_INSERT</a>; <a s=108>FINITE_EMPTY</a>] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+    <a s=50>MATCH_MP_TAC</a> <a s=86>TANGENT_LIFT_CONDITION_AGREE</a> <a s=15>THEN</a>
+    <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a> [<t>`G:H group`</t>; <t>`l:L ring`</t>] <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+    <a s=28>CONJ_TAC</a> <a s=29>THENL</a>
+     [<a s=50>MATCH_MP_TAC</a> <a s=142>DEFORMATION_LIFT_PUSHFORWARD</a> <a s=15>THEN</a>
+      <a s=96>EXISTS_TAC</a> <t>`<a s=11>FST</a>:K#(num-&gt;K)-&gt;K`</t> <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+      <a s=50>MATCH_MP_TAC</a> <a s=143>FIRST_ORDER_LIFT_DEFORMATION_LIFT</a> <a s=15>THEN</a>
+      <a s=48>ASM_SIMP_TAC</a>[<a s=107>FINITE_INSERT</a>; <a s=108>FINITE_EMPTY</a>];
+      <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=50>MATCH_MP_TAC</a> <a s=144>FIRST_ORDER_LIFT_PUSHFORWARD</a> <a s=15>THEN</a>
+      <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a> [<t>`l:L ring`</t>; <t>`pl:L-&gt;K`</t>] <a s=15>THEN</a>
+      <a s=48>ASM_SIMP_TAC</a>[<a s=107>FINITE_INSERT</a>; <a s=108>FINITE_EMPTY</a>]];
+    <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>; <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+                 <t>`c1:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>; <t>`c2:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+                 <t>`\<v>v</v>:num. if <v>v</v> = 0 then (a1:K) else a2`</t>]
+    <a s=100>TANGENT_COMBINATION_PAIR</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[<a s=111>ARITH_EQ</a>] <a s=15>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=145>CONJUNCTS_THEN2</a> (<a s=47>SUBST1_TAC</a> <a s=18>o</a> <a s=146>SYM</a>) <a s=17>ASSUME_TAC</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=22>SPEC</a> <t>`\<v>v</v>:num. if <v>v</v> = 0 then (a1:K) else a2`</t> <a s=18>o</a>
+    <a s=147>check</a> (<k>fun</k> th -&gt; <a s=148>is_forall</a>(<a s=149>concl</a> <a href="#L348">th</a>) &amp;&amp;
+      fst(<a s=150>dest_var</a>(fst(<a s=151>dest_forall</a>(<a s=149>concl</a> <a href="#L348">th</a>)))) = <g>"b"</g>)) <a s=15>THEN</a>
+  <a s=63>ANTS_TAC</a> <a s=29>THENL</a>
+   [<a s=26>ASM_REWRITE_TAC</a>[<a s=111>ARITH_EQ</a>];
+    <a s=46>DISCH_THEN</a>(<a s=47>SUBST1_TAC</a> <a s=18>o</a> <a s=146>SYM</a> <a s=18>o</a> <a s=139>CONJUNCT2</a>)] <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>]
+    <a s=97>ARTINIAN_LOCAL_ALGEBRA_DUAL_NUMBERS</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>; <t>`{0,1}:num-&gt;bool`</t>]
+    <a s=1>ARTINIAN_LOCAL_ALGEBRA_FIRST_ORDER</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[<a s=107>FINITE_INSERT</a>; <a s=108>FINITE_EMPTY</a>] <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=60>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>v</v>. <v>v</v> <a s=72>IN</a> {0,1}
+        <a s=7>==&gt;</a> (if <v>v</v> = 0 then (c1:H-&gt;(num-&gt;K)-&gt;num-&gt;K) else c2) <a s=72>IN</a>
+            <a s=73>crossed_homomorphisms</a> (G:H group)
+              (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                             <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+              (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+                 (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)`</t>
+  <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+   [<a s=24>REWRITE_TAC</a>[<a s=109>FORALL_IN_INSERT</a>; <a s=110>NOT_IN_EMPTY</a>; <a s=111>ARITH_EQ</a>] <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[];
+    <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=60>SUBGOAL_THEN</a>
+   <t>`<a s=89>deformation_lift</a> (G:H group) n (k:K ring) rb (<a s=9>first_order_ring</a> k {0,1})
+      <a s=11>FST</a> (<a s=138>first_order_lift</a> n k {0,1} rb
+            (\<v>v</v>. if <v>v</v> = 0 then (c1:H-&gt;(num-&gt;K)-&gt;num-&gt;K) else c2))`</t>
+  <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+   [<a s=50>MATCH_MP_TAC</a> <a s=143>FIRST_ORDER_LIFT_DEFORMATION_LIFT</a> <a s=15>THEN</a>
+    <a s=48>ASM_SIMP_TAC</a>[<a s=107>FINITE_INSERT</a>; <a s=108>FINITE_EMPTY</a>];
+    <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=50>MATCH_MP_TAC</a> <a s=18>o</a> <a s=91>GEN_REWRITE_RULE</a> <a s=92>I</a> [<a s=152>lift_condition_pushforward</a>] <a s=18>o</a>
+    <a s=147>check</a> (<k>fun</k> th -&gt; <a s=153>is_comb</a>(<a s=149>concl</a> <a href="#L380">th</a>) &amp;&amp;
+      <a s=154>is_const</a>(fst(<a s=155>strip_comb</a>(<a s=149>concl</a> <a href="#L380">th</a>))) &amp;&amp;
+      fst(<a s=156>dest_const</a>(fst(<a s=155>strip_comb</a>(<a s=149>concl</a> <a href="#L380">th</a>)))) =
+      <g>"lift_condition_pushforward"</g>)) <a s=15>THEN</a>
+  <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a>
+   [<t>`\<v>c</v>. (pl:L-&gt;K) <v>c</v>,<a s=10>group_id</a>(<a s=11>FST</a>(<a s=12>free_module</a> (k:K ring) {0,1}))`</t>;
+    <t>`<a s=11>FST</a>:K#(num-&gt;K)-&gt;K`</t>] <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>; <t>`{0,1}:num-&gt;bool`</t>;
+                 <t>`\<v>v</v>:num. if <v>v</v> = 0 then (a1:K) else a2`</t>]
+    <a s=141>FIRST_ORDER_TANGENT</a>) <a s=15>THEN</a>
+  <a s=48>ASM_SIMP_TAC</a>[<a s=107>FINITE_INSERT</a>; <a s=108>FINITE_EMPTY</a>; <a s=109>FORALL_IN_INSERT</a>; <a s=110>NOT_IN_EMPTY</a>;
+               <a s=111>ARITH_EQ</a>] <a s=15>THEN</a>
+  <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=50>MATCH_MP_TAC</a> <a s=18>o</a> <a s=91>GEN_REWRITE_RULE</a> <a s=92>I</a> [<a s=157>lift_condition_joint</a>] <a s=18>o</a>
+    <a s=147>check</a> (<k>fun</k> th -&gt; <a s=153>is_comb</a>(<a s=149>concl</a> <a href="#L395">th</a>) &amp;&amp;
+      <a s=154>is_const</a>(fst(<a s=155>strip_comb</a>(<a s=149>concl</a> <a href="#L395">th</a>))) &amp;&amp;
+      fst(<a s=156>dest_const</a>(fst(<a s=155>strip_comb</a>(<a s=149>concl</a> <a href="#L395">th</a>)))) = <g>"lift_condition_joint"</g>)) <a s=15>THEN</a>
+  <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a>
+   [<t>`<a s=79>dual_numbers_ring</a>(k:K ring)`</t>; <t>`\<v>x</v>. (pl:L-&gt;K) <v>x</v>,<a s=53>ring_0</a>(k:K ring)`</t>;
+    <t>`<a s=11>FST</a>:K#K-&gt;K`</t>;
+    <t>`<a s=79>dual_numbers_ring</a>(k:K ring)`</t>; <t>`\<v>x</v>. (pl:L-&gt;K) <v>x</v>,<a s=53>ring_0</a>(k:K ring)`</t>;
+    <t>`<a s=11>FST</a>:K#K-&gt;K`</t>;
+    <t>`<a s=137>first_order_tangent</a> (k:K ring) {0,1}
+       (\<v>v</v>:num. if <v>v</v> = 0 then <a s=158>ring_1</a> k else <a s=53>ring_0</a> k)`</t>;
+    <t>`<a s=137>first_order_tangent</a> (k:K ring) {0,1}
+       (\<v>v</v>:num. if <v>v</v> = 0 then <a s=53>ring_0</a> k else <a s=158>ring_1</a> k)`</t>] <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=39>MAP_EVERY</a> (<k>fun</k> t -&gt;
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>; <t>`{0,1}:num-&gt;bool`</t>; <a href="#L408">t</a>]
+      <a s=141>FIRST_ORDER_TANGENT</a>) <a s=15>THEN</a>
+    <a s=48>ASM_SIMP_TAC</a>[<a s=107>FINITE_INSERT</a>; <a s=108>FINITE_EMPTY</a>; <a s=109>FORALL_IN_INSERT</a>; <a s=110>NOT_IN_EMPTY</a>;
+                 <a s=111>ARITH_EQ</a>; <a s=159>RING_0</a>; <a s=160>RING_1</a>] <a s=15>THEN</a>
+    <a s=14>STRIP_TAC</a>)
+   [<t>`\<v>v</v>:num. if <v>v</v> = 0 then <a s=158>ring_1</a> k else <a s=53>ring_0</a>(k:K ring)`</t>;
+    <t>`\<v>v</v>:num. if <v>v</v> = 0 then <a s=53>ring_0</a> k else <a s=158>ring_1</a>(k:K ring)`</t>] <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=60>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>x</v>. <v>x</v> <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> (G:H group)
+               (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                              <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+               (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+                  (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)
+        <a s=7>==&gt;</a> <a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                 (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                    <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))
+              (<a s=158>ring_1</a> k) <v>x</v> = <v>x</v> <a s=5>/\</a>
+            <a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                 (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                    <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))
+              (<a s=53>ring_0</a> k) <v>x</v> =
+            <a s=10>group_id</a>(<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                 (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                    <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))) <a s=5>/\</a>
+            <a s=103>group_mul</a> (<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                 (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                    <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))) <v>x</v>
+              (<a s=10>group_id</a>(<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                 (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                    <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))) = <v>x</v> <a s=5>/\</a>
+            <a s=103>group_mul</a> (<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                 (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                    <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))
+              (<a s=10>group_id</a>(<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                 (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                    <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))) <v>x</v> = <v>x</v>`</t>
+  <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+   [<a s=105>GEN_TAC</a> <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+    <a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=19>MATCH_MP</a> <a s=112>GROUP_MODULE_HOM_MODULE</a> <a s=18>o</a> <a s=113>W</a> <a s=114>CONJ</a> <a s=18>o</a>
+      <a s=147>check</a> (<k>fun</k> th -&gt; <a s=161>aconv</a> (<a s=149>concl</a> <a href="#L449">th</a>)
+        <t>`<a s=87>group_module</a> (k:K ring) (G:H group) (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n})
+                      (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K)`</t>)) <a s=15>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=17>ASSUME_TAC</a> <a s=18>o</a> <a s=19>MATCH_MP</a> <a s=115>SUBMODULE_CROSSED_HOMOMORPHISMS</a>) <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=12>free_module</a> (k:K ring) {i:num | i <m c=1>&lt;</m> n}`</t>;
+                   <t>`<a s=12>free_module</a> (k:K ring) {i:num | i <m c=1>&lt;</m> n}`</t>]
+      <a s=116>HOM_MODULE_GEN</a>) <a s=15>THEN</a>
+    <a s=24>REWRITE_TAC</a>[<a s=45>MODULE_FREE_MODULE</a>] <a s=15>THEN</a> <a s=46>DISCH_THEN</a>(<a s=17>ASSUME_TAC</a> <a s=18>o</a> <a s=117>CONJUNCT1</a>) <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=90>group_carrier</a>(G:H group)`</t>;
+                   <t>`\<v>g</v>:H. <a s=74>hom_module</a> (k:K ring) (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                                 <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})`</t>]
+      <a s=118>MODULE_PRODUCT_MODULE</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>;
+                   <t>`<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                   <t>`<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                   <t>`<a s=73>crossed_homomorphisms</a> (G:H group)
+                      (<a s=74>hom_module</a> (k:K ring)
+                         (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                          <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+                      (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+                         (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)`</t>]
+      <a s=120>SUBMODULE_IMP_SUBSET</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[<a s=67>PAIR</a>; <a s=162>SUBSET</a>] <a s=15>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=22>SPEC</a> <t>`x:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+    <a s=39>MAP_EVERY</a> (<k>fun</k> th -&gt;
+      <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>;
+                     <t>`<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                       (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                         (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                          <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                     <t>`<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                       (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                         (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                          <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>] <a href="#L481">th</a>))
+     [<a s=163>MODULE_1_SMUL</a>; <a s=66>MODULE_0_SMUL</a>] <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[<a s=67>PAIR</a>] <a s=15>THEN</a> <a s=48>ASM_SIMP_TAC</a>[<a s=164>GROUP_MUL_LID</a>; <a s=165>GROUP_MUL_RID</a>];
+    <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=13>REPEAT</a> <a s=28>CONJ_TAC</a> <a s=29>THENL</a>
+   [<a s=60>SUBGOAL_THEN</a>
+     <t>`<a s=3>!</a><v>z</v>:num-&gt;K. <v>z</v> 0 <a s=72>IN</a> <a s=101>ring_carrier</a> k <a s=5>/\</a> <v>z</v> 1 <a s=72>IN</a> <a s=101>ring_carrier</a> k
+          <a s=7>==&gt;</a> <a s=166>ring_sum</a> k {0,1}
+                (\<v>v</v>. <a s=167>ring_mul</a> k (if <v>v</v> = 0 then <a s=158>ring_1</a> k else <a s=53>ring_0</a> k)
+                       (<v>z</v> <v>v</v>)) = <v>z</v> 0 <a s=5>/\</a>
+              <a s=166>ring_sum</a> k {0,1}
+                (\<v>v</v>. <a s=167>ring_mul</a> k (if <v>v</v> = 0 then <a s=53>ring_0</a> k else <a s=158>ring_1</a> k)
+                       (<v>z</v> <v>v</v>)) = <v>z</v> 1`</t>
+    <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+     [<a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+      <a s=48>ASM_SIMP_TAC</a>[<a s=168>RING_SUM_CLAUSES</a>; <a s=107>FINITE_INSERT</a>; <a s=108>FINITE_EMPTY</a>;
+                   <a s=169>RING_SUM_SING</a>; <a s=57>IN_SING</a>; <a s=111>ARITH_EQ</a>; <a s=170>RING_MUL_LID</a>;
+                   <a s=171>RING_MUL_LZERO</a>; <a s=159>RING_0</a>; <a s=160>RING_1</a>; <a s=172>RING_ADD_RZERO</a>;
+                   <a s=173>RING_ADD_LZERO</a>];
+      <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+    <a s=24>REWRITE_TAC</a>[<a s=38>FORALL_PAIR_THM</a>; <a s=174>FIRST_ORDER_RING_CARRIER</a>; <a s=35>IN_CROSS</a>;
+                <a s=175>CARRIER_FREE_MODULE</a>; <a s=84>IN_ELIM_THM</a>; <a s=176>first_order_tangent</a>;
+                <a s=177>PAIR_EQ</a>; <a s=109>FORALL_IN_INSERT</a>; <a s=110>NOT_IN_EMPTY</a>] <a s=15>THEN</a>
+    <a s=39>MAP_EVERY</a> <a s=40>X_GEN_TAC</a> [<t>`x0:K`</t>; <t>`x:num-&gt;K`</t>; <t>`y0:K`</t>; <t>`y:num-&gt;K`</t>] <a s=15>THEN</a>
+    <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+    <a s=178>UNDISCH_TAC</a> <t>`<a s=179>EXTENSIONAL</a> {0,1} (x:num-&gt;K)`</t> <a s=15>THEN</a>
+    <a s=178>UNDISCH_TAC</a> <t>`<a s=179>EXTENSIONAL</a> {0,1} (y:num-&gt;K)`</t> <a s=15>THEN</a>
+    <a s=13>REPEAT</a>(<a s=180>FIRST_X_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=147>check</a> (<k>fun</k> th -&gt; <a s=181>is_eq</a>(<a s=149>concl</a> <a href="#L517">th</a>) &amp;&amp;
+      <a s=182>can</a> (<a s=183>find_term</a> (<k>fun</k> t -&gt; <a s=154>is_const</a> <a href="#L518">t</a> &amp;&amp;
+        fst(<a s=156>dest_const</a> <a href="#L518">t</a>) = <g>"ring_sum"</g>)) (<a s=149>concl</a> <a href="#L517">th</a>)))) <a s=15>THEN</a>
+    <a s=48>ASM_SIMP_TAC</a>[] <a s=15>THEN</a> <a s=24>REWRITE_TAC</a>[<a s=184>EXTENSIONAL</a>; <a s=84>IN_ELIM_THM</a>; <a s=185>FUN_EQ_THM</a>] <a s=15>THEN</a>
+    <a s=24>REWRITE_TAC</a>[<a s=186>IN_INSERT</a>; <a s=110>NOT_IN_EMPTY</a>] <a s=15>THEN</a>
+    <a s=13>REPEAT</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a> <a s=40>X_GEN_TAC</a> <t>`v:num`</t> <a s=15>THEN</a>
+    <a s=187>ASM_CASES_TAC</a> <t>`v = 0`</t> <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+    <a s=187>ASM_CASES_TAC</a> <t>`v = 1`</t> <a s=15>THEN</a> <a s=48>ASM_SIMP_TAC</a>[];
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>;
+                   <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+                   <t>`c1:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>; <t>`c2:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+                   <t>`\<v>v</v>:num. if <v>v</v> = 0 then <a s=158>ring_1</a> k else <a s=53>ring_0</a>(k:K ring)`</t>]
+      <a s=100>TANGENT_COMBINATION_PAIR</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[<a s=111>ARITH_EQ</a>; <a s=159>RING_0</a>; <a s=160>RING_1</a>] <a s=15>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=47>SUBST1_TAC</a> <a s=18>o</a> <a s=117>CONJUNCT1</a>) <a s=15>THEN</a> <a s=48>ASM_SIMP_TAC</a>[];
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>;
+                   <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+                   <t>`c1:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>; <t>`c2:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+                   <t>`\<v>v</v>:num. if <v>v</v> = 0 then <a s=53>ring_0</a> k else <a s=158>ring_1</a>(k:K ring)`</t>]
+      <a s=100>TANGENT_COMBINATION_PAIR</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[<a s=111>ARITH_EQ</a>; <a s=159>RING_0</a>; <a s=160>RING_1</a>] <a s=15>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=47>SUBST1_TAC</a> <a s=18>o</a> <a s=117>CONJUNCT1</a>) <a s=15>THEN</a> <a s=48>ASM_SIMP_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The tangent space theorem. The zero cocycle has property Q, from the lift *)</c>
+<c>(* over first_order_ring k {}, a copy of k, by the residue field axiom       *)</c>
+<c>(* (CONDITION_COCYCLES_ZERO). So condition_cocycles is a k-submodule of      *)</c>
+<c>(* Z^1(G,ad rb) containing B^1(G,ad rb), and D_Q(k[eps]) consists of the     *)</c>
+<c>(* classes of the lifts tangent_lift c for c in it                           *)</c>
+<c>(* (DEFORMATION_CONDITION_TANGENT): H^1_Q = condition_cocycles/B^1 is a      *)</c>
+<c>(* subspace of H^1(G,ad rb). The theorem takes the condition at the two      *)</c>
+<c>(* types of k[eps] (Q) and of the first-order rings (Q').                    *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Strictness alone already describes D_Q(k[eps]): it consists of the        *)</c>
+<c>(* classes of the tangent lifts of the cocycles in condition_cocycles        *)</c>
+<c>(* (DEFORMATIONS_COND_DUAL_NUMBERS), without the submodule structure or the  *)</c>
+<c>(* other axioms.                                                             *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=188>CONDITION_COCYCLES_ZERO</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(G:H group) n (k:K ring) rb l (pl:L-&gt;K) Q
+    (Q':(K#(num-&gt;K))ring#(L-&gt;K#(num-&gt;K))#(K#(num-&gt;K)-&gt;K)-&gt;
+        (H-&gt;(num-&gt;K#(num-&gt;K))-&gt;num-&gt;K#(num-&gt;K))-&gt;bool).
+        <a s=4>residue_map</a> (l,k) pl <a s=5>/\</a>
+        <a s=87>group_module</a> k G (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n}) rb <a s=5>/\</a>
+        <a s=88>lift_condition_strict</a> G n k rb (l,pl) Q <a s=5>/\</a>
+        <a s=189>lift_condition_residue_field</a> G n k rb (l,pl) Q' <a s=5>/\</a>
+        <a s=135>lift_condition_pushforward</a> G n k rb (l,pl) Q' Q
+        <a s=7>==&gt;</a> <a s=10>group_id</a>(<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                          (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                             <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))) <a s=72>IN</a>
+            <a s=71>condition_cocycles</a> G n k rb pl Q`</t>,
+  <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>; <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+                 <t>`{}:num-&gt;bool`</t>; <t>`\<v>v</v>:num g:H y:num-&gt;K. y`</t>;
+                 <t>`\<v>v</v>:num. <a s=53>ring_0</a>(k:K ring)`</t>] <a s=106>TANGENT_COMBINATION_PRODUCT</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[<a s=108>FINITE_EMPTY</a>; <a s=110>NOT_IN_EMPTY</a>] <a s=15>THEN</a>
+  <a s=24>REWRITE_TAC</a>[<a s=190>GROUP_SUM_CLAUSES_EXISTS</a>] <a s=15>THEN</a>
+  <a s=46>DISCH_THEN</a>(<a s=145>CONJUNCTS_THEN2</a> (<a s=47>SUBST1_TAC</a> <a s=18>o</a> <a s=146>SYM</a>) <a s=17>ASSUME_TAC</a>) <a s=15>THEN</a>
+  <a s=24>REWRITE_TAC</a>[<a s=68>condition_cocycles</a>; <a s=84>IN_ELIM_THM</a>] <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>]
+    <a s=97>ARTINIAN_LOCAL_ALGEBRA_DUAL_NUMBERS</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>; <t>`{}:num-&gt;bool`</t>]
+    <a s=1>ARTINIAN_LOCAL_ALGEBRA_FIRST_ORDER</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[<a s=108>FINITE_EMPTY</a>] <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>; <t>`{}:num-&gt;bool`</t>;
+                 <t>`\<v>v</v>:num. <a s=53>ring_0</a>(k:K ring)`</t>] <a s=141>FIRST_ORDER_TANGENT</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[<a s=108>FINITE_EMPTY</a>; <a s=110>NOT_IN_EMPTY</a>] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=60>SUBGOAL_THEN</a>
+   <t>`<a s=89>deformation_lift</a> (G:H group) n (k:K ring) rb (<a s=9>first_order_ring</a> k {})
+      <a s=11>FST</a> (<a s=138>first_order_lift</a> n k ({}:num-&gt;bool) rb
+            (\<v>v</v>:num g:H y:num-&gt;K. y))`</t>
+  <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+   [<a s=50>MATCH_MP_TAC</a> <a s=143>FIRST_ORDER_LIFT_DEFORMATION_LIFT</a> <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[<a s=108>FINITE_EMPTY</a>; <a s=110>NOT_IN_EMPTY</a>];
+    <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>; <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+                 <t>`l:L ring`</t>; <t>`pl:L-&gt;K`</t>;
+                 <t>`Q:(K#K)ring#(L-&gt;K#K)#(K#K-&gt;K)-&gt;
+                    (H-&gt;(num-&gt;K#K)-&gt;num-&gt;K#K)-&gt;bool`</t>;
+                 <t>`<a s=136>pushforward_lift</a> n (<a s=9>first_order_ring</a> (k:K ring) {})
+                    (<a s=79>dual_numbers_ring</a> k)
+                    (<a s=137>first_order_tangent</a> k ({}:num-&gt;bool)
+                       (\<v>v</v>:num. <a s=53>ring_0</a> k))
+                    (<a s=138>first_order_lift</a> n k {} (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K)
+                       (\<v>v</v>:num g:H y:num-&gt;K. y))`</t>;
+                 <t>`<a s=102>tangent_combination</a> n (k:K ring) (G:H group)
+                    ({}:num-&gt;bool) (\<v>v</v>:num g:H y:num-&gt;K. y)
+                    (\<v>v</v>:num. <a s=53>ring_0</a> k)`</t>]
+    <a s=86>TANGENT_LIFT_CONDITION_AGREE</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=63>ANTS_TAC</a> <a s=29>THENL</a>
+   [<a s=28>CONJ_TAC</a> <a s=29>THENL</a>
+     [<a s=50>MATCH_MP_TAC</a> <a s=142>DEFORMATION_LIFT_PUSHFORWARD</a> <a s=15>THEN</a>
+      <a s=96>EXISTS_TAC</a> <t>`<a s=11>FST</a>:K#(num-&gt;K)-&gt;K`</t> <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+      <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>; <t>`{}:num-&gt;bool`</t>]
+        <a s=23>FIRST_ORDER_RING</a>) <a s=15>THEN</a>
+      <a s=48>ASM_SIMP_TAC</a>[] <a s=15>THEN</a>
+      <a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=19>MATCH_MP</a> <a s=140>ARTINIAN_LOCAL_ALGEBRA_HOMOMORPHISMS</a> <a s=18>o</a>
+        <a s=147>check</a> (<k>fun</k> th -&gt; <a s=182>can</a> (<a s=183>find_term</a> ((=) <t>`<a s=79>dual_numbers_ring</a>(k:K ring)`</t>))
+                           (<a s=149>concl</a> <a href="#L616">th</a>))) <a s=15>THEN</a>
+      <a s=64>SIMP_TAC</a>[];
+      <a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a> <a s=50>MATCH_MP_TAC</a> <a s=144>FIRST_ORDER_LIFT_PUSHFORWARD</a> <a s=15>THEN</a>
+      <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a> [<t>`l:L ring`</t>; <t>`pl:L-&gt;K`</t>] <a s=15>THEN</a>
+      <a s=26>ASM_REWRITE_TAC</a>[<a s=108>FINITE_EMPTY</a>; <a s=110>NOT_IN_EMPTY</a>]];
+    <a s=46>DISCH_THEN</a>(<a s=47>SUBST1_TAC</a> <a s=18>o</a> <a s=146>SYM</a>)] <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=50>MATCH_MP_TAC</a> <a s=18>o</a> <a s=91>GEN_REWRITE_RULE</a> <a s=92>I</a> [<a s=152>lift_condition_pushforward</a>] <a s=18>o</a>
+    <a s=147>check</a> (<k>fun</k> th -&gt; <a s=153>is_comb</a>(<a s=149>concl</a> <a href="#L624">th</a>) &amp;&amp;
+      <a s=154>is_const</a>(fst(<a s=155>strip_comb</a>(<a s=149>concl</a> <a href="#L624">th</a>))) &amp;&amp;
+      fst(<a s=156>dest_const</a>(fst(<a s=155>strip_comb</a>(<a s=149>concl</a> <a href="#L624">th</a>)))) =
+      <g>"lift_condition_pushforward"</g>)) <a s=15>THEN</a>
+  <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a>
+   [<t>`\<v>c</v>. (pl:L-&gt;K) <v>c</v>,<a s=10>group_id</a>(<a s=11>FST</a>(<a s=12>free_module</a> (k:K ring) ({}:num-&gt;bool)))`</t>;
+    <t>`<a s=11>FST</a>:K#(num-&gt;K)-&gt;K`</t>] <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=50>MATCH_MP_TAC</a> <a s=18>o</a> <a s=91>GEN_REWRITE_RULE</a> <a s=92>I</a> [<a s=191>lift_condition_residue_field</a>] <a s=18>o</a>
+    <a s=147>check</a> (<k>fun</k> th -&gt; <a s=153>is_comb</a>(<a s=149>concl</a> <a href="#L633">th</a>) &amp;&amp;
+      <a s=154>is_const</a>(fst(<a s=155>strip_comb</a>(<a s=149>concl</a> <a href="#L633">th</a>))) &amp;&amp;
+      fst(<a s=156>dest_const</a>(fst(<a s=155>strip_comb</a>(<a s=149>concl</a> <a href="#L633">th</a>)))) =
+      <g>"lift_condition_residue_field"</g>)) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=24>REWRITE_TAC</a>[<a s=38>FORALL_PAIR_THM</a>; <a s=174>FIRST_ORDER_RING_CARRIER</a>; <a s=35>IN_CROSS</a>;
+              <a s=175>CARRIER_FREE_MODULE</a>; <a s=84>IN_ELIM_THM</a>; <a s=177>PAIR_EQ</a>; <a s=184>EXTENSIONAL</a>;
+              <a s=110>NOT_IN_EMPTY</a>; <a s=185>FUN_EQ_THM</a>] <a s=15>THEN</a>
+  <a s=36>MESON_TAC</a>[]);;
+
+<k>let</k> <d s=192>DEFORMATIONS_COND_DUAL_NUMBERS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>G</v>:H group) <v>n</v> (<v>k</v>:K ring) <v>rb</v> <v>l</v> (<v>pl</v>:L-&gt;K) <v>Q</v>.
+        <a s=4>residue_map</a> (<v>l</v>,<v>k</v>) <v>pl</v> <a s=5>/\</a>
+        <a s=87>group_module</a> <v>k</v> <v>G</v> (<a s=12>free_module</a> <v>k</v> {i:num | i <m c=1>&lt;</m> <v>n</v>}) <v>rb</v> <a s=5>/\</a>
+        <a s=88>lift_condition_strict</a> <v>G</v> <v>n</v> <v>k</v> <v>rb</v> (<v>l</v>,<v>pl</v>) <v>Q</v>
+        <a s=7>==&gt;</a> <a s=3>!</a><v>d</v>. <v>d</v> <a s=72>IN</a> <a s=193>deformations_cond</a> <v>G</v> <v>n</v> <v>k</v> <v>rb</v>
+                       (<a s=79>dual_numbers_ring</a> <v>k</v>,(\<v>x</v>. <v>pl</v> <v>x</v>,<a s=53>ring_0</a> <v>k</v>),<a s=11>FST</a>) <v>Q</v> &lt;=&gt;
+                <a s=194>?</a><v>c</v>. <v>c</v> <a s=72>IN</a> <a s=71>condition_cocycles</a> <v>G</v> <v>n</v> <v>k</v> <v>rb</v> <v>pl</v> <v>Q</v> <a s=5>/\</a>
+                    <v>d</v> = <a s=195>deformation_class</a> <v>G</v> <v>n</v> <v>k</v> <v>rb</v> (<a s=79>dual_numbers_ring</a> <v>k</v>) <a s=11>FST</a>
+                          (<a s=80>tangent_lift</a> <v>n</v> <v>k</v> <v>rb</v> <v>c</v>)`</t>,
+  <a s=13>REPEAT</a> <a s=105>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>]
+    <a s=97>ARTINIAN_LOCAL_ALGEBRA_DUAL_NUMBERS</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>; <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>]
+    <a s=196>DEFORMATIONS_DUAL_NUMBERS_CROSSED</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=60>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>c</v>. <v>c</v> <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> (G:H group)
+               (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                              <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+               (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+                  (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)
+        <a s=7>==&gt;</a> (<a s=195>deformation_class</a> G n k rb (<a s=79>dual_numbers_ring</a> k) <a s=11>FST</a>
+               (<a s=80>tangent_lift</a> n k rb <v>c</v>) <a s=72>IN</a>
+             <a s=193>deformations_cond</a> G n k rb
+               (<a s=79>dual_numbers_ring</a> k,(\<v>x</v>. (pl:L-&gt;K) <v>x</v>,<a s=53>ring_0</a> k),<a s=11>FST</a>) Q &lt;=&gt;
+             <v>c</v> <a s=72>IN</a> <a s=71>condition_cocycles</a> G n k rb pl Q)`</t>
+  <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+   [<a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[<a s=68>condition_cocycles</a>; <a s=84>IN_ELIM_THM</a>] <a s=15>THEN</a>
+    <a s=50>MATCH_MP_TAC</a> <a s=197>IN_DEFORMATIONS_COND</a> <a s=15>THEN</a>
+    <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a> [<t>`l:L ring`</t>; <t>`pl:L-&gt;K`</t>] <a s=15>THEN</a>
+    <a s=48>ASM_SIMP_TAC</a>[<a s=98>TANGENT_LIFT_DEFORMATION_LIFT</a>];
+    <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=40>X_GEN_TAC</a> <t>`d:(H-&gt;(num-&gt;K#K)-&gt;num-&gt;K#K)-&gt;bool`</t> <a s=15>THEN</a> <a s=94>EQ_TAC</a> <a s=29>THENL</a>
+   [<a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+    <a s=180>FIRST_X_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=22>SPEC</a> <t>`d:(H-&gt;(num-&gt;K#K)-&gt;num-&gt;K#K)-&gt;bool`</t> <a s=18>o</a>
+      <a s=147>check</a> (<k>fun</k> th -&gt; <a s=148>is_forall</a>(<a s=149>concl</a> <a href="#L681">th</a>) &amp;&amp;
+        fst(<a s=150>dest_var</a>(fst(<a s=151>dest_forall</a>(<a s=149>concl</a> <a href="#L681">th</a>)))) = <g>"d"</g>)) <a s=15>THEN</a>
+    <a s=63>ANTS_TAC</a> <a s=29>THENL</a>
+     [<a s=198>ASM_SMT_TAC</a>[<a s=199>DEFORMATIONS_COND_SUBSET</a>; <a s=162>SUBSET</a>]; <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+    <a s=46>DISCH_THEN</a>(<a s=200>X_CHOOSE_THEN</a> <t>`c:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t> <a s=21>STRIP_ASSUME_TAC</a>) <a s=15>THEN</a>
+    <a s=96>EXISTS_TAC</a> <t>`c:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t> <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+    <a s=198>ASM_SMT_TAC</a>[];
+    <a s=46>DISCH_THEN</a>(<a s=200>X_CHOOSE_THEN</a> <t>`c:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t> <a s=21>STRIP_ASSUME_TAC</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+    <a s=60>SUBGOAL_THEN</a>
+     <t>`(c:H-&gt;(num-&gt;K)-&gt;num-&gt;K) <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> G
+        (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                       <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+        (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+           (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)`</t>
+    <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+     [<a s=178>UNDISCH_TAC</a>
+       <t>`(c:H-&gt;(num-&gt;K)-&gt;num-&gt;K) <a s=72>IN</a>
+        <a s=71>condition_cocycles</a> G n k rb (pl:L-&gt;K) Q`</t> <a s=15>THEN</a>
+      <a s=64>SIMP_TAC</a>[<a s=68>condition_cocycles</a>; <a s=84>IN_ELIM_THM</a>];
+      <a s=198>ASM_SMT_TAC</a>[]]]);;
+
+<k>let</k> <d s=201>DEFORMATION_CONDITION_TANGENT</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(G:H group) n (k:K ring) rb l (pl:L-&gt;K) Q
+    (Q':(K#(num-&gt;K))ring#(L-&gt;K#(num-&gt;K))#(K#(num-&gt;K)-&gt;K)-&gt;
+        (H-&gt;(num-&gt;K#(num-&gt;K))-&gt;num-&gt;K#(num-&gt;K))-&gt;bool).
+        <a s=4>residue_map</a> (l,k) pl <a s=5>/\</a>
+        <a s=87>group_module</a> k G (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n}) rb <a s=5>/\</a>
+        <a s=88>lift_condition_strict</a> G n k rb (l,pl) Q <a s=5>/\</a>
+        <a s=189>lift_condition_residue_field</a> G n k rb (l,pl) Q' <a s=5>/\</a>
+        <a s=134>lift_condition_joint</a> G n k rb (l,pl) Q' Q Q <a s=5>/\</a>
+        <a s=135>lift_condition_pushforward</a> G n k rb (l,pl) Q' Q
+        <a s=7>==&gt;</a> <a s=202>submodule</a> k (<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                          (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                             <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))
+                        (<a s=71>condition_cocycles</a> G n k rb pl Q) <a s=5>/\</a>
+            <a s=203>principal_crossed_homomorphisms</a> G
+              (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                             <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+              (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}) rb rb)
+            <a s=204>SUBSET</a> <a s=71>condition_cocycles</a> G n k rb pl Q <a s=5>/\</a>
+            <a s=71>condition_cocycles</a> G n k rb pl Q <a s=204>SUBSET</a>
+            <a s=73>crossed_homomorphisms</a> G
+              (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                             <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+              (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}) rb rb) <a s=5>/\</a>
+            <a s=3>!</a><v>d</v>. <v>d</v> <a s=72>IN</a> <a s=193>deformations_cond</a> G n k rb
+                       (<a s=79>dual_numbers_ring</a> k,(\<v>x</v>. pl <v>x</v>,<a s=53>ring_0</a> k),<a s=11>FST</a>) Q &lt;=&gt;
+                <a s=194>?</a><v>c</v>. <v>c</v> <a s=72>IN</a> <a s=71>condition_cocycles</a> G n k rb pl Q <a s=5>/\</a>
+                    <v>d</v> = <a s=195>deformation_class</a> G n k rb (<a s=79>dual_numbers_ring</a> k) <a s=11>FST</a>
+                          (<a s=80>tangent_lift</a> n k rb <v>c</v>)`</t>,
+  <a s=13>REPEAT</a> <a s=105>GEN_TAC</a> <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=19>MATCH_MP</a> <a s=112>GROUP_MODULE_HOM_MODULE</a> <a s=18>o</a> <a s=113>W</a> <a s=114>CONJ</a>) <a s=15>THEN</a>
+  <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=16>FIRST_ASSUM</a>(<a s=17>ASSUME_TAC</a> <a s=18>o</a> <a s=19>MATCH_MP</a> <a s=115>SUBMODULE_CROSSED_HOMOMORPHISMS</a>) <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=12>free_module</a> (k:K ring) {i:num | i <m c=1>&lt;</m> n}`</t>;
+                 <t>`<a s=12>free_module</a> (k:K ring) {i:num | i <m c=1>&lt;</m> n}`</t>] <a s=116>HOM_MODULE_GEN</a>) <a s=15>THEN</a>
+  <a s=24>REWRITE_TAC</a>[<a s=45>MODULE_FREE_MODULE</a>] <a s=15>THEN</a> <a s=46>DISCH_THEN</a>(<a s=17>ASSUME_TAC</a> <a s=18>o</a> <a s=117>CONJUNCT1</a>) <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>; <t>`<a s=90>group_carrier</a>(G:H group)`</t>;
+                 <t>`\<v>g</v>:H. <a s=74>hom_module</a> (k:K ring) (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                               <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})`</t>]
+    <a s=118>MODULE_PRODUCT_MODULE</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>;
+                 <t>`<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                   (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                     (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                      <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                 <t>`<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                   (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                     (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                      <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                 <t>`<a s=73>crossed_homomorphisms</a> (G:H group)
+                    (<a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+                    (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+                       (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)`</t>]
+    <a s=205>SUBMODULE_CLOSED</a>) <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[<a s=67>PAIR</a>] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+  <a s=39>MAP_EVERY</a> (<k>fun</k> th -&gt;
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:K ring`</t>;
+                   <t>`<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                   <t>`<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>] <a href="#L761">th</a>))
+   [<a s=163>MODULE_1_SMUL</a>; <a s=66>MODULE_0_SMUL</a>; <a s=206>MODULE_NEG_SMUL</a>] <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[<a s=67>PAIR</a>] <a s=15>THEN</a> <a s=13>REPEAT</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+  <a s=60>SUBGOAL_THEN</a>
+   <t>`<a s=71>condition_cocycles</a> (G:H group) n (k:K ring) rb (pl:L-&gt;K) Q <a s=204>SUBSET</a>
+    <a s=73>crossed_homomorphisms</a> G
+      (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                     <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+      (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+         (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)`</t>
+  <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+   [<a s=64>SIMP_TAC</a>[<a s=68>condition_cocycles</a>; <a s=162>SUBSET</a>; <a s=84>IN_ELIM_THM</a>]; <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+  <a s=60>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>x</v>. <v>x</v> <a s=72>IN</a> <a s=71>condition_cocycles</a> (G:H group) n (k:K ring) rb (pl:L-&gt;K) Q
+        <a s=7>==&gt;</a> <v>x</v> <a s=72>IN</a> <a s=90>group_carrier</a>(<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                   (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                      <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))`</t>
+  <a s=17>ASSUME_TAC</a> <a s=29>THENL</a> [<a s=198>ASM_SMT_TAC</a>[]; <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+  <a s=28>CONJ_TAC</a> <a s=29>THENL</a>
+   [<a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                   <t>`k:K ring`</t>;
+                   <t>`<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))`</t>;
+                   <t>`<a s=71>condition_cocycles</a> (G:H group) n (k:K ring) rb (pl:L-&gt;K)
+                      Q`</t>] <a s=207>submodule</a>) <a s=15>THEN</a>
+    <a s=24>REWRITE_TAC</a>[<a s=67>PAIR</a>] <a s=15>THEN</a> <a s=46>DISCH_THEN</a> <a s=47>SUBST1_TAC</a> <a s=15>THEN</a>
+    <a s=24>REWRITE_TAC</a>[<a s=208>subgroup_of</a>] <a s=15>THEN</a> <a s=13>REPEAT</a> <a s=28>CONJ_TAC</a> <a s=29>THENL</a>
+     [<a s=26>ASM_REWRITE_TAC</a>[<a s=162>SUBSET</a>];
+      <a s=50>MATCH_MP_TAC</a> <a s=188>CONDITION_COCYCLES_ZERO</a> <a s=15>THEN</a>
+      <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a>
+       [<t>`l:L ring`</t>;
+        <t>`Q':(K#(num-&gt;K))ring#(L-&gt;K#(num-&gt;K))#(K#(num-&gt;K)-&gt;K)-&gt;
+            (H-&gt;(num-&gt;K#(num-&gt;K))-&gt;num-&gt;K#(num-&gt;K))-&gt;bool`</t>] <a s=15>THEN</a>
+      <a s=26>ASM_REWRITE_TAC</a>[];
+      <a s=40>X_GEN_TAC</a> <t>`x:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t> <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+      <a s=60>SUBGOAL_THEN</a>
+       <t>`<a s=209>group_inv</a> (<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))) x =
+        <a s=103>group_mul</a> (<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                     (\<v>g</v>. <a s=74>hom_module</a> k
+                       (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))
+          (<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                   <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))
+             (<a s=210>ring_neg</a> k (<a s=158>ring_1</a> k)) x)
+          (<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                   <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))
+             (<a s=53>ring_0</a> k) x)`</t>
+      <a s=47>SUBST1_TAC</a> <a s=29>THENL</a>
+       [<a s=48>ASM_SIMP_TAC</a>[<a s=160>RING_1</a>; <a s=211>GROUP_INV</a>; <a s=165>GROUP_MUL_RID</a>];
+        <a s=50>MATCH_MP_TAC</a> <a s=133>CONDITION_COCYCLES_PAIR</a> <a s=15>THEN</a>
+        <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a>
+         [<t>`l:L ring`</t>;
+          <t>`Q':(K#(num-&gt;K))ring#(L-&gt;K#(num-&gt;K))#(K#(num-&gt;K)-&gt;K)-&gt;
+              (H-&gt;(num-&gt;K#(num-&gt;K))-&gt;num-&gt;K#(num-&gt;K))-&gt;bool`</t>] <a s=15>THEN</a>
+        <a s=48>ASM_SIMP_TAC</a>[<a s=212>RING_NEG</a>; <a s=160>RING_1</a>; <a s=159>RING_0</a>]];
+      <a s=39>MAP_EVERY</a> <a s=40>X_GEN_TAC</a>
+       [<t>`x:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>; <t>`y:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>] <a s=15>THEN</a>
+      <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+      <a s=60>SUBGOAL_THEN</a>
+       <t>`<a s=103>group_mul</a> (<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                     (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                       (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))) x y =
+        <a s=103>group_mul</a> (<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                     (\<v>g</v>. <a s=74>hom_module</a> k
+                       (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))
+          (<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                   <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))
+             (<a s=158>ring_1</a> k) x)
+          (<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                   <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))
+             (<a s=158>ring_1</a> k) y)`</t>
+      <a s=47>SUBST1_TAC</a> <a s=29>THENL</a>
+       [<a s=48>ASM_SIMP_TAC</a>[];
+        <a s=50>MATCH_MP_TAC</a> <a s=133>CONDITION_COCYCLES_PAIR</a> <a s=15>THEN</a>
+        <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a>
+         [<t>`l:L ring`</t>;
+          <t>`Q':(K#(num-&gt;K))ring#(L-&gt;K#(num-&gt;K))#(K#(num-&gt;K)-&gt;K)-&gt;
+              (H-&gt;(num-&gt;K#(num-&gt;K))-&gt;num-&gt;K#(num-&gt;K))-&gt;bool`</t>] <a s=15>THEN</a>
+        <a s=48>ASM_SIMP_TAC</a>[<a s=160>RING_1</a>]];
+      <a s=39>MAP_EVERY</a> <a s=40>X_GEN_TAC</a> [<t>`a:K`</t>; <t>`x:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>] <a s=15>THEN</a>
+      <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+      <a s=60>SUBGOAL_THEN</a>
+       <t>`<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+              (\<v>g</v>. <a s=74>hom_module</a> (k:K ring) (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                         <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))) a x =
+        <a s=103>group_mul</a> (<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                     (\<v>g</v>. <a s=74>hom_module</a> k
+                       (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                        <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))
+          (<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                   <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))) a x)
+          (<a s=65>SND</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n},
+                                   <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))
+             (<a s=53>ring_0</a> k) x)`</t>
+      <a s=47>SUBST1_TAC</a> <a s=29>THENL</a>
+       [<a s=48>ASM_SIMP_TAC</a>[<a s=165>GROUP_MUL_RID</a>] <a s=15>THEN</a> <a s=213>CONV_TAC</a> <a s=214>SYM_CONV</a> <a s=15>THEN</a>
+        <a s=50>MATCH_MP_TAC</a> <a s=165>GROUP_MUL_RID</a> <a s=15>THEN</a> <a s=48>ASM_SIMP_TAC</a>[] <a s=15>THEN</a>
+        <a s=198>ASM_SMT_TAC</a>[<a s=162>SUBSET</a>];
+        <a s=50>MATCH_MP_TAC</a> <a s=133>CONDITION_COCYCLES_PAIR</a> <a s=15>THEN</a>
+        <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a>
+         [<t>`l:L ring`</t>;
+          <t>`Q':(K#(num-&gt;K))ring#(L-&gt;K#(num-&gt;K))#(K#(num-&gt;K)-&gt;K)-&gt;
+              (H-&gt;(num-&gt;K#(num-&gt;K))-&gt;num-&gt;K#(num-&gt;K))-&gt;bool`</t>] <a s=15>THEN</a>
+        <a s=48>ASM_SIMP_TAC</a>[<a s=159>RING_0</a>]]];
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`l:L ring`</t>; <t>`k:K ring`</t>; <t>`pl:L-&gt;K`</t>]
+      <a s=97>ARTINIAN_LOCAL_ALGEBRA_DUAL_NUMBERS</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+    <a s=42>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>; <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>]
+      <a s=196>DEFORMATIONS_DUAL_NUMBERS_CROSSED</a>) <a s=15>THEN</a>
+    <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+    <a s=60>SUBGOAL_THEN</a>
+     <t>`<a s=3>!</a><v>c</v>. <v>c</v> <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> (G:H group)
+                 (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+                 (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+                    (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)
+          <a s=7>==&gt;</a> (<a s=195>deformation_class</a> G n k rb (<a s=79>dual_numbers_ring</a> k) <a s=11>FST</a>
+                 (<a s=80>tangent_lift</a> n k rb <v>c</v>) <a s=72>IN</a>
+               <a s=193>deformations_cond</a> G n k rb
+                 (<a s=79>dual_numbers_ring</a> k,(\<v>x</v>. (pl:L-&gt;K) <v>x</v>,<a s=53>ring_0</a> k),<a s=11>FST</a>) Q &lt;=&gt;
+               <v>c</v> <a s=72>IN</a> <a s=71>condition_cocycles</a> G n k rb pl Q)`</t>
+    <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+     [<a s=13>REPEAT</a> <a s=14>STRIP_TAC</a> <a s=15>THEN</a>
+      <a s=26>ASM_REWRITE_TAC</a>[<a s=68>condition_cocycles</a>; <a s=84>IN_ELIM_THM</a>] <a s=15>THEN</a>
+      <a s=50>MATCH_MP_TAC</a> <a s=197>IN_DEFORMATIONS_COND</a> <a s=15>THEN</a>
+      <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a> [<t>`l:L ring`</t>; <t>`pl:L-&gt;K`</t>] <a s=15>THEN</a>
+      <a s=48>ASM_SIMP_TAC</a>[<a s=98>TANGENT_LIFT_DEFORMATION_LIFT</a>];
+      <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+    <a s=60>SUBGOAL_THEN</a>
+     <t>`<a s=10>group_id</a>(<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                    (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                           (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                            <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})))) <a s=72>IN</a>
+      <a s=71>condition_cocycles</a> G n k rb (pl:L-&gt;K) Q`</t>
+    <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+     [<a s=50>MATCH_MP_TAC</a> <a s=188>CONDITION_COCYCLES_ZERO</a> <a s=15>THEN</a>
+      <a s=39>MAP_EVERY</a> <a s=96>EXISTS_TAC</a>
+       [<t>`l:L ring`</t>;
+        <t>`Q':(K#(num-&gt;K))ring#(L-&gt;K#(num-&gt;K))#(K#(num-&gt;K)-&gt;K)-&gt;
+            (H-&gt;(num-&gt;K#(num-&gt;K))-&gt;num-&gt;K#(num-&gt;K))-&gt;bool`</t>] <a s=15>THEN</a>
+      <a s=26>ASM_REWRITE_TAC</a>[];
+      <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+    <a s=28>CONJ_TAC</a> <a s=29>THENL</a>
+     [<a s=24>REWRITE_TAC</a>[<a s=162>SUBSET</a>] <a s=15>THEN</a> <a s=40>X_GEN_TAC</a> <t>`c:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t> <a s=15>THEN</a>
+      <a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+      <a s=60>SUBGOAL_THEN</a>
+       <t>`(c:H-&gt;(num-&gt;K)-&gt;num-&gt;K) <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> (G:H group)
+          (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                         <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+          (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+             (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)`</t>
+      <a s=17>ASSUME_TAC</a> <a s=29>THENL</a>
+       [<a s=198>ASM_SMT_TAC</a>[<a s=215>PRINCIPAL_CROSSED_HOMOMORPHISMS_SUBSET</a>; <a s=162>SUBSET</a>];
+        <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+      <a s=16>FIRST_ASSUM</a>((<k>fun</k> th -&gt; <a s=24>REWRITE_TAC</a>[<a s=216>GSYM</a>(<a s=19>MATCH_MP</a> <a href="#L941">th</a>
+        (<a s=217>ASSUME</a> <t>`(c:H-&gt;(num-&gt;K)-&gt;num-&gt;K) <a s=72>IN</a> <a s=73>crossed_homomorphisms</a> (G:H group)
+          (<a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                         <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))
+          (<a s=78>hom_module_action</a> G (<a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n})
+             (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)`</t>))]) <a s=18>o</a>
+        <a s=147>check</a> (<k>fun</k> th -&gt; <a s=148>is_forall</a>(<a s=149>concl</a> <a href="#L947">th</a>) &amp;&amp;
+          <a s=182>can</a> (<a s=183>find_term</a> (<k>fun</k> t -&gt; <a s=154>is_const</a> <a href="#L948">t</a> &amp;&amp;
+            fst(<a s=156>dest_const</a> <a href="#L948">t</a>) = <g>"condition_cocycles"</g>)) (<a s=149>concl</a> <a href="#L947">th</a>) &amp;&amp;
+          <a s=182>can</a> (<a s=183>find_term</a> (<k>fun</k> t -&gt; <a s=154>is_const</a> <a href="#L950">t</a> &amp;&amp;
+            fst(<a s=156>dest_const</a> <a href="#L950">t</a>) = <g>"deformations_cond"</g>)) (<a s=149>concl</a> <a href="#L947">th</a>))) <a s=15>THEN</a>
+      <a s=60>SUBGOAL_THEN</a>
+       <t>`<a s=195>deformation_class</a> (G:H group) n (k:K ring) rb (<a s=79>dual_numbers_ring</a> k) <a s=11>FST</a>
+          (<a s=80>tangent_lift</a> n k rb (c:H-&gt;(num-&gt;K)-&gt;num-&gt;K)) =
+        <a s=195>deformation_class</a> G n k rb (<a s=79>dual_numbers_ring</a> k) <a s=11>FST</a>
+          (<a s=80>tangent_lift</a> n k rb
+             (<a s=10>group_id</a>(<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a> G)
+                      (\<v>g</v>. <a s=74>hom_module</a> k (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                         <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))))`</t>
+      <a s=47>SUBST1_TAC</a> <a s=29>THENL</a>
+       [<a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=218>SPECL</a>
+           [<t>`c:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>;
+            <t>`<a s=10>group_id</a>(<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                        (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                               (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))`</t>] <a s=18>o</a>
+           <a s=147>check</a> (<k>fun</k> th -&gt; <a s=219>length</a>(fst(<a s=220>strip_forall</a>(<a s=149>concl</a> <a href="#L967">th</a>))) = 2 &amp;&amp;
+             <a s=182>can</a> (<a s=183>find_term</a> (<k>fun</k> t -&gt; <a s=154>is_const</a> <a href="#L968">t</a> &amp;&amp;
+               fst(<a s=156>dest_const</a> <a href="#L968">t</a>) = <g>"principal_crossed_homomorphisms"</g>))
+               (<a s=149>concl</a> <a href="#L967">th</a>))) <a s=15>THEN</a>
+          <a s=63>ANTS_TAC</a> <a s=29>THENL</a> [<a s=26>ASM_REWRITE_TAC</a>[]; <a s=46>DISCH_THEN</a> <a s=47>SUBST1_TAC</a>] <a s=15>THEN</a>
+          <a s=24>REWRITE_TAC</a>[<a s=221>group_div</a>] <a s=15>THEN</a> <a s=48>ASM_SIMP_TAC</a>[<a s=222>GROUP_INV_ID</a>; <a s=165>GROUP_MUL_RID</a>];
+        <a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=22>SPEC</a>
+           <t>`<a s=10>group_id</a>(<a s=11>FST</a>(<a s=104>product_module</a> (<a s=90>group_carrier</a>(G:H group))
+                        (\<v>g</v>. <a s=74>hom_module</a> (k:K ring)
+                               (<a s=12>free_module</a> k {i:num | i <m c=1>&lt;</m> n},
+                                <a s=12>free_module</a> k {i | i <m c=1>&lt;</m> n}))))`</t> <a s=18>o</a>
+          <a s=147>check</a> (<k>fun</k> th -&gt; <a s=148>is_forall</a>(<a s=149>concl</a> <a href="#L978">th</a>) &amp;&amp;
+            <a s=182>can</a> (<a s=183>find_term</a> (<k>fun</k> t -&gt; <a s=154>is_const</a> <a href="#L979">t</a> &amp;&amp;
+              fst(<a s=156>dest_const</a> <a href="#L979">t</a>) = <g>"condition_cocycles"</g>)) (<a s=149>concl</a> <a href="#L978">th</a>) &amp;&amp;
+            <a s=182>can</a> (<a s=183>find_term</a> (<k>fun</k> t -&gt; <a s=154>is_const</a> <a href="#L981">t</a> &amp;&amp;
+              fst(<a s=156>dest_const</a> <a href="#L981">t</a>) = <g>"deformations_cond"</g>)) (<a s=149>concl</a> <a href="#L978">th</a>))) <a s=15>THEN</a>
+        <a s=63>ANTS_TAC</a> <a s=29>THENL</a>
+         [<a s=26>ASM_REWRITE_TAC</a>[];
+          <a s=46>DISCH_THEN</a> <a s=47>SUBST1_TAC</a> <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[]]];
+      <a s=40>X_GEN_TAC</a> <t>`d:(H-&gt;(num-&gt;K#K)-&gt;num-&gt;K#K)-&gt;bool`</t> <a s=15>THEN</a> <a s=94>EQ_TAC</a> <a s=29>THENL</a>
+       [<a s=95>DISCH_TAC</a> <a s=15>THEN</a>
+        <a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=22>SPEC</a> <t>`d:(H-&gt;(num-&gt;K#K)-&gt;num-&gt;K#K)-&gt;bool`</t> <a s=18>o</a>
+          <a s=147>check</a> (<k>fun</k> th -&gt; <a s=148>is_forall</a>(<a s=149>concl</a> <a href="#L989">th</a>) &amp;&amp;
+            fst(<a s=150>dest_var</a>(fst(<a s=151>dest_forall</a>(<a s=149>concl</a> <a href="#L989">th</a>)))) = <g>"d"</g> &amp;&amp;
+            <a s=223>is_imp</a>(snd(<a s=151>dest_forall</a>(<a s=149>concl</a> <a href="#L989">th</a>))) &amp;&amp;
+            <a s=224>is_exists</a>(<a s=126>rand</a>(snd(<a s=151>dest_forall</a>(<a s=149>concl</a> <a href="#L989">th</a>)))))) <a s=15>THEN</a>
+        <a s=63>ANTS_TAC</a> <a s=29>THENL</a>
+         [<a s=198>ASM_SMT_TAC</a>[<a s=199>DEFORMATIONS_COND_SUBSET</a>; <a s=162>SUBSET</a>]; <a s=62>ALL_TAC</a>] <a s=15>THEN</a>
+        <a s=46>DISCH_THEN</a>(<a s=200>X_CHOOSE_THEN</a> <t>`c:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t> <a s=21>STRIP_ASSUME_TAC</a>) <a s=15>THEN</a>
+        <a s=96>EXISTS_TAC</a> <t>`c:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t> <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+        <a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=22>SPEC</a> <t>`c:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t> <a s=18>o</a>
+          <a s=147>check</a> (<k>fun</k> th -&gt; <a s=148>is_forall</a>(<a s=149>concl</a> <a href="#L998">th</a>) &amp;&amp;
+            <a s=182>can</a> (<a s=183>find_term</a> (<k>fun</k> t -&gt; <a s=154>is_const</a> <a href="#L999">t</a> &amp;&amp;
+              fst(<a s=156>dest_const</a> <a href="#L999">t</a>) = <g>"condition_cocycles"</g>)) (<a s=149>concl</a> <a href="#L998">th</a>) &amp;&amp;
+            <a s=182>can</a> (<a s=183>find_term</a> (<k>fun</k> t -&gt; <a s=154>is_const</a> <a href="#L1001">t</a> &amp;&amp;
+              fst(<a s=156>dest_const</a> <a href="#L1001">t</a>) = <g>"deformations_cond"</g>)) (<a s=149>concl</a> <a href="#L998">th</a>))) <a s=15>THEN</a>
+        <a s=63>ANTS_TAC</a> <a s=29>THENL</a>
+         [<a s=26>ASM_REWRITE_TAC</a>[];
+          <a s=46>DISCH_THEN</a>(<a s=47>SUBST1_TAC</a> <a s=18>o</a> <a s=146>SYM</a>) <a s=15>THEN</a> <a s=198>ASM_SMT_TAC</a>[]];
+        <a s=46>DISCH_THEN</a>(<a s=200>X_CHOOSE_THEN</a> <t>`c:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t> <a s=21>STRIP_ASSUME_TAC</a>) <a s=15>THEN</a>
+        <a s=26>ASM_REWRITE_TAC</a>[] <a s=15>THEN</a>
+        <a s=16>FIRST_ASSUM</a>(<a s=42>MP_TAC</a> <a s=18>o</a> <a s=22>SPEC</a> <t>`c:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t> <a s=18>o</a>
+          <a s=147>check</a> (<k>fun</k> th -&gt; <a s=148>is_forall</a>(<a s=149>concl</a> <a href="#L1009">th</a>) &amp;&amp;
+            <a s=182>can</a> (<a s=183>find_term</a> (<k>fun</k> t -&gt; <a s=154>is_const</a> <a href="#L1010">t</a> &amp;&amp;
+              fst(<a s=156>dest_const</a> <a href="#L1010">t</a>) = <g>"condition_cocycles"</g>)) (<a s=149>concl</a> <a href="#L1009">th</a>) &amp;&amp;
+            <a s=182>can</a> (<a s=183>find_term</a> (<k>fun</k> t -&gt; <a s=154>is_const</a> <a href="#L1012">t</a> &amp;&amp;
+              fst(<a s=156>dest_const</a> <a href="#L1012">t</a>) = <g>"deformations_cond"</g>)) (<a s=149>concl</a> <a href="#L1009">th</a>))) <a s=15>THEN</a>
+        <a s=63>ANTS_TAC</a> <a s=29>THENL</a>
+         [<a s=198>ASM_SMT_TAC</a>[<a s=162>SUBSET</a>];
+          <a s=46>DISCH_THEN</a> <a s=47>SUBST1_TAC</a> <a s=15>THEN</a> <a s=26>ASM_REWRITE_TAC</a>[]]]]]);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[682,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[239,"artinlocal.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2594,"schlessinger.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[3058,"../../hol-light/pair.ml.html"],[2772,"../Library/modules.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3069,"../../hol-light/simp.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3053,"../../hol-light/meson.ml.html"],[31,"../Algebra/kahler.ml.html"],[20,"../Algebra/artinian.ml.html"],[2764,"../Library/group_cohomology.ml.html"],[3045,"../../hol-light/int.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3017,"../../hol-light/arith.ml.html"],[683,"deformation.ml.html"],[3070,"../../hol-light/smt.ml.html"],[681,"defcondbase.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3026,"../../hol-light/class.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,51,0],[2,907,115],[3,244,70],[4,31,30],[3,98,68],[5,134,696],[3,159,69],[4,162,31],[6,382,24],[7,33,1465],[8,68,70],[9,2492,606],[2,183,16],[2,688,89],[2,134,8],[2,273,38],[2,249,32],[10,28,7],[11,501,17],[4,54,4],[2,671,85],[3,249,31],[6,385,8],[12,666,55],[4,161,7],[12,675,59],[8,87,18],[2,538,67],[2,134,9],[4,86,5],[13,6156,635],[5,45,1],[5,225,39],[8,354,34],[5,2745,371],[14,981,71],[7,41,5],[8,350,33],[2,192,19],[2,472,62],[6,381,7],[2,446,58],[3,294,36],[15,1577,57],[9,2501,182],[2,639,79],[2,404,53],[12,738,76],[13,5609,602],[2,582,73],[4,596,20],[16,1607,32],[13,49,2674],[16,3181,63],[9,8924,400],[13,15051,1257],[5,221,38],[13,15500,1289],[9,4684,261],[2,705,92],[9,8467,618],[2,177,14],[2,762,100],[12,732,73],[8,71,71],[9,107,7],[8,95,20],[1,96,1],[11,575,19],[8,150,27],[1,97,9],[5,39,680],[17,2438,560],[9,4818,610],[18,78,565],[19,1767,256],[20,278,274],[17,510,551],[4,594,33],[21,478,53],[1,107,2],[5,97,688],[5,190,33],[5,63,4],[22,1873,61],[1,116,3],[17,167,548],[23,49,24],[21,57,46],[7,30,1464],[12,640,44],[10,20,3],[23,48,1],[2,451,59],[2,432,57],[2,474,64],[4,698,22],[21,879,37],[21,169,9],[1,142,4],[13,45,2673],[6,982,27],[7,39,1467],[9,2304,604],[2,518,65],[6,1309,20],[5,1461,254],[5,1414,248],[5,233,41],[5,174,29],[24,161,15],[17,515,20],[10,26,6],[3,103,12],[17,2452,86],[9,4917,271],[3,124,13],[9,2308,169],[9,71,2],[9,648,53],[2,319,43],[5,334,54],[5,91,686],[11,447,15],[25,22,0],[26,410,41],[17,1249,45],[5,1469,255],[5,637,111],[5,182,31],[9,60,1],[7,1389,166],[1,254,5],[23,71,26],[23,59,25],[21,214,51],[6,491,25],[6,618,26],[3,136,14],[4,168,8],[6,494,10],[21,351,17],[6,712,16],[6,1118,19],[2,620,75],[25,66,7],[10,95,20],[27,330,42],[26,492,52],[26,279,28],[27,331,43],[23,58,2],[26,251,23],[26,247,21],[27,106,12],[26,282,29],[23,70,3],[13,53,2675],[13,92,10],[13,96,11],[26,669,73],[5,116,15],[9,102,6],[7,42,9],[7,42,10],[13,859,2685],[13,65,2678],[13,923,130],[13,937,131],[13,169,24],[13,309,46],[13,165,23],[13,160,22],[6,657,13],[9,2506,183],[6,490,9],[8,73,16],[2,458,60],[5,2946,710],[2,698,91],[26,652,71],[10,93,19],[27,259,27],[5,2945,404],[28,35,3],[5,202,36],[28,165,18],[1,556,6],[23,89,27],[7,1325,158],[23,88,4],[1,643,7],[23,43,23],[3,326,71],[21,77,48],[21,1239,40],[23,104,6],[22,1875,62],[23,98,5],[2,642,80],[1,703,8],[9,640,593],[17,2446,561],[5,117,692],[9,6851,339],[9,127,9],[9,639,51],[7,2058,206],[7,36,1466],[13,57,2676],[7,41,6],[13,100,12],[2,350,46],[25,333,39],[17,2819,101],[25,373,43],[26,541,57],[3,263,32],[10,210,37],[27,332,44],[7,195,35],[7,292,51],[27,327,40],[27,334,45]];window.HOLDOC_SETS=[[69,70],[75,76,77]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

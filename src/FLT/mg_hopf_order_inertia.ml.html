@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/mg_hopf_order_inertia.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/mg_hopf_order_inertia.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/mg_hopf_order_inertia.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (4)</summary><ul class="outline"><li class="k-value"><a href="#L47" title="mg_hopf_order_inertia_saved_tie">mg_hopf_order_inertia_saved_tie</a></li>
+<li class="k-value"><a href="#L60" title="mg_hopf_order_inertia_saved_interface">mg_hopf_order_inertia_saved_interface</a></li>
+<li class="k-theorem"><a href="#L72" title="HOPF_MODEL_ANY_TYPE_CONGRUENT">HOPF_MODEL_ANY_TYPE_CONGRUENT</a></li>
+<li class="k-theorem"><a href="#L218" title="HOPF_ORDER_INERTIA_PLACE_MODEL">HOPF_ORDER_INERTIA_PLACE_MODEL</a></li></ul></details>
+<details open><summary>Loads (5)</summary><ul><li><a href="raynaud.ml.html">FLT/raynaud.ml</a></li><li><a href="mg_abv_exists.ml.html">FLT/mg_abv_exists.ml</a></li><li><a href="mg_unramified_descent.ml.html">FLT/mg_unramified_descent.ml</a></li><li><a href="mg_hopf_order_model.ml.html">FLT/mg_hopf_order_model.ml</a></li><li><a href="mg_loc_groups.ml.html">FLT/mg_loc_groups.ml</a></li></ul></details>
+<details><summary>Loaded by (2)</summary><ul><li><a href="mg_acl_joins.ml.html">FLT/mg_acl_joins.ml</a></li><li><a href="mg_flat_inertia_order.ml.html">FLT/mg_flat_inertia_order.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="451"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Hopf orders over the ring of inertia of a place: the model over Z_(p).    *)</c>
+<c>(*                                                                           *)</c>
+<c>(* HOPF_ORDER_INERTIA_PLACE_MODEL: k an algebraic closure of the rationals   *)</c>
+<c>(* (through h), (v,m) a place of k over a prime p, M a finite abelian group  *)</c>
+<c>(* on which the Galois group of k over the rationals acts by homomorphisms   *)</c>
+<c>(* at finite level, pm a predicate on M. If Od is a Hopf order of M over the *)</c>
+<c>(* ring of inertia v INTER fixed_field k (the inertia group of the place),   *)</c>
+<c>(* for the action of the inertia group, which the decomposition group keeps  *)</c>
+<c>(* (x |-&gt; sg (f (sg^-1 x)) is in Od for f in Od), and f x - f 1 lies in m    *)</c>
+<c>(* for every f in Od and every x of M with pm x, then M is the group of      *)</c>
+<c>(* points in k of a finite flat cocommutative Hopf algebra over Z_(p)        *)</c>
+<c>(* (inside k, on the type num-&gt;A), the Galois group acting on its points as  *)</c>
+<c>(* on M, and the points q with pm (f q) are congruent to the counit modulo   *)</c>
+<c>(* m. (The instance in view: M the p^n-torsion of J_0(N), which is such a    *)</c>
+<c>(* group by JZERO_TORSION_GALOIS_MODULE of FLT/                              *)</c>
+<c>(* mg_jzero_torsion_module.ml, and pm the kernel of a reduction map at the   *)</c>
+<c>(* place.)                                                                   *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The proof:                                                                *)</c>
+<c>(*  - k has characteristic 0 and is Galois over its prime subfield, and the  *)</c>
+<c>(*    Galois groups over the rationals, over the prime subfield and over     *)</c>
+<c>(*    Z_(p) are one group; with it the decomposition and the inertia group   *)</c>
+<c>(*    of the place are those over the prime subfield, and the decomposition  *)</c>
+<c>(*    group at m is the one at m INTER (the ring of integers of k)           *)</c>
+<c>(*    (QBAR_DECOMPOSITION_GROUP_FORMS);                                      *)</c>
+<c>(*  - the ring of inertia is the ring d of QBAR_INERTIA_DVR_DATUM_FIXED: a   *)</c>
+<c>(*    discrete valuation ring with prime element p whose Galois group is the *)</c>
+<c>(*    inertia group, with Galois descent, holding the roots of unity of      *)</c>
+<c>(*    order prime to p;                                                      *)</c>
+<c>(*  - the unramified descent HOPF_ORDER_INERTIA_DESCENT_CLOSED: an order B   *)</c>
+<c>(*    inside Od over the valuation ring of the decomposition field, with the *)</c>
+<c>(*    same congruences;                                                      *)</c>
+<c>(*  - HOPF_ORDER_OF_PLACE_MODEL: a finite flat cocommutative Hopf algebra    *)</c>
+<c>(*    over Z_(p) on the ring of a suborder of B, the whole Galois group      *)</c>
+<c>(*    acting on its points, with the congruence clause;                      *)</c>
+<c>(*  - HOPF_MODEL_ANY_TYPE_CONGRUENT: a copy of it on the type num-&gt;A.        *)</c>
+<c>(* The order is kept on the whole way: no model is rebuilt from a bare       *)</c>
+<c>(* flat_galois_module, which would lose the congruence clause (the two Hopf  *)</c>
+<c>(* orders of a group of order two over Z_(2) have the same                   *)</c>
+<c>(* flat_galois_module statement).                                            *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The text is read with num on top; the interface and type_invention_error  *)</c>
+<c>(* are restored at the end.                                                  *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=0>mg_hopf_order_inertia_saved_tie</d> = !<a s=1>type_invention_error</a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="raynaud.ml.html"><g>"FLT/raynaud.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="mg_abv_exists.ml.html"><g>"FLT/mg_abv_exists.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="mg_unramified_descent.ml.html"><g>"FLT/mg_unramified_descent.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="mg_hopf_order_model.ml.html"><g>"FLT/mg_hopf_order_model.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="mg_loc_groups.ml.html"><g>"FLT/mg_loc_groups.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <a s=0>mg_hopf_order_inertia_saved_tie</a>;;
+
+<k>let</k> <d s=3>mg_hopf_order_inertia_saved_interface</d> = !<a s=4>the_interface</a>;;
+<a s=5>prioritize_num</a>();;
+<a s=1>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A finite flat cocommutative Hopf algebra s of any type whose points in w  *)</c>
+<c>(* form the group M with the action mact, and in which the points q with pm  *)</c>
+<c>(* (f q) are congruent to the counit modulo a set mm, has a copy on the type *)</c>
+<c>(* num-&gt;A with the same properties (the proof follows that of                *)</c>
+<c>(* FLAT_GALOIS_MODULE_ANY_TYPE of FLT/finflat.ml).                           *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=6>HOPF_MODEL_ANY_TYPE_CONGRUENT</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>r</v> <v>w</v> (<v>u</v>:A-&gt;D) (<v>M</v>:V group) <v>mact</v> (<v>s</v>:B ring) <v>h</v> <v>d</v> <v>e</v> <v>i</v> <v>f</v>
+    (<v>pm</v>:V-&gt;bool) (<v>mm</v>:D-&gt;bool).
+        <a s=9>hopf_algebra</a> (<v>r</v>,<v>s</v>) <v>h</v> (<v>d</v>,<v>e</v>,<v>i</v>) <a s=10>/\</a> <a s=11>hopf_cocommutative</a> (<v>r</v>,<v>s</v>) <v>h</v> <v>d</v> <a s=10>/\</a>
+        <a s=12>finite_algebra</a> (<v>r</v>,<v>s</v>) <v>h</v> <a s=10>/\</a> <a s=13>flat_algebra</a> (<v>r</v>,<v>s</v>) <v>h</v> <a s=10>/\</a>
+        <a s=14>ring_homomorphism</a>(<v>r</v>,<v>w</v>) <v>u</v> <a s=10>/\</a>
+        <a s=15>group_isomorphism</a> (<a s=16>hopf_point_group</a> (<v>r</v>,<v>s</v>,<v>w</v>) (<v>h</v>,<v>u</v>) (<v>d</v>,<v>e</v>,<v>i</v>),<v>M</v>) <v>f</v> <a s=10>/\</a>
+        (<a s=8>!</a><v>sg</v> <v>p</v>. <v>sg</v> <a s=17>IN</a> <a s=18>group_carrier</a>(<a s=19>galois_group</a>(<v>r</v>,<v>w</v>) <v>u</v>) <a s=10>/\</a>
+                <v>p</v> <a s=17>IN</a> <a s=20>hopf_points</a> (<v>r</v>,<v>s</v>,<v>w</v>) (<v>h</v>,<v>u</v>)
+                <a s=21>==&gt;</a> <v>f</v>(<a s=22>hopf_point_action</a> <v>s</v> <v>sg</v> <v>p</v>) = <v>mact</v> <v>sg</v> (<v>f</v> <v>p</v>)) <a s=10>/\</a>
+        (<a s=8>!</a><v>q</v>. <v>q</v> <a s=17>IN</a> <a s=20>hopf_points</a> (<v>r</v>,<v>s</v>,<v>w</v>) (<v>h</v>,<v>u</v>) <a s=10>/\</a> <v>pm</v> (<v>f</v> <v>q</v>)
+             <a s=21>==&gt;</a> <a s=8>!</a><v>x</v>. <v>x</v> <a s=17>IN</a> <a s=23>ring_carrier</a> <v>s</v>
+                     <a s=21>==&gt;</a> <a s=24>ring_sub</a> <v>w</v> (<v>q</v> <v>x</v>) (<v>u</v> (<v>e</v> <v>x</v>)) <a s=17>IN</a> <v>mm</v>)
+        <a s=21>==&gt;</a> <a s=25>?</a>(<v>s'</v>:(num-&gt;A) ring) <v>h'</v> <v>d'</v> <v>e'</v> <v>i'</v> <v>f'</v>.
+              <a s=9>hopf_algebra</a> (<v>r</v>,<v>s'</v>) <v>h'</v> (<v>d'</v>,<v>e'</v>,<v>i'</v>) <a s=10>/\</a>
+              <a s=11>hopf_cocommutative</a> (<v>r</v>,<v>s'</v>) <v>h'</v> <v>d'</v> <a s=10>/\</a>
+              <a s=12>finite_algebra</a> (<v>r</v>,<v>s'</v>) <v>h'</v> <a s=10>/\</a> <a s=13>flat_algebra</a> (<v>r</v>,<v>s'</v>) <v>h'</v> <a s=10>/\</a>
+              <a s=15>group_isomorphism</a>
+               (<a s=16>hopf_point_group</a> (<v>r</v>,<v>s'</v>,<v>w</v>) (<v>h'</v>,<v>u</v>) (<v>d'</v>,<v>e'</v>,<v>i'</v>),<v>M</v>) <v>f'</v> <a s=10>/\</a>
+              (<a s=8>!</a><v>sg</v> <v>p</v>. <v>sg</v> <a s=17>IN</a> <a s=18>group_carrier</a>(<a s=19>galois_group</a>(<v>r</v>,<v>w</v>) <v>u</v>) <a s=10>/\</a>
+                      <v>p</v> <a s=17>IN</a> <a s=20>hopf_points</a> (<v>r</v>,<v>s'</v>,<v>w</v>) (<v>h'</v>,<v>u</v>)
+                      <a s=21>==&gt;</a> <v>f'</v>(<a s=22>hopf_point_action</a> <v>s'</v> <v>sg</v> <v>p</v>) = <v>mact</v> <v>sg</v> (<v>f'</v> <v>p</v>)) <a s=10>/\</a>
+              (<a s=8>!</a><v>q</v>. <v>q</v> <a s=17>IN</a> <a s=20>hopf_points</a> (<v>r</v>,<v>s'</v>,<v>w</v>) (<v>h'</v>,<v>u</v>) <a s=10>/\</a> <v>pm</v> (<v>f'</v> <v>q</v>)
+                   <a s=21>==&gt;</a> <a s=8>!</a><v>x</v>. <v>x</v> <a s=17>IN</a> <a s=23>ring_carrier</a> <v>s'</v>
+                           <a s=21>==&gt;</a> <a s=24>ring_sub</a> <v>w</v> (<v>q</v> <v>x</v>) (<v>u</v> (<v>e'</v> <v>x</v>)) <a s=17>IN</a> <v>mm</v>)`</t>,
+  <a s=26>REPEAT</a> <a s=27>GEN_TAC</a> <a s=28>THEN</a> <a s=29>STRIP_TAC</a> <a s=28>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`r:A ring`</t>; <t>`s:B ring`</t>; <t>`h:A-&gt;B`</t>] <a s=32>FINITE_ALGEBRA_CARD_LE</a>) <a s=28>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=28>THEN</a>
+  <a s=34>DISCH_THEN</a>(<a s=30>MP_TAC</a> <a s=35>o</a> <a s=36>MATCH_MP</a> <a s=37>ISOMORPHIC_SUBCOPY_OF_RING</a>) <a s=28>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=39>isomorphic_ring</a>; <a s=40>ring_isomorphism</a>; <a s=41>RIGHT_AND_EXISTS_THM</a>;
+              <a s=42>LEFT_IMP_EXISTS_THM</a>] <a s=28>THEN</a>
+  <a s=43>MAP_EVERY</a> <a s=44>X_GEN_TAC</a>
+   [<t>`s':(num-&gt;A) ring`</t>; <t>`c:B-&gt;num-&gt;A`</t>; <t>`c':(num-&gt;A)-&gt;B`</t>] <a s=28>THEN</a>
+  <a s=29>STRIP_TAC</a> <a s=28>THEN</a>
+  <a s=43>MAP_EVERY</a> <a s=45>EXISTS_TAC</a>
+   [<t>`s':(num-&gt;A) ring`</t>; <t>`(c:B-&gt;num-&gt;A) <a s=46>o</a> (h:A-&gt;B)`</t>;
+    <t>`<a s=47>tensor_ring_map</a> (r,s,s,s',s') (h,h,(c:B-&gt;num-&gt;A) <a s=46>o</a> h,c <a s=46>o</a> h) (c,c) <a s=46>o</a>
+     (d:B-&gt;(B#B-&gt;A)-&gt;bool) <a s=46>o</a> (c':(num-&gt;A)-&gt;B)`</t>;
+    <t>`(e:B-&gt;A) <a s=46>o</a> (c':(num-&gt;A)-&gt;B)`</t>;
+    <t>`(c:B-&gt;num-&gt;A) <a s=46>o</a> (i:B-&gt;B) <a s=46>o</a> (c':(num-&gt;A)-&gt;B)`</t>;
+    <t>`(f:(B-&gt;D)-&gt;V) <a s=46>o</a>
+     (\<v>p</v>. <a s=48>RESTRICTION</a> (<a s=23>ring_carrier</a> s) (<v>p</v> <a s=46>o</a> (c:B-&gt;num-&gt;A)))`</t>] <a s=28>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`r:A ring`</t>; <t>`s:B ring`</t>; <t>`s':(num-&gt;A) ring`</t>; <t>`h:A-&gt;B`</t>;
+                 <t>`d:B-&gt;(B#B-&gt;A)-&gt;bool`</t>; <t>`e:B-&gt;A`</t>; <t>`i:B-&gt;B`</t>;
+                 <t>`c:B-&gt;num-&gt;A`</t>; <t>`c':(num-&gt;A)-&gt;B`</t>]
+    <a s=49>HOPF_ALGEBRA_TRANSPORT</a>) <a s=28>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`r:A ring`</t>; <t>`s:B ring`</t>; <t>`s':(num-&gt;A) ring`</t>; <t>`w:D ring`</t>;
+                 <t>`h:A-&gt;B`</t>; <t>`u:A-&gt;D`</t>; <t>`d:B-&gt;(B#B-&gt;A)-&gt;bool`</t>; <t>`e:B-&gt;A`</t>;
+                 <t>`i:B-&gt;B`</t>; <t>`c:B-&gt;num-&gt;A`</t>; <t>`c':(num-&gt;A)-&gt;B`</t>]
+    <a s=50>HOPF_POINT_GROUP_TRANSPORT</a>) <a s=28>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=28>THEN</a> <a s=26>REPEAT</a>(<a s=34>DISCH_THEN</a> <a s=51>STRIP_ASSUME_TAC</a>) <a s=28>THEN</a>
+  <a s=33>ASM_REWRITE_TAC</a>[] <a s=28>THEN</a>
+  <a s=52>FIRST_ASSUM</a>(<a s=51>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=53>GEN_REWRITE_RULE</a> <a s=54>I</a> [<a s=55>ring_isomorphisms</a>]) <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a> <t>`<a s=14>ring_homomorphism</a>(r,s) (h:A-&gt;B)`</t> <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=59>UNDISCH_TAC</a> <t>`<a s=9>hopf_algebra</a> (r,s) (h:A-&gt;B) (d,e,i)`</t> <a s=28>THEN</a>
+    <a s=60>SIMP_TAC</a>[<a s=61>hopf_algebra</a>];
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a> <t>`<a s=14>ring_homomorphism</a>(r,s') ((c:B-&gt;num-&gt;A) <a s=46>o</a> (h:A-&gt;B))`</t>
+  <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=63>MATCH_MP_TAC</a> <a s=64>RING_HOMOMORPHISM_COMPOSE</a> <a s=28>THEN</a> <a s=45>EXISTS_TAC</a> <t>`s:B ring`</t> <a s=28>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[];
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=65>isomorphic_algebra</a> (r,s,s') (h:A-&gt;B,(c:B-&gt;num-&gt;A) <a s=46>o</a> h) <a s=10>/\</a>
+    <a s=66>IMAGE</a> (c:B-&gt;num-&gt;A) (<a s=23>ring_carrier</a> s) = <a s=23>ring_carrier</a> s'`</t>
+  <a s=51>STRIP_ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=38>REWRITE_TAC</a>[<a s=67>isomorphic_algebra</a>; <a s=68>algebra_isomorphism</a>; <a s=69>o_THM</a>] <a s=28>THEN</a>
+    <a s=70>CONJ_TAC</a> <a s=58>THENL</a>
+     [<a s=45>EXISTS_TAC</a> <t>`c:B-&gt;num-&gt;A`</t> <a s=28>THEN</a> <a s=38>REWRITE_TAC</a>[<a s=40>ring_isomorphism</a>] <a s=28>THEN</a>
+      <a s=45>EXISTS_TAC</a> <t>`c':(num-&gt;A)-&gt;B`</t> <a s=28>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[];
+      <a s=63>MATCH_MP_TAC</a> <a s=71>SUBSET_ANTISYM</a> <a s=28>THEN</a>
+      <a s=38>REWRITE_TAC</a>[<a s=72>SUBSET</a>; <a s=73>FORALL_IN_IMAGE</a>; <a s=74>IN_IMAGE</a>] <a s=28>THEN</a> <a s=70>CONJ_TAC</a> <a s=58>THENL</a>
+       [<a s=44>X_GEN_TAC</a> <t>`x:B`</t> <a s=28>THEN</a> <a s=75>DISCH_TAC</a> <a s=28>THEN</a>
+        <a s=63>MATCH_MP_TAC</a> <a s=76>RING_HOMOMORPHISM_IN_CARRIER</a> <a s=28>THEN</a>
+        <a s=45>EXISTS_TAC</a> <t>`s:B ring`</t> <a s=28>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[];
+        <a s=44>X_GEN_TAC</a> <t>`y:num-&gt;A`</t> <a s=28>THEN</a> <a s=75>DISCH_TAC</a> <a s=28>THEN</a>
+        <a s=45>EXISTS_TAC</a> <t>`(c':(num-&gt;A)-&gt;B) y`</t> <a s=28>THEN</a> <a s=77>ASM_SIMP_TAC</a>[] <a s=28>THEN</a>
+        <a s=63>MATCH_MP_TAC</a> <a s=76>RING_HOMOMORPHISM_IN_CARRIER</a> <a s=28>THEN</a>
+        <a s=45>EXISTS_TAC</a> <t>`s':(num-&gt;A) ring`</t> <a s=28>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[]]];
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>p</v>. <v>p</v> <a s=17>IN</a> <a s=20>hopf_points</a> (r,s',w) ((c:B-&gt;num-&gt;A) <a s=46>o</a> (h:A-&gt;B),u:A-&gt;D)
+        <a s=21>==&gt;</a> <a s=48>RESTRICTION</a> (<a s=23>ring_carrier</a> s) (<v>p</v> <a s=46>o</a> c) <a s=17>IN</a>
+            <a s=20>hopf_points</a> (r,s,w) (h,u)`</t>
+  (<a s=78>LABEL_TAC</a> <g>"pt"</g>) <a s=58>THENL</a>
+   [<a s=27>GEN_TAC</a> <a s=28>THEN</a> <a s=38>REWRITE_TAC</a>[<a s=79>IN_HOPF_POINTS</a>; <a s=80>RESTRICTION_IN_EXTENSIONAL</a>] <a s=28>THEN</a>
+    <a s=29>STRIP_TAC</a> <a s=28>THEN</a> <a s=63>MATCH_MP_TAC</a> <a s=81>ALGEBRA_HOMOMORPHISM_RESTRICTION</a> <a s=28>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=28>THEN</a> <a s=63>MATCH_MP_TAC</a> <a s=82>ALGEBRA_HOMOMORPHISM_COMPOSE</a> <a s=28>THEN</a>
+    <a s=43>MAP_EVERY</a> <a s=45>EXISTS_TAC</a> [<t>`s':(num-&gt;A) ring`</t>; <t>`(c:B-&gt;num-&gt;A) <a s=46>o</a> (h:A-&gt;B)`</t>] <a s=28>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[] <a s=28>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[<a s=83>algebra_homomorphism</a>; <a s=69>o_THM</a>];
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=26>REPEAT</a> <a s=70>CONJ_TAC</a> <a s=58>THENL</a>
+   [<a s=63>MATCH_MP_TAC</a> <a s=84>HOPF_COCOMMUTATIVE_EPIMORPHIC_IMAGE</a> <a s=28>THEN</a>
+    <a s=43>MAP_EVERY</a> <a s=45>EXISTS_TAC</a> [<t>`s:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`d:B-&gt;(B#B-&gt;A)-&gt;bool`</t>;
+                          <t>`e:B-&gt;A`</t>; <t>`i:B-&gt;B`</t>; <t>`c:B-&gt;num-&gt;A`</t>] <a s=28>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[];
+    <a s=63>MATCH_MP_TAC</a> <a s=85>FINITE_ALGEBRA_ISOMORPHIC</a> <a s=28>THEN</a>
+    <a s=43>MAP_EVERY</a> <a s=45>EXISTS_TAC</a> [<t>`s:B ring`</t>; <t>`h:A-&gt;B`</t>] <a s=28>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[];
+    <a s=63>MATCH_MP_TAC</a> <a s=86>FLAT_ALGEBRA_ISOMORPHIC</a> <a s=28>THEN</a>
+    <a s=43>MAP_EVERY</a> <a s=45>EXISTS_TAC</a> [<t>`s:B ring`</t>; <t>`h:A-&gt;B`</t>] <a s=28>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[];
+    <a s=63>MATCH_MP_TAC</a> <a s=87>GROUP_ISOMORPHISM_COMPOSE</a> <a s=28>THEN</a>
+    <a s=45>EXISTS_TAC</a> <t>`<a s=16>hopf_point_group</a> (r,s,w) (h:A-&gt;B,u:A-&gt;D) (d,e,i)`</t> <a s=28>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[];
+    <a s=38>REWRITE_TAC</a>[<a s=69>o_THM</a>] <a s=28>THEN</a> <a s=88>BETA_TAC</a> <a s=28>THEN</a>
+    <a s=43>MAP_EVERY</a> <a s=44>X_GEN_TAC</a> [<t>`sg:D-&gt;D`</t>; <t>`p:(num-&gt;A)-&gt;D`</t>] <a s=28>THEN</a> <a s=29>STRIP_TAC</a> <a s=28>THEN</a>
+    <a s=56>SUBGOAL_THEN</a>
+     <t>`<a s=48>RESTRICTION</a> (<a s=23>ring_carrier</a> s)
+        (<a s=22>hopf_point_action</a> s' sg p <a s=46>o</a> (c:B-&gt;num-&gt;A)) =
+      <a s=22>hopf_point_action</a> s (sg:D-&gt;D)
+        (<a s=48>RESTRICTION</a> (<a s=23>ring_carrier</a> s) ((p:(num-&gt;A)-&gt;D) <a s=46>o</a> c))`</t>
+    <a s=89>SUBST1_TAC</a> <a s=58>THENL</a>
+     [<a s=38>REWRITE_TAC</a>[<a s=90>hopf_point_action</a>; <a s=91>FUN_EQ_THM</a>; <a s=92>RESTRICTION</a>; <a s=69>o_THM</a>] <a s=28>THEN</a>
+      <a s=44>X_GEN_TAC</a> <t>`x:B`</t> <a s=28>THEN</a> <a s=93>COND_CASES_TAC</a> <a s=28>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[] <a s=28>THEN</a>
+      <a s=56>SUBGOAL_THEN</a> <t>`(c:B-&gt;num-&gt;A) x <a s=17>IN</a> <a s=23>ring_carrier</a> s'`</t>
+       (<k>fun</k> th -&gt; <a s=38>REWRITE_TAC</a>[<a href="#L186">th</a>]) <a s=28>THEN</a>
+      <a s=63>MATCH_MP_TAC</a> <a s=76>RING_HOMOMORPHISM_IN_CARRIER</a> <a s=28>THEN</a>
+      <a s=45>EXISTS_TAC</a> <t>`s:B ring`</t> <a s=28>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[];
+      <a s=52>FIRST_ASSUM</a> <a s=63>MATCH_MP_TAC</a> <a s=28>THEN</a> <a s=77>ASM_SIMP_TAC</a>[]];
+    <a s=38>REWRITE_TAC</a>[<a s=69>o_THM</a>] <a s=28>THEN</a> <a s=88>BETA_TAC</a> <a s=28>THEN</a>
+    <a s=44>X_GEN_TAC</a> <t>`q:(num-&gt;A)-&gt;D`</t> <a s=28>THEN</a> <a s=29>STRIP_TAC</a> <a s=28>THEN</a>
+    <a s=44>X_GEN_TAC</a> <t>`x:num-&gt;A`</t> <a s=28>THEN</a> <a s=75>DISCH_TAC</a> <a s=28>THEN</a>
+    <a s=56>SUBGOAL_THEN</a> <t>`(c':(num-&gt;A)-&gt;B) x <a s=17>IN</a> <a s=23>ring_carrier</a> s`</t> <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+     [<a s=63>MATCH_MP_TAC</a> <a s=76>RING_HOMOMORPHISM_IN_CARRIER</a> <a s=28>THEN</a>
+      <a s=45>EXISTS_TAC</a> <t>`s':(num-&gt;A) ring`</t> <a s=28>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[];
+      <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+    <a s=94>FIRST_X_ASSUM</a>(<a s=30>MP_TAC</a> <a s=35>o</a>
+      <a s=95>SPEC</a> <t>`<a s=48>RESTRICTION</a> (<a s=23>ring_carrier</a> s)
+              ((q:(num-&gt;A)-&gt;D) <a s=46>o</a> (c:B-&gt;num-&gt;A))`</t> <a s=35>o</a>
+      <a s=96>check</a> (<k>fun</k> th -&gt; <a s=97>free_in</a> <t>`pm:V-&gt;bool`</t> (<a s=98>concl</a> <a href="#L200">th</a>) &amp;&amp;
+                       <a s=99>is_forall</a>(<a s=98>concl</a> <a href="#L200">th</a>))) <a s=28>THEN</a>
+    <a s=77>ASM_SIMP_TAC</a>[] <a s=28>THEN</a>
+    <a s=34>DISCH_THEN</a>(<a s=30>MP_TAC</a> <a s=35>o</a> <a s=95>SPEC</a> <t>`(c':(num-&gt;A)-&gt;B) x`</t>) <a s=28>THEN</a>
+    <a s=77>ASM_SIMP_TAC</a>[<a s=92>RESTRICTION</a>; <a s=69>o_THM</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The model. k an algebraic closure of the rationals through h,             *)</c>
+<c>(* (v,m) a place of k over p, M a finite abelian group on which the Galois   *)</c>
+<c>(* group of k over the rationals acts by homomorphisms at finite level. If   *)</c>
+<c>(* Od is a Hopf order of M over the ring of inertia of the place (for the    *)</c>
+<c>(* inertia group) that the decomposition group keeps, and f x - f 1 lies in  *)</c>
+<c>(* m for every f in Od and every x of M with pm x, then M is the group of    *)</c>
+<c>(* points in k of a finite flat cocommutative Hopf algebra over Z_(p) on the *)</c>
+<c>(* type num-&gt;A, the Galois group acting on the points as on M, in which the  *)</c>
+<c>(* points q with pm (f q) are congruent to the counit modulo m.              *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=100>HOPF_ORDER_INERTIA_PLACE_MODEL</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>k</v>:A ring) (<v>h</v>:<a s=101>real</a>-&gt;A) <v>p</v> <v>v</v> <v>m</v> (<v>M</v>:V group) (<v>act</v>:(A-&gt;A)-&gt;V-&gt;V) <v>Od</v>
+    (<v>pm</v>:V-&gt;bool).
+        <a s=102>algebraically_closed_field</a> <v>k</v> <a s=10>/\</a>
+        <a s=103>algebraic_extension</a> (<a s=104>rational_field</a>,<v>k</v>) <v>h</v> <a s=10>/\</a>
+        <a s=105>prime</a> <v>p</v> <a s=10>/\</a> <a s=106>valuation_lies_over</a> <v>k</v> (<v>v</v>,<v>m</v>) <v>p</v> <a s=10>/\</a>
+        <a s=107>abelian_group</a> <v>M</v> <a s=10>/\</a> <a s=108>FINITE</a>(<a s=18>group_carrier</a> <v>M</v>) <a s=10>/\</a>
+        <a s=109>group_action</a> (<a s=19>galois_group</a>(<a s=104>rational_field</a>,<v>k</v>) <v>h</v>)
+                     (<a s=18>group_carrier</a> <v>M</v>) <v>act</v> <a s=10>/\</a>
+        (<a s=8>!</a><v>sg</v>. <v>sg</v> <a s=17>IN</a> <a s=18>group_carrier</a>(<a s=19>galois_group</a>(<a s=104>rational_field</a>,<v>k</v>) <v>h</v>)
+              <a s=21>==&gt;</a> <a s=110>group_homomorphism</a>(<v>M</v>,<v>M</v>) (<v>act</v> <v>sg</v>)) <a s=10>/\</a>
+        (<a s=25>?</a><v>t</v>. <a s=108>FINITE</a> <v>t</v> <a s=10>/\</a> <v>t</v> <a s=111>SUBSET</a> <a s=23>ring_carrier</a> <v>k</v> <a s=10>/\</a>
+             <a s=8>!</a><v>sg</v>. <v>sg</v> <a s=17>IN</a> <a s=18>group_carrier</a>(<a s=19>galois_group</a>(<a s=104>rational_field</a>,<v>k</v>) <v>h</v>) <a s=10>/\</a>
+                  (<a s=8>!</a><v>x</v>. <v>x</v> <a s=17>IN</a> <v>t</v> <a s=21>==&gt;</a> <v>sg</v> <v>x</v> = <v>x</v>)
+                  <a s=21>==&gt;</a> <a s=8>!</a><v>y</v>. <v>y</v> <a s=17>IN</a> <a s=18>group_carrier</a> <v>M</v> <a s=21>==&gt;</a> <v>act</v> <v>sg</v> <v>y</v> = <v>y</v>) <a s=10>/\</a>
+        <a s=112>hopf_order</a>
+         (<a s=113>subring_generated</a> <v>k</v>
+           (<v>v</v> <a s=114>INTER</a>
+            <a s=115>fixed_field</a> <v>k</v>
+             (<a s=18>group_carrier</a>
+               (<a s=116>inertia_group</a>(<a s=104>rational_field</a>,<v>k</v>) <v>h</v>
+                  (<a s=113>subring_generated</a> <v>k</v> <v>v</v>) <v>m</v>))),<v>k</v>)
+         (\<v>x</v>. <v>x</v>) <v>M</v> <v>act</v> <v>Od</v> <a s=10>/\</a>
+        (<a s=8>!</a><v>sg</v> <v>f</v>. <v>sg</v> <a s=17>IN</a> <a s=18>group_carrier</a>
+                       (<a s=117>decomposition_group</a>(<a s=104>rational_field</a>,<v>k</v>) <v>h</v> <v>m</v>) <a s=10>/\</a>
+                <v>f</v> <a s=17>IN</a> <v>Od</v>
+                <a s=21>==&gt;</a> <a s=48>RESTRICTION</a> (<a s=18>group_carrier</a> <v>M</v>)
+                      (\<v>x</v>. <v>sg</v>(<v>f</v>(<v>act</v> (<a s=118>inverse</a> <v>sg</v>) <v>x</v>))) <a s=17>IN</a> <v>Od</v>) <a s=10>/\</a>
+        (<a s=8>!</a><v>f</v> <v>x</v>. <v>f</v> <a s=17>IN</a> <v>Od</v> <a s=10>/\</a> <v>x</v> <a s=17>IN</a> <a s=18>group_carrier</a> <v>M</v> <a s=10>/\</a> <v>pm</v> <v>x</v>
+               <a s=21>==&gt;</a> <a s=24>ring_sub</a> <v>k</v> (<v>f</v> <v>x</v>) (<v>f</v>(<a s=119>group_id</a> <v>M</v>)) <a s=17>IN</a> <v>m</v>)
+        <a s=21>==&gt;</a> <a s=25>?</a>(<v>s</v>:(num-&gt;A) ring) <v>hs</v> <v>d</v> <v>e</v> <v>i</v> <v>f</v>.
+              <a s=9>hopf_algebra</a>
+               (<a s=113>subring_generated</a> <v>k</v> (<a s=120>rat_localized_at</a> <v>k</v> <v>p</v>),<v>s</v>) <v>hs</v> (<v>d</v>,<v>e</v>,<v>i</v>) <a s=10>/\</a>
+              <a s=11>hopf_cocommutative</a>
+               (<a s=113>subring_generated</a> <v>k</v> (<a s=120>rat_localized_at</a> <v>k</v> <v>p</v>),<v>s</v>) <v>hs</v> <v>d</v> <a s=10>/\</a>
+              <a s=12>finite_algebra</a>
+               (<a s=113>subring_generated</a> <v>k</v> (<a s=120>rat_localized_at</a> <v>k</v> <v>p</v>),<v>s</v>) <v>hs</v> <a s=10>/\</a>
+              <a s=13>flat_algebra</a>
+               (<a s=113>subring_generated</a> <v>k</v> (<a s=120>rat_localized_at</a> <v>k</v> <v>p</v>),<v>s</v>) <v>hs</v> <a s=10>/\</a>
+              <a s=15>group_isomorphism</a>
+               (<a s=16>hopf_point_group</a>
+                 (<a s=113>subring_generated</a> <v>k</v> (<a s=120>rat_localized_at</a> <v>k</v> <v>p</v>),<v>s</v>,<v>k</v>)
+                 (<v>hs</v>,(\<v>x</v>. <v>x</v>)) (<v>d</v>,<v>e</v>,<v>i</v>),<v>M</v>) <v>f</v> <a s=10>/\</a>
+              (<a s=8>!</a><v>sg</v> <v>q</v>. <v>sg</v> <a s=17>IN</a> <a s=18>group_carrier</a>
+                             (<a s=19>galois_group</a>
+                               (<a s=113>subring_generated</a> <v>k</v> (<a s=120>rat_localized_at</a> <v>k</v> <v>p</v>),<v>k</v>)
+                               (\<v>x</v>. <v>x</v>)) <a s=10>/\</a>
+                      <v>q</v> <a s=17>IN</a> <a s=20>hopf_points</a>
+                            (<a s=113>subring_generated</a> <v>k</v> (<a s=120>rat_localized_at</a> <v>k</v> <v>p</v>),<v>s</v>,<v>k</v>)
+                            (<v>hs</v>,(\<v>x</v>. <v>x</v>))
+                      <a s=21>==&gt;</a> <v>f</v>(<a s=22>hopf_point_action</a> <v>s</v> <v>sg</v> <v>q</v>) = <v>act</v> <v>sg</v> (<v>f</v> <v>q</v>)) <a s=10>/\</a>
+              (<a s=8>!</a><v>q</v>. <v>q</v> <a s=17>IN</a> <a s=20>hopf_points</a>
+                         (<a s=113>subring_generated</a> <v>k</v> (<a s=120>rat_localized_at</a> <v>k</v> <v>p</v>),<v>s</v>,<v>k</v>)
+                         (<v>hs</v>,(\<v>x</v>. <v>x</v>)) <a s=10>/\</a>
+                   <v>pm</v> (<v>f</v> <v>q</v>)
+                   <a s=21>==&gt;</a> <a s=8>!</a><v>x</v>. <v>x</v> <a s=17>IN</a> <a s=23>ring_carrier</a> <v>s</v>
+                           <a s=21>==&gt;</a> <a s=24>ring_sub</a> <v>k</v> (<v>q</v> <v>x</v>) (<v>e</v> <v>x</v>) <a s=17>IN</a> <v>m</v>)`</t>,
+  <a s=26>REPEAT</a> <a s=27>GEN_TAC</a> <a s=28>THEN</a>
+  <a s=34>DISCH_THEN</a>(<a s=121>CONJUNCTS_THEN2</a> <a s=57>ASSUME_TAC</a> (<a s=121>CONJUNCTS_THEN2</a> <a s=57>ASSUME_TAC</a>
+   (<a s=121>CONJUNCTS_THEN2</a> <a s=57>ASSUME_TAC</a> (<a s=121>CONJUNCTS_THEN2</a> <a s=57>ASSUME_TAC</a>
+     (<a s=78>LABEL_TAC</a> <g>"rest"</g>))))) <a s=28>THEN</a>
+  <a s=52>FIRST_ASSUM</a>(<a s=57>ASSUME_TAC</a> <a s=35>o</a> <a s=36>MATCH_MP</a> <a s=122>ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD</a>) <a s=28>THEN</a>
+  <c>(* the base: characteristic 0, Galois over the prime subfield, one group *)</c>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`k:A ring`</t>; <t>`h:<a s=101>real</a>-&gt;A`</t>]
+    <a s=123>RATIONAL_ALGEBRAIC_EXTENSION_PRIME_SUBFIELD</a>) <a s=28>THEN</a>
+  <a s=124>ANTS_TAC</a> <a s=58>THENL</a> [<a s=52>FIRST_ASSUM</a> <a s=125>ACCEPT_TAC</a>; <a s=29>STRIP_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a> <t>`<a s=126>qbar_setting</a>(k:A ring)`</t> <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=33>ASM_REWRITE_TAC</a>[<a s=127>QBAR_SETTING_ALGEBRAIC</a>]; <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a> <t>`<a s=128>galois_extension</a>(<a s=129>subfield_generated</a> k {},k) (<a s=130>I</a>:A-&gt;A)`</t>
+  <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=52>FIRST_ASSUM</a>(<a s=125>ACCEPT_TAC</a> <a s=35>o</a> <a s=131>CONJUNCT2</a> <a s=35>o</a> <a s=131>CONJUNCT2</a> <a s=35>o</a>
+      <a s=53>GEN_REWRITE_RULE</a> <a s=54>I</a> [<a s=132>qbar_setting</a>]);
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=19>galois_group</a>(<a s=104>rational_field</a>,k) (h:<a s=101>real</a>-&gt;A) =
+    <a s=19>galois_group</a>(<a s=129>subfield_generated</a> k {},k) <a s=130>I</a>`</t>
+  (<a s=78>LABEL_TAC</a> <g>"gg"</g>) <a s=58>THENL</a>
+   [<a s=63>MATCH_MP_TAC</a> <a s=133>GALOIS_GROUP_EQ_IMAGE</a> <a s=28>THEN</a> <a s=38>REWRITE_TAC</a>[<a s=134>IMAGE_I</a>] <a s=28>THEN</a>
+    <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`<a s=104>rational_field</a>`</t>; <t>`k:A ring`</t>; <t>`h:<a s=101>real</a>-&gt;A`</t>]
+      <a s=135>PRIME_SUBFIELD_MONOMORPHIC_IMAGE</a>) <a s=28>THEN</a>
+    <a s=38>REWRITE_TAC</a>[<a s=136>SUBFIELD_GENERATED_RATIONAL_FIELD_EMPTY</a>;
+                <a s=137>FIELD_RATIONAL_FIELD</a>] <a s=28>THEN</a>
+    <a s=34>DISCH_THEN</a> <a s=63>MATCH_MP_TAC</a> <a s=28>THEN</a>
+    <a s=59>UNDISCH_TAC</a> <t>`<a s=103>algebraic_extension</a> (<a s=104>rational_field</a>,k) (h:<a s=101>real</a>-&gt;A)`</t> <a s=28>THEN</a>
+    <a s=60>SIMP_TAC</a>[<a s=138>algebraic_extension</a>; <a s=139>field_extension</a>];
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`(<a s=8>!</a><v>q</v>. <a s=117>decomposition_group</a>(<a s=104>rational_field</a>,k) (h:<a s=101>real</a>-&gt;A) <v>q</v> =
+         <a s=117>decomposition_group</a>(<a s=129>subfield_generated</a> k {},k) <a s=130>I</a> <v>q</v>) <a s=10>/\</a>
+    (<a s=8>!</a><v>b</v> <v>q</v>. <a s=116>inertia_group</a>(<a s=104>rational_field</a>,k) (h:<a s=101>real</a>-&gt;A) <v>b</v> <v>q</v> =
+           <a s=116>inertia_group</a>(<a s=129>subfield_generated</a> k {},k) <a s=130>I</a> <v>b</v> <v>q</v>)`</t>
+  (<a s=121>CONJUNCTS_THEN2</a> (<a s=78>LABEL_TAC</a> <g>"dd"</g>) (<a s=78>LABEL_TAC</a> <g>"ii"</g>)) <a s=58>THENL</a>
+   [<a s=38>REWRITE_TAC</a>[<a s=140>decomposition_group</a>; <a s=141>inertia_group</a>] <a s=28>THEN</a>
+    <a s=142>USE_THEN</a> <g>"gg"</g> (<k>fun</k> th -&gt; <a s=38>REWRITE_TAC</a>[<a href="#L311">th</a>]);
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=142>USE_THEN</a> <g>"gg"</g> (<k>fun</k> gg -&gt; <a s=142>USE_THEN</a> <g>"dd"</g> (<k>fun</k> dd -&gt; <a s=142>USE_THEN</a> <g>"ii"</g> (<k>fun</k> ii -&gt;
+    <a s=143>REMOVE_THEN</a> <g>"rest"</g> (<k>fun</k> th -&gt;
+      <a s=43>MAP_EVERY</a> (<k>fun</k> (l,th) -&gt; <a s=78>LABEL_TAC</a> <a href="#L315">l</a> <a href="#L315">th</a>)
+       (<a s=144>zip</a> [<g>"ab"</g>; <g>"fin"</g>; <g>"actn"</g>; <g>"homs"</g>; <g>"lev"</g>; <g>"ord"</g>; <g>"stab"</g>; <g>"cls"</g>]
+            (<a s=145>CONJUNCTS</a>(<a s=146>PURE_REWRITE_RULE</a>[<a href="#L313">gg</a>; <a href="#L313">dd</a>; <a href="#L313">ii</a>] <a href="#L314">th</a>))))))) <a s=28>THEN</a>
+  <c>(* the place: its valuation ring, its ideal, the two forms of the groups *)</c>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`k:A ring`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`p:num`</t>]
+    <a s=147>VALUATION_LIES_OVER_PRIME</a>) <a s=28>THEN</a>
+  <a s=124>ANTS_TAC</a> <a s=58>THENL</a> [<a s=52>FIRST_ASSUM</a> <a s=125>ACCEPT_TAC</a>; <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=34>DISCH_THEN</a>(<k>fun</k> th -&gt;
+    <a s=52>FIRST_ASSUM</a>(<a s=51>STRIP_ASSUME_TAC</a> <a s=35>o</a> <a s=53>GEN_REWRITE_RULE</a> <a s=54>I</a> [<a href="#L322">th</a>])) <a s=28>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`k:A ring`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`p:num`</t>]
+    <a s=148>QBAR_DECOMPOSITION_GROUP_FORMS</a>) <a s=28>THEN</a>
+  <a s=124>ANTS_TAC</a> <a s=58>THENL</a> [<a s=33>ASM_REWRITE_TAC</a>[]; <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=34>DISCH_THEN</a>(<a s=78>LABEL_TAC</a> <g>"dform"</g> <a s=35>o</a> <a s=149>CONJUNCT1</a>) <a s=28>THEN</a>
+  <c>(* the ring of inertia with the clauses of the datum *)</c>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`k:A ring`</t>; <t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>]
+    <a s=150>QBAR_INERTIA_DVR_DATUM_FIXED</a>) <a s=28>THEN</a>
+  <a s=124>ANTS_TAC</a> <a s=58>THENL</a> [<a s=33>ASM_REWRITE_TAC</a>[]; <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=34>DISCH_THEN</a>(<a s=151>X_CHOOSE_THEN</a> <t>`dI:A-&gt;bool`</t>
+   (<a s=121>CONJUNCTS_THEN2</a> (<a s=152>SUBST_ALL_TAC</a> <a s=35>o</a> <a s=153>SYM</a>) <a s=51>STRIP_ASSUME_TAC</a>)) <a s=28>THEN</a>
+  <c>(* the decomposition group: its action, by homomorphisms, at finite level *)</c>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=109>group_action</a>
+     (<a s=117>decomposition_group</a>(<a s=129>subfield_generated</a> k {},k) <a s=130>I</a>
+        (m <a s=114>INTER</a> <a s=23>ring_carrier</a>(<a s=154>ring_of_integers</a> k)))
+     (<a s=18>group_carrier</a>(M:V group)) (act:(A-&gt;A)-&gt;V-&gt;V)`</t>
+  <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=38>REWRITE_TAC</a>[<a s=140>decomposition_group</a>] <a s=28>THEN</a>
+    <a s=63>MATCH_MP_TAC</a> <a s=155>GROUP_ACTION_FROM_SUBGROUP</a> <a s=28>THEN</a>
+    <a s=142>USE_THEN</a> <g>"actn"</g> <a s=125>ACCEPT_TAC</a>;
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>a</v>:A-&gt;A.
+        <v>a</v> <a s=17>IN</a> <a s=18>group_carrier</a>
+              (<a s=117>decomposition_group</a>(<a s=129>subfield_generated</a> k {},k) <a s=130>I</a>
+                 (m <a s=114>INTER</a> <a s=23>ring_carrier</a>(<a s=154>ring_of_integers</a> k)))
+        <a s=21>==&gt;</a> <v>a</v> <a s=17>IN</a> <a s=18>group_carrier</a>(<a s=19>galois_group</a>(<a s=129>subfield_generated</a> k {},k) <a s=130>I</a>)`</t>
+  (<a s=78>LABEL_TAC</a> <g>"dsub"</g>) <a s=58>THENL</a>
+   [<a s=38>REWRITE_TAC</a>[<a s=156>DECOMPOSITION_GROUP</a>; <a s=157>IN_ELIM_THM</a>] <a s=28>THEN</a> <a s=60>SIMP_TAC</a>[];
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>a</v>:A-&gt;A.
+        <v>a</v> <a s=17>IN</a> <a s=18>group_carrier</a>
+              (<a s=117>decomposition_group</a>(<a s=129>subfield_generated</a> k {},k) <a s=130>I</a>
+                 (m <a s=114>INTER</a> <a s=23>ring_carrier</a>(<a s=154>ring_of_integers</a> k)))
+        <a s=21>==&gt;</a> <a s=110>group_homomorphism</a>(M:V group,M) ((act:(A-&gt;A)-&gt;V-&gt;V) <v>a</v>)`</t>
+  <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=44>X_GEN_TAC</a> <t>`a:A-&gt;A`</t> <a s=28>THEN</a> <a s=75>DISCH_TAC</a> <a s=28>THEN</a>
+    <a s=142>USE_THEN</a> <g>"homs"</g> <a s=63>MATCH_MP_TAC</a> <a s=28>THEN</a>
+    <a s=142>USE_THEN</a> <g>"dsub"</g> <a s=63>MATCH_MP_TAC</a> <a s=28>THEN</a> <a s=52>FIRST_ASSUM</a> <a s=125>ACCEPT_TAC</a>;
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=25>?</a><v>t</v>. <a s=108>FINITE</a> <v>t</v> <a s=10>/\</a> <v>t</v> <a s=111>SUBSET</a> <a s=23>ring_carrier</a> k <a s=10>/\</a>
+        <a s=8>!</a><v>a</v>:A-&gt;A.
+            <v>a</v> <a s=17>IN</a> <a s=18>group_carrier</a>
+                  (<a s=117>decomposition_group</a>(<a s=129>subfield_generated</a> k {},k) <a s=130>I</a>
+                     (m <a s=114>INTER</a> <a s=23>ring_carrier</a>(<a s=154>ring_of_integers</a> k))) <a s=10>/\</a>
+            (<a s=8>!</a><v>x</v>. <v>x</v> <a s=17>IN</a> <v>t</v> <a s=21>==&gt;</a> <v>a</v> <v>x</v> = <v>x</v>)
+            <a s=21>==&gt;</a> <a s=8>!</a><v>y</v>:V. <v>y</v> <a s=17>IN</a> <a s=18>group_carrier</a> M
+                      <a s=21>==&gt;</a> (act:(A-&gt;A)-&gt;V-&gt;V) <v>a</v> <v>y</v> = <v>y</v>`</t>
+  <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=142>USE_THEN</a> <g>"lev"</g> (<a s=151>X_CHOOSE_THEN</a> <t>`t:A-&gt;bool`</t> <a s=51>STRIP_ASSUME_TAC</a>) <a s=28>THEN</a>
+    <a s=45>EXISTS_TAC</a> <t>`t:A-&gt;bool`</t> <a s=28>THEN</a> <a s=26>REPEAT</a> <a s=70>CONJ_TAC</a> <a s=58>THENL</a>
+     [<a s=52>FIRST_ASSUM</a> <a s=125>ACCEPT_TAC</a>;
+      <a s=52>FIRST_ASSUM</a> <a s=125>ACCEPT_TAC</a>;
+      <a s=44>X_GEN_TAC</a> <t>`a:A-&gt;A`</t> <a s=28>THEN</a> <a s=29>STRIP_TAC</a> <a s=28>THEN</a>
+      <a s=94>FIRST_X_ASSUM</a> <a s=63>MATCH_MP_TAC</a> <a s=28>THEN</a> <a s=70>CONJ_TAC</a> <a s=58>THENL</a>
+       [<a s=142>USE_THEN</a> <g>"dsub"</g> <a s=63>MATCH_MP_TAC</a> <a s=28>THEN</a> <a s=52>FIRST_ASSUM</a> <a s=125>ACCEPT_TAC</a>;
+        <a s=52>FIRST_ASSUM</a> <a s=125>ACCEPT_TAC</a>]];
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <c>(* the order is kept by the decomposition group at m INTER O_k; the clause *)</c>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>a</v> <v>f</v>. <v>a</v> <a s=17>IN</a> <a s=18>group_carrier</a>
+                (<a s=117>decomposition_group</a>(<a s=129>subfield_generated</a> k {},k) <a s=130>I</a>
+                   (m <a s=114>INTER</a> <a s=23>ring_carrier</a>(<a s=154>ring_of_integers</a> k))) <a s=10>/\</a>
+          <v>f</v> <a s=17>IN</a> Od
+          <a s=21>==&gt;</a> <a s=48>RESTRICTION</a> (<a s=18>group_carrier</a>(M:V group))
+                (\<v>x</v>. <v>a</v>(<v>f</v>((act:(A-&gt;A)-&gt;V-&gt;V) (<a s=118>inverse</a> <v>a</v>) <v>x</v>))) <a s=17>IN</a> Od`</t>
+  <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=142>USE_THEN</a> <g>"dform"</g> (<k>fun</k> th -&gt; <a s=158>PURE_REWRITE_TAC</a>[<a s=153>SYM</a> <a href="#L393">th</a>]) <a s=28>THEN</a>
+    <a s=142>USE_THEN</a> <g>"stab"</g> <a s=159>MATCH_ACCEPT_TAC</a>;
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=8>!</a><v>f</v> <v>x</v>:V. <v>f</v> <a s=17>IN</a> Od <a s=10>/\</a> <v>x</v> <a s=17>IN</a> {<v>x</v> | <v>x</v> <a s=17>IN</a> <a s=18>group_carrier</a> M <a s=10>/\</a> pm <v>x</v>}
+            <a s=21>==&gt;</a> <a s=24>ring_sub</a> k (<v>f</v> <v>x</v>) (<v>f</v>(<a s=119>group_id</a> M)) <a s=17>IN</a> (m:A-&gt;bool)`</t>
+  <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=38>REWRITE_TAC</a>[<a s=157>IN_ELIM_THM</a>] <a s=28>THEN</a> <a s=142>USE_THEN</a> <g>"cls"</g> <a s=159>MATCH_ACCEPT_TAC</a>;
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <c>(* the unramified descent: an order inside Od over the valuation ring of *)</c>
+  <c>(* the decomposition field, with the same congruences                    *)</c>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a>
+   [<t>`k:A ring`</t>; <t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`dI:A-&gt;bool`</t>;
+    <t>`M:V group`</t>; <t>`act:(A-&gt;A)-&gt;V-&gt;V`</t>; <t>`Od:(V-&gt;A)-&gt;bool`</t>;
+    <t>`{x:V | x <a s=17>IN</a> <a s=18>group_carrier</a> M <a s=10>/\</a> pm x}`</t>]
+    <a s=160>HOPF_ORDER_INERTIA_DESCENT_CLOSED</a>) <a s=28>THEN</a>
+  <a s=124>ANTS_TAC</a> <a s=58>THENL</a> [<a s=33>ASM_REWRITE_TAC</a>[]; <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=34>DISCH_THEN</a>(<a s=151>X_CHOOSE_THEN</a> <t>`Bd:(V-&gt;A)-&gt;bool`</t>
+   (<a s=121>CONJUNCTS_THEN2</a> <a s=57>ASSUME_TAC</a> (<a s=121>CONJUNCTS_THEN2</a> (<a s=161>K</a> <a s=62>ALL_TAC</a>)
+     (<a s=121>CONJUNCTS_THEN2</a> (<a s=161>K</a> <a s=62>ALL_TAC</a>)
+       (<a s=57>ASSUME_TAC</a> <a s=35>o</a> <a s=162>REWRITE_RULE</a>[<a s=157>IN_ELIM_THM</a>]))))) <a s=28>THEN</a>
+  <c>(* from the place to Z_(p): the model on the ring of a suborder *)</c>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a>
+   [<t>`k:A ring`</t>; <t>`p:num`</t>; <t>`v:A-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>; <t>`M:V group`</t>;
+    <t>`act:(A-&gt;A)-&gt;V-&gt;V`</t>; <t>`Bd:(V-&gt;A)-&gt;bool`</t>; <t>`pm:V-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>]
+    <a s=163>HOPF_ORDER_OF_PLACE_MODEL</a>) <a s=28>THEN</a>
+  <a s=124>ANTS_TAC</a> <a s=58>THENL</a>
+   [<a s=30>MP_TAC</a>(<a s=31>ISPECL</a> [<t>`k:A ring`</t>; <t>`p:num`</t>] <a s=164>RAT_LOCALIZED_AT_GALOIS_GROUP</a>) <a s=28>THEN</a>
+    <a s=124>ANTS_TAC</a> <a s=58>THENL</a> [<a s=33>ASM_REWRITE_TAC</a>[]; <a s=34>DISCH_THEN</a> <a s=89>SUBST1_TAC</a>] <a s=28>THEN</a>
+    <a s=33>ASM_REWRITE_TAC</a>[];
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=38>REWRITE_TAC</a>[<a s=42>LEFT_IMP_EXISTS_THM</a>] <a s=28>THEN</a>
+  <a s=43>MAP_EVERY</a> <a s=44>X_GEN_TAC</a>
+   [<t>`sa:(V-&gt;A) ring`</t>; <t>`ha:A-&gt;V-&gt;A`</t>;
+    <t>`da:(V-&gt;A)-&gt;((V-&gt;A)#(V-&gt;A)-&gt;A)-&gt;bool`</t>; <t>`ea:(V-&gt;A)-&gt;A`</t>;
+    <t>`ia:(V-&gt;A)-&gt;V-&gt;A`</t>; <t>`fa:((V-&gt;A)-&gt;A)-&gt;V`</t>] <a s=28>THEN</a>
+  <a s=29>STRIP_TAC</a> <a s=28>THEN</a>
+  <c>(* the copy on the type num-&gt;A *)</c>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=14>ring_homomorphism</a>(<a s=113>subring_generated</a> k (<a s=120>rat_localized_at</a> k p),k)
+                     (\<v>x</v>:A. <v>x</v>)`</t>
+  <a s=57>ASSUME_TAC</a> <a s=58>THENL</a>
+   [<a s=63>MATCH_MP_TAC</a> <a s=165>RING_HOMOMORPHISM_FROM_SUBRING_GENERATED</a> <a s=28>THEN</a>
+    <a s=38>REWRITE_TAC</a>[<a s=166>RING_HOMOMORPHISM_ID</a>];
+    <a s=62>ALL_TAC</a>] <a s=28>THEN</a>
+  <a s=30>MP_TAC</a>(<a s=31>ISPECL</a>
+   [<t>`<a s=113>subring_generated</a> k (<a s=120>rat_localized_at</a> (k:A ring) p)`</t>; <t>`k:A ring`</t>;
+    <t>`\<v>x</v>:A. <v>x</v>`</t>; <t>`M:V group`</t>; <t>`act:(A-&gt;A)-&gt;V-&gt;V`</t>; <t>`sa:(V-&gt;A) ring`</t>;
+    <t>`ha:A-&gt;V-&gt;A`</t>; <t>`da:(V-&gt;A)-&gt;((V-&gt;A)#(V-&gt;A)-&gt;A)-&gt;bool`</t>; <t>`ea:(V-&gt;A)-&gt;A`</t>;
+    <t>`ia:(V-&gt;A)-&gt;V-&gt;A`</t>; <t>`fa:((V-&gt;A)-&gt;A)-&gt;V`</t>; <t>`pm:V-&gt;bool`</t>; <t>`m:A-&gt;bool`</t>]
+    <a s=6>HOPF_MODEL_ANY_TYPE_CONGRUENT</a>) <a s=28>THEN</a>
+  <a s=38>REWRITE_TAC</a>[] <a s=28>THEN</a> <a s=34>DISCH_THEN</a> <a s=63>MATCH_MP_TAC</a> <a s=28>THEN</a> <a s=33>ASM_REWRITE_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Restore the interface and the flag.                                       *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<a s=4>the_interface</a> := <a s=3>mg_hopf_order_inertia_saved_interface</a>;;
+<a s=1>type_invention_error</a> := <a s=0>mg_hopf_order_inertia_saved_tie</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1539,""],[3060,"../../hol-light/preterm.ml.html"],[3040,"../../hol-light/hol_loader.ml.html"],[3061,"../../hol-light/printer.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[29,"../Algebra/hopf.ml.html"],[19,"../Algebra/algebras.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2955,"../../hol-light/Library/galois.ml.html"],[766,"finflat.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[3026,"../../hol-light/class.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[2778,"../Library/rational_field.ml.html"],[3045,"../../hol-light/int.ml.html"],[807,"galrep.ml.html"],[881,"hopforders.ml.html"],[2863,"../../hol-light/ANT/decomposition.ml.html"],[2964,"../../hol-light/Library/permutations.ml.html"],[2561,"qbar.ml.html"],[1237,"mg_abv_exists.ml.html"],[2562,"qbarclosure.ml.html"],[1687,"mg_loc_groups.ml.html"],[2576,"raynaud.ml.html"],[3030,"../../hol-light/equal.ml.html"],[2907,"../../hol-light/ANT/numfield.ml.html"],[1854,"mg_unramified_descent.ml.html"],[1540,"mg_hopf_order_model.ml.html"]];window.HOLDOC_SYMBOLS=[[0,47,0],[1,27,2],[2,115,12],[0,60,1],[3,99,23],[4,48,0],[0,72,2],[5,907,115],[6,244,70],[7,165,252],[6,98,68],[7,2279,279],[8,265,141],[8,4327,156],[9,6139,2705],[10,3371,1492],[7,394,254],[11,39,680],[10,30,1464],[12,24,263],[7,206,253],[6,159,69],[13,1350,118],[9,45,2673],[9,69,2679],[6,326,71],[5,183,16],[5,518,65],[5,134,8],[5,688,89],[5,446,58],[6,294,36],[13,7555,85],[14,675,59],[5,639,79],[15,28,7],[16,501,17],[9,7513,788],[14,666,55],[9,7305,764],[9,6171,638],[17,301,48],[17,333,54],[5,192,19],[5,472,62],[5,474,64],[18,19,17],[8,2304,148],[11,2976,711],[13,412,8],[13,465,9],[5,671,85],[5,273,38],[14,640,44],[15,20,3],[9,6164,637],[5,705,92],[5,249,32],[5,134,9],[5,458,60],[14,732,73],[7,164,7],[5,177,14],[5,582,73],[9,6622,694],[8,37,140],[11,145,698],[8,36,2],[8,32,1],[18,24,2],[5,538,67],[11,406,65],[11,116,15],[11,253,45],[11,225,39],[5,432,57],[9,6282,652],[14,738,76],[5,244,31],[7,210,9],[11,2994,415],[8,249,15],[8,44,4],[8,28,0],[13,398,7],[8,5740,124],[8,4402,114],[10,4077,420],[5,410,55],[5,404,53],[13,1349,28],[19,35,3],[11,2975,410],[19,405,56],[5,698,91],[6,249,31],[15,95,20],[20,246,26],[21,492,52],[20,330,42],[0,218,3],[22,1556,379],[23,8752,714],[23,4826,706],[24,27,18],[25,2621,590],[26,356,98],[10,640,1474],[11,134,696],[10,5775,1498],[10,3341,1487],[11,117,692],[27,90,42],[9,3193,2697],[11,97,688],[12,809,265],[28,381,42],[28,376,41],[29,15,161],[10,33,1465],[30,5467,55],[5,620,75],[23,8757,453],[31,102,3],[5,762,100],[5,337,45],[32,28,3],[32,38,1],[12,660,264],[23,294,694],[18,22,18],[6,136,14],[32,27,0],[12,239,19],[11,983,183],[23,1461,120],[24,335,17],[24,73,4],[23,4825,278],[23,1585,124],[28,375,6],[28,380,7],[5,285,40],[5,291,41],[15,312,58],[6,152,16],[14,642,45],[26,360,11],[33,375,12],[6,124,13],[34,1234,13],[5,642,80],[5,407,54],[35,66,7],[36,93,65],[10,5837,575],[28,386,8],[11,63,4],[14,664,54],[5,574,72],[37,2377,27],[15,22,4],[14,644,46],[38,2081,6],[30,5556,51],[9,6699,704],[9,6574,682]];window.HOLDOC_SETS=[];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

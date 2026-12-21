@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/ml_aut_cut_level.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/ml_aut_cut_level.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/ml_aut_cut_level.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (13)</summary><ul class="outline"><li class="k-value"><a href="#L54" title="ml_aut_cut_level_saved_tie">ml_aut_cut_level_saved_tie</a></li>
+<li class="k-value"><a href="#L60" title="ml_aut_cut_level_saved_interface">ml_aut_cut_level_saved_interface</a></li>
+<li class="k-theorem"><a href="#L75" title="MLCV_POINT_RESIDUE">MLCV_POINT_RESIDUE</a></li>
+<li class="k-value"><a href="#L194" title="mlcv_s_pt">mlcv_s_pt</a></li>
+<li class="k-value"><a href="#L196" title="mlcv_s_pta">mlcv_s_pta</a></li>
+<li class="k-value"><a href="#L199" title="mlcv_s_hta">mlcv_s_hta</a></li>
+<li class="k-value"><a href="#L201" title="mlcv_level_clauses">mlcv_level_clauses</a></li>
+<li class="k-value"><a href="#L223" title="mlcv_level_tm">mlcv_level_tm</a></li>
+<li class="k-value"><a href="#L236" title="mlcv_setup_tac">mlcv_setup_tac</a></li>
+<li class="k-value"><a href="#L270" title="mlcv_ring_tac">mlcv_ring_tac</a></li>
+<li class="k-value"><a href="#L318" title="mlcv_restr_tac">mlcv_restr_tac</a></li>
+<li class="k-value"><a href="#L331" title="mlcv_module_tac">mlcv_module_tac</a></li>
+<li class="k-theorem"><a href="#L371" title="ML_CUT_LEVEL">ML_CUT_LEVEL</a></li></ul></details>
+<details open><summary>Loads (2)</summary><ul><li><a href="ml_aut_cut_rank.ml.html">FLT/ml_aut_cut_rank.ml</a></li><li><a href="ml_aut_rungln_tside.ml.html">FLT/ml_aut_rungln_tside.ml</a></li></ul></details>
+<details><summary>Loaded by (1)</summary><ul><li><a href="ml_aut_cut_level_rho.ml.html">FLT/ml_aut_cut_level_rho.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="380"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Modularity lifting, the automorphic side: THE CLAUSES OF ONE LEVEL OF A   *)</c>
+<c>(* RUNG AT THE DATA OF THE CUT.                                              *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The setting is that of FLT/ml_aut_cut_ring.ml: the corner                 *)</c>
+<c>(* realization of a level N = N0 m^2 with the local Hecke algebra Th acting  *)</c>
+<c>(* on Mo by eT, an image ring (Ti, sT, eI) of Th on Mo with a point piTi     *)</c>
+<c>(* over O, a family bs with the skew block, THE CUT A of Mo with its image   *)</c>
+<c>(* ring                                                                      *)</c>
+<c>(*   J = the annihilator of A in Th, TA = quotient_ring Th J,                *)</c>
+<c>(*   sA = ring_coset Th J, eA = coset_action eT,                             *)</c>
+<c>(*   piA = ring_quotient_lift Th J (\a. piTi (sT a)).                        *)</c>
+<c>(* The R = T theorems for a chain of levels ask, for every rung, clauses on  *)</c>
+<c>(* the Hecke data                                                            *)</c>
+<c>(* (a ring with a structure map, a residue map and a point; a module with a  *)</c>
+<c>(* pairing) of its two levels. This file proves, for the data of the cut,    *)</c>
+<c>(* those clauses of one level that do not speak of a Galois representation   *)</c>
+<c>(* or of the maps of the rung. The letters of a level are, in the notation   *)</c>
+<c>(* of FLT/ml_aut_rungln_tside.ml,                                            *)</c>
+<c>(*   ThL := TA,   hTL := \c. sA (hT c),   pTL := pTA,   piTL := piA,         *)</c>
+<c>(*   MoL := the group of A,   eTL := eA,   BL := \x y. bs N (e x) (e y),     *)</c>
+<c>(* where pTA = ring_quotient_lift Th J pT is the residue map of TA (pT the   *)</c>
+<c>(* residue map of Th).                                                       *)</c>
+<c>(*                                                                           *)</c>
+<c>(* ML_CUT_LEVEL: on the hypotheses of the cut with a point, the twenty       *)</c>
+<c>(* clauses: TA with pTA is a local ring over O with residue field k,         *)</c>
+<c>(* noetherian and complete, and finite free over O; pTA (sA a) = pT a; piA   *)</c>
+<c>(* is a point of TA over O that reduces to pTA and whose kernel has an       *)</c>
+<c>(* annihilator with nonzero image; A is a module over TA, finite free over   *)</c>
+<c>(* O, with the pairing of bs linear in both arguments, self-adjoint for TA,  *)</c>
+<c>(* nondegenerate and perfect; the part of A killed by the kernel of piA is   *)</c>
+<c>(* not 0, and rank A &lt;= rank (that part) * rank TA. The clauses are taken    *)</c>
+<c>(* from the text of the rung of line type (mlrlnt_rung_text) at these        *)</c>
+<c>(* letters, so that they are the clauses of the R = T theorems letter for    *)</c>
+<c>(* letter.                                                                   *)</c>
+<c>(*                                                                           *)</c>
+<c>(* How the proof goes. The point of Th under piTi reduces to the residue map *)</c>
+<c>(* of Th (MLCV_POINT_RESIDUE: a point of a local algebra over a local ring   *)</c>
+<c>(* with the same residue field), and it kills J (ML_CUT_RING_POINT): so pT   *)</c>
+<c>(* kills J and pTA exists. The clauses on the ring are those of an image     *)</c>
+<c>(* ring (MLRLNT_IMAGE_RING_CLAUSES); TA is finite free as in the proof of    *)</c>
+<c>(* ML_CUT_RANK; the clauses on the point are those of ML_CUT_RING_POINT and  *)</c>
+<c>(* MLRLNT_POINT_REDUCTION; the clauses on the module are those of            *)</c>
+<c>(* ML_CUT_PAIRING and ML_CUT_SPLIT restricted to A, with the action of O     *)</c>
+<c>(* through TA in the place of the action through Th (MLRLNT_MODULE_CLAUSES); *)</c>
+<c>(* the last two are ML_CUT_RING_POINT and ML_CUT_RANK_POINT.                 *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The first section holds the general lemma.                                *)</c>
+<c>(* The file pins its numeral priorities after its needs lines and            *)</c>
+<c>(* restores the interface at its end.                                        *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* The files that this file needs, in the order of a fresh load.             *)</c>
+<k>let</k> <d s=0>ml_aut_cut_level_saved_tie</d> = !<a s=1>type_invention_error</a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="ml_aut_cut_rank.ml.html"><g>"FLT/ml_aut_cut_rank.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="ml_aut_rungln_tside.ml.html"><g>"FLT/ml_aut_rungln_tside.ml"</g></a>;;
+
+<k>let</k> <d s=3>ml_aut_cut_level_saved_interface</d> = !<a s=4>the_interface</a>;;
+<a s=5>prioritize_int</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=7>prioritize_num</a>();;
+<a s=1>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ========================================================================= *)</c>
+<c>(* 1. A point of a local algebra reduces to its residue map: a is a ring     *)</c>
+<c>(* with a residue map pa to k, l a ring with a residue map pl to the same    *)</c>
+<c>(* field, h : l -&gt; a with pa o h = pl, and pt : a -&gt; l a ring homomorphism   *)</c>
+<c>(* with pt o h = identity. Then pl o pt = pa. (An element u of the kernel of *)</c>
+<c>(* pa is not a unit of a; were pt u a unit of l, the element                 *)</c>
+<c>(* u - h (pt u) would be a unit of a that pt kills.)                         *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=8>MLCV_POINT_RESIDUE</d> = <a s=9>prove</a>
+ (<t>`<a s=10>!</a>(<v>a</v>:<a s=11>T</a> ring) (<v>l</v>:L ring) (<v>k</v>:K ring) (<v>h</v>:L-&gt;<a s=11>T</a>) (<v>pa</v>:<a s=11>T</a>-&gt;K) (<v>pl</v>:L-&gt;K)
+    (<v>pt</v>:<a s=11>T</a>-&gt;L).
+        <a s=12>residue_map</a> (<v>a</v>,<v>k</v>) <v>pa</v> <a s=13>/\</a> <a s=12>residue_map</a> (<v>l</v>,<v>k</v>) <v>pl</v> <a s=13>/\</a>
+        <a s=14>ring_homomorphism</a> (<v>l</v>,<v>a</v>) <v>h</v> <a s=13>/\</a>
+        (<a s=10>!</a><v>c</v>. <v>c</v> <a s=15>IN</a> <a s=16>ring_carrier</a> <v>l</v> <a s=17>==&gt;</a> <v>pa</v> (<v>h</v> <v>c</v>) = <v>pl</v> <v>c</v>) <a s=13>/\</a>
+        <a s=14>ring_homomorphism</a> (<v>a</v>,<v>l</v>) <v>pt</v> <a s=13>/\</a>
+        (<a s=10>!</a><v>c</v>. <v>c</v> <a s=15>IN</a> <a s=16>ring_carrier</a> <v>l</v> <a s=17>==&gt;</a> <v>pt</v> (<v>h</v> <v>c</v>) = <v>c</v>)
+        <a s=17>==&gt;</a> <a s=10>!</a><v>t</v>. <v>t</v> <a s=15>IN</a> <a s=16>ring_carrier</a> <v>a</v> <a s=17>==&gt;</a> <v>pl</v> (<v>pt</v> <v>t</v>) = <v>pa</v> <v>t</v>`</t>,
+  <a s=18>REPEAT</a> <a s=19>GEN_TAC</a> <a s=20>THEN</a>
+  <a s=21>DISCH_THEN</a>(<k>fun</k> th -&gt;
+    <k>let</k> cs = <a s=22>CONJUNCTS</a> <a href="#L85">th</a> <k>in</k>
+    <a s=23>MAP_EVERY</a> (<k>fun</k> (s,i) -&gt; <a s=24>LABEL_TAC</a> <a href="#L87">s</a> (<a s=25>el</a> <a href="#L87">i</a> <a href="#L86">cs</a>))
+     [<g>"ra"</g>,0; <g>"rl"</g>,1; <g>"hh"</g>,2; <g>"tie"</g>,3; <g>"pth"</g>,4; <g>"sec"</g>,5]) <a s=20>THEN</a>
+  <a s=26>USE_THEN</a> <g>"ra"</g> (<k>fun</k> th -&gt;
+    <k>let</k> cs = <a s=22>CONJUNCTS</a>(<a s=27>GEN_REWRITE_RULE</a> <a s=28>I</a> [<a s=29>residue_map</a>] <a href="#L89">th</a>) <k>in</k>
+    <a s=24>LABEL_TAC</a> <g>"pah"</g> (<a s=30>MATCH_MP</a> <a s=31>RING_EPIMORPHISM_IMP_HOMOMORPHISM</a> (<a s=25>el</a> 0 <a href="#L90">cs</a>))
+    <a s=20>THEN</a> <a s=24>LABEL_TAC</a> <g>"kera"</g> (<a s=25>el</a> 1 <a href="#L90">cs</a>)) <a s=20>THEN</a>
+  <a s=26>USE_THEN</a> <g>"rl"</g> (<k>fun</k> th -&gt;
+    <k>let</k> cs = <a s=22>CONJUNCTS</a>(<a s=27>GEN_REWRITE_RULE</a> <a s=28>I</a> [<a s=29>residue_map</a>] <a href="#L93">th</a>) <k>in</k>
+    <k>let</k> es = <a s=22>CONJUNCTS</a>(<a s=27>GEN_REWRITE_RULE</a> <a s=28>I</a> [<a s=32>ring_epimorphism</a>] (<a s=25>el</a> 0 <a href="#L94">cs</a>)) <k>in</k>
+    <a s=24>LABEL_TAC</a> <g>"plh"</g> (<a s=25>el</a> 0 <a href="#L95">es</a>) <a s=20>THEN</a> <a s=24>LABEL_TAC</a> <g>"plsur"</g> (<a s=25>el</a> 1 <a href="#L95">es</a>) <a s=20>THEN</a>
+    <a s=24>LABEL_TAC</a> <g>"kerl"</g> (<a s=25>el</a> 1 <a href="#L94">cs</a>)) <a s=20>THEN</a>
+  <a s=33>SUBGOAL_THEN</a>
+   <t>`<a s=10>!</a><v>u</v>:<a s=11>T</a>. <v>u</v> <a s=15>IN</a> <a s=16>ring_carrier</a> a <a s=13>/\</a> (pa:<a s=11>T</a>-&gt;K) <v>u</v> = <a s=34>ring_0</a> k
+          <a s=17>==&gt;</a> (pl:L-&gt;K) ((pt:<a s=11>T</a>-&gt;L) <v>u</v>) = <a s=34>ring_0</a> k`</t>
+  (<a s=24>LABEL_TAC</a> <g>"K"</g>) <a s=35>THENL</a>
+   [<a s=36>X_GEN_TAC</a> <t>`u:<a s=11>T</a>`</t> <a s=20>THEN</a>
+    <a s=21>DISCH_THEN</a>(<a s=37>CONJUNCTS_THEN2</a> (<a s=24>LABEL_TAC</a> <g>"uin"</g>) (<a s=24>LABEL_TAC</a> <g>"pu"</g>)) <a s=20>THEN</a>
+    <a s=38>MATCH_MP_TAC</a>(<m c=0>TAUT</m> <t>`(<a s=41>~</a>p <a s=17>==&gt;</a> <a s=42>F</a>) <a s=17>==&gt;</a> p`</t>) <a s=20>THEN</a> <a s=21>DISCH_THEN</a>(<a s=24>LABEL_TAC</a> <g>"nz"</g>) <a s=20>THEN</a>
+    <a s=43>MLRK_USE</a> [<g>"pth"</g>; <g>"uin"</g>] (<k>fun</k> ths -&gt; <a s=24>LABEL_TAC</a> <g>"vin"</g>
+      (<a s=30>MATCH_MP</a> <a s=44>RING_HOMOMORPHISM_IN_CARRIER</a> (<a s=45>end_itlist</a> <a s=46>CONJ</a> <a href="#L105">ths</a>))) <a s=20>THEN</a>
+    <a s=43>MLRK_USE</a> [<g>"hh"</g>; <g>"vin"</g>] (<k>fun</k> ths -&gt; <a s=24>LABEL_TAC</a> <g>"hvin"</g>
+      (<a s=30>MATCH_MP</a> <a s=44>RING_HOMOMORPHISM_IN_CARRIER</a> (<a s=45>end_itlist</a> <a s=46>CONJ</a> <a href="#L107">ths</a>))) <a s=20>THEN</a>
+    <a s=43>MLRK_USE</a> [<g>"plh"</g>; <g>"vin"</g>] (<k>fun</k> ths -&gt; <a s=24>LABEL_TAC</a> <g>"plv"</g>
+      (<a s=30>MATCH_MP</a> <a s=44>RING_HOMOMORPHISM_IN_CARRIER</a> (<a s=45>end_itlist</a> <a s=46>CONJ</a> <a href="#L109">ths</a>))) <a s=20>THEN</a>
+    <a s=33>SUBGOAL_THEN</a> <t>`<a s=47>ring_unit</a> (l:L ring) ((pt:<a s=11>T</a>-&gt;L) u)`</t> (<a s=24>LABEL_TAC</a> <g>"vu"</g>) <a s=35>THENL</a>
+     [<a s=38>MATCH_MP_TAC</a>(<m c=0>TAUT</m> <t>`(<a s=41>~</a>p <a s=17>==&gt;</a> <a s=42>F</a>) <a s=17>==&gt;</a> p`</t>) <a s=20>THEN</a> <a s=48>DISCH_TAC</a> <a s=20>THEN</a>
+      <a s=26>USE_THEN</a> <g>"nz"</g> <a s=49>MP_TAC</a> <a s=20>THEN</a> <a s=50>REWRITE_TAC</a>[] <a s=20>THEN</a>
+      <a s=33>SUBGOAL_THEN</a> <t>`(pt:<a s=11>T</a>-&gt;L) u <a s=15>IN</a> <a s=51>ring_kernel</a> (l,(k:K ring)) (pl:L-&gt;K)`</t>
+      <a s=49>MP_TAC</a> <a s=35>THENL</a>
+       [<a s=26>USE_THEN</a> <g>"kerl"</g> <a s=52>SUBST1_TAC</a> <a s=20>THEN</a> <a s=53>ASM_REWRITE_TAC</a>[<a s=54>IN_ELIM_THM</a>];
+        <a s=50>REWRITE_TAC</a>[<a s=55>ring_kernel</a>; <a s=54>IN_ELIM_THM</a>] <a s=20>THEN</a> <a s=56>SIMP_TAC</a>[]];
+      <a s=57>ALL_TAC</a>] <a s=20>THEN</a>
+    <a s=33>SUBGOAL_THEN</a>
+     <t>`<a s=47>ring_unit</a> (a:<a s=11>T</a> ring) (<a s=58>ring_sub</a> a u ((h:L-&gt;<a s=11>T</a>) ((pt:<a s=11>T</a>-&gt;L) u)))`</t>
+    (<a s=24>LABEL_TAC</a> <g>"wu"</g>) <a s=35>THENL</a>
+     [<a s=38>MATCH_MP_TAC</a>(<m c=0>TAUT</m> <t>`(<a s=41>~</a>p <a s=17>==&gt;</a> <a s=42>F</a>) <a s=17>==&gt;</a> p`</t>) <a s=20>THEN</a> <a s=48>DISCH_TAC</a> <a s=20>THEN</a>
+      <a s=33>SUBGOAL_THEN</a>
+       <t>`<a s=58>ring_sub</a> a u ((h:L-&gt;<a s=11>T</a>) ((pt:<a s=11>T</a>-&gt;L) u)) <a s=15>IN</a>
+        <a s=51>ring_kernel</a> (a,(k:K ring)) (pa:<a s=11>T</a>-&gt;K)`</t>
+      <a s=49>MP_TAC</a> <a s=35>THENL</a>
+       [<a s=26>USE_THEN</a> <g>"kera"</g> <a s=52>SUBST1_TAC</a> <a s=20>THEN</a>
+        <a s=59>ASM_SIMP_TAC</a>[<a s=54>IN_ELIM_THM</a>; <a s=60>RING_SUB</a>];
+        <a s=57>ALL_TAC</a>] <a s=20>THEN</a>
+      <a s=50>REWRITE_TAC</a>[<a s=55>ring_kernel</a>; <a s=54>IN_ELIM_THM</a>] <a s=20>THEN</a>
+      <a s=43>MLRK_USE</a> [<g>"pah"</g>; <g>"uin"</g>; <g>"hvin"</g>; <g>"tie"</g>; <g>"vin"</g>; <g>"pu"</g>] (<k>fun</k> ths -&gt;
+        <a s=50>REWRITE_TAC</a>[<a s=30>MATCH_MP</a> (<a s=30>MATCH_MP</a> <a s=61>RING_HOMOMORPHISM_SUB</a> (<a s=25>el</a> 0 <a href="#L131">ths</a>))
+                      (<a s=46>CONJ</a> (<a s=25>el</a> 1 <a href="#L131">ths</a>) (<a s=25>el</a> 2 <a href="#L131">ths</a>));
+                    <a s=30>MATCH_MP</a> (<a s=25>el</a> 3 <a href="#L131">ths</a>) (<a s=25>el</a> 4 <a href="#L131">ths</a>); <a s=25>el</a> 5 <a href="#L131">ths</a>]) <a s=20>THEN</a>
+      <a s=21>DISCH_THEN</a>(<a s=49>MP_TAC</a> <a s=62>o</a> <a s=63>CONJUNCT2</a>) <a s=20>THEN</a>
+      <a s=43>MLRK_USE</a> [<g>"plv"</g>] (<k>fun</k> ths -&gt;
+        <a s=56>SIMP_TAC</a>[<a s=64>RING_SUB_EQ_0</a>; <a s=65>RING_0</a>; <a s=66>hd</a> <a href="#L136">ths</a>]) <a s=20>THEN</a>
+      <a s=21>DISCH_THEN</a>(<a s=49>MP_TAC</a> <a s=62>o</a> <a s=67>SYM</a>) <a s=20>THEN</a>
+      <a s=26>USE_THEN</a> <g>"nz"</g> (<k>fun</k> th -&gt; <a s=50>REWRITE_TAC</a>[<a href="#L139">th</a>]);
+      <a s=57>ALL_TAC</a>] <a s=20>THEN</a>
+    <a s=43>MLRK_USE</a> [<g>"pth"</g>; <g>"wu"</g>] (<k>fun</k> ths -&gt; <a s=49>MP_TAC</a>
+      (<a s=30>MATCH_MP</a> <a s=68>RING_UNIT_HOMOMORPHIC_IMAGE</a> (<a s=45>end_itlist</a> <a s=46>CONJ</a> <a href="#L141">ths</a>))) <a s=20>THEN</a>
+    <a s=43>MLRK_USE</a> [<g>"pth"</g>; <g>"uin"</g>; <g>"hvin"</g>; <g>"sec"</g>; <g>"vin"</g>] (<k>fun</k> ths -&gt;
+      <a s=50>REWRITE_TAC</a>[<a s=30>MATCH_MP</a> (<a s=30>MATCH_MP</a> <a s=61>RING_HOMOMORPHISM_SUB</a> (<a s=25>el</a> 0 <a href="#L143">ths</a>))
+                    (<a s=46>CONJ</a> (<a s=25>el</a> 1 <a href="#L143">ths</a>) (<a s=25>el</a> 2 <a href="#L143">ths</a>));
+                  <a s=30>MATCH_MP</a> (<a s=25>el</a> 3 <a href="#L143">ths</a>) (<a s=25>el</a> 4 <a href="#L143">ths</a>);
+                  <a s=30>MATCH_MP</a> <a s=69>RING_SUB_REFL</a> (<a s=25>el</a> 4 <a href="#L143">ths</a>)]) <a s=20>THEN</a>
+    <a s=48>DISCH_TAC</a> <a s=20>THEN</a>
+    <a s=26>USE_THEN</a> <g>"plh"</g> (<a s=49>MP_TAC</a> <a s=62>o</a> <a s=30>MATCH_MP</a> <a s=70>RING_KERNEL_0</a>) <a s=20>THEN</a>
+    <a s=26>USE_THEN</a> <g>"kerl"</g> <a s=52>SUBST1_TAC</a> <a s=20>THEN</a> <a s=53>ASM_REWRITE_TAC</a>[<a s=54>IN_ELIM_THM</a>];
+    <a s=57>ALL_TAC</a>] <a s=20>THEN</a>
+  <a s=36>X_GEN_TAC</a> <t>`t:<a s=11>T</a>`</t> <a s=20>THEN</a> <a s=21>DISCH_THEN</a>(<a s=24>LABEL_TAC</a> <g>"tin"</g>) <a s=20>THEN</a>
+  <a s=43>MLRK_USE</a> [<g>"pah"</g>; <g>"tin"</g>] (<k>fun</k> ths -&gt; <a s=49>MP_TAC</a>
+    (<a s=30>MATCH_MP</a> <a s=44>RING_HOMOMORPHISM_IN_CARRIER</a> (<a s=45>end_itlist</a> <a s=46>CONJ</a> <a href="#L153">ths</a>))) <a s=20>THEN</a>
+  <a s=26>USE_THEN</a> <g>"plsur"</g> (<a s=52>SUBST1_TAC</a> <a s=62>o</a> <a s=67>SYM</a>) <a s=20>THEN</a> <a s=50>REWRITE_TAC</a>[<a s=71>IN_IMAGE</a>] <a s=20>THEN</a>
+  <a s=21>DISCH_THEN</a>(<a s=72>X_CHOOSE_THEN</a> <t>`c:L`</t> (<a s=37>CONJUNCTS_THEN2</a>
+   (<a s=24>LABEL_TAC</a> <g>"ceq"</g>) (<a s=24>LABEL_TAC</a> <g>"cin"</g>))) <a s=20>THEN</a>
+  <a s=43>MLRK_USE</a> [<g>"hh"</g>; <g>"cin"</g>] (<k>fun</k> ths -&gt; <a s=24>LABEL_TAC</a> <g>"hcin"</g>
+    (<a s=30>MATCH_MP</a> <a s=44>RING_HOMOMORPHISM_IN_CARRIER</a> (<a s=45>end_itlist</a> <a s=46>CONJ</a> <a href="#L158">ths</a>))) <a s=20>THEN</a>
+  <a s=43>MLRK_USE</a> [<g>"pth"</g>; <g>"tin"</g>] (<k>fun</k> ths -&gt; <a s=24>LABEL_TAC</a> <g>"ptin"</g>
+    (<a s=30>MATCH_MP</a> <a s=44>RING_HOMOMORPHISM_IN_CARRIER</a> (<a s=45>end_itlist</a> <a s=46>CONJ</a> <a href="#L160">ths</a>))) <a s=20>THEN</a>
+  <a s=43>MLRK_USE</a> [<g>"plh"</g>; <g>"cin"</g>] (<k>fun</k> ths -&gt; <a s=24>LABEL_TAC</a> <g>"plc"</g>
+    (<a s=30>MATCH_MP</a> <a s=44>RING_HOMOMORPHISM_IN_CARRIER</a> (<a s=45>end_itlist</a> <a s=46>CONJ</a> <a href="#L162">ths</a>))) <a s=20>THEN</a>
+  <a s=26>USE_THEN</a> <g>"K"</g> (<a s=49>MP_TAC</a> <a s=62>o</a> <a s=73>SPEC</a> <t>`<a s=58>ring_sub</a> a t ((h:L-&gt;<a s=11>T</a>) c)`</t>) <a s=20>THEN</a>
+  <a s=43>MLRK_USE</a> [<g>"pah"</g>; <g>"pth"</g>; <g>"tin"</g>; <g>"hcin"</g>; <g>"tie"</g>; <g>"sec"</g>; <g>"cin"</g>; <g>"ceq"</g>]
+   (<k>fun</k> ths -&gt;
+    <k>let</k> sub f = <a s=30>MATCH_MP</a> (<a s=30>MATCH_MP</a> <a s=61>RING_HOMOMORPHISM_SUB</a> <a href="#L167">f</a>)
+                  (<a s=46>CONJ</a> (<a s=25>el</a> 2 <a href="#L166">ths</a>) (<a s=25>el</a> 3 <a href="#L166">ths</a>)) <k>in</k>
+    <a s=50>REWRITE_TAC</a>[<a href="#L167">sub</a> (<a s=25>el</a> 0 <a href="#L166">ths</a>); <a href="#L167">sub</a> (<a s=25>el</a> 1 <a href="#L166">ths</a>);
+                <a s=30>MATCH_MP</a> (<a s=25>el</a> 4 <a href="#L166">ths</a>) (<a s=25>el</a> 6 <a href="#L166">ths</a>);
+                <a s=30>MATCH_MP</a> (<a s=25>el</a> 5 <a href="#L166">ths</a>) (<a s=25>el</a> 6 <a href="#L166">ths</a>); <a s=25>el</a> 7 <a href="#L166">ths</a>]) <a s=20>THEN</a>
+  <a s=74>ANTS_TAC</a> <a s=35>THENL</a>
+   [<a s=75>CONJ_TAC</a> <a s=35>THENL</a>
+     [<a s=43>MLRK_USE</a> [<g>"tin"</g>; <g>"hcin"</g>] (<k>fun</k> ths -&gt;
+        <a s=76>ACCEPT_TAC</a>(<a s=30>MATCH_MP</a> <a s=60>RING_SUB</a> (<a s=45>end_itlist</a> <a s=46>CONJ</a> <a href="#L174">ths</a>)));
+      <a s=26>USE_THEN</a> <g>"plc"</g> (<a s=76>ACCEPT_TAC</a> <a s=62>o</a> <a s=30>MATCH_MP</a> <a s=69>RING_SUB_REFL</a>)];
+    <a s=57>ALL_TAC</a>] <a s=20>THEN</a>
+  <a s=43>MLRK_USE</a> [<g>"plh"</g>; <g>"ptin"</g>; <g>"cin"</g>; <g>"plc"</g>] (<k>fun</k> ths -&gt;
+    <k>let</k> plpt = <a s=30>MATCH_MP</a> <a s=44>RING_HOMOMORPHISM_IN_CARRIER</a>
+                (<a s=46>CONJ</a> (<a s=25>el</a> 0 <a href="#L178">ths</a>) (<a s=25>el</a> 1 <a href="#L178">ths</a>)) <k>in</k>
+    <a s=50>REWRITE_TAC</a>[<a s=30>MATCH_MP</a> (<a s=30>MATCH_MP</a> <a s=61>RING_HOMOMORPHISM_SUB</a> (<a s=25>el</a> 0 <a href="#L178">ths</a>))
+                  (<a s=46>CONJ</a> (<a s=25>el</a> 1 <a href="#L178">ths</a>) (<a s=25>el</a> 2 <a href="#L178">ths</a>))] <a s=20>THEN</a>
+    <a s=56>SIMP_TAC</a>[<a s=64>RING_SUB_EQ_0</a>; <a href="#L179">plpt</a>; <a s=25>el</a> 3 <a href="#L178">ths</a>]));;
+
+<c>(* ========================================================================= *)</c>
+<c>(* 2. THE CLAUSES OF A LEVEL AT THE CUT. Texts of the letters: the residue   *)</c>
+<c>(* map pT of Th, the residue map pTA of TA, the structure map of TA. The     *)</c>
+<c>(* twenty clauses: the clauses 1 to 6, 14 to 24, 27 and 28 of the rung of    *)</c>
+<c>(* line type (the clauses of its upper level that do not speak of the        *)</c>
+<c>(* representation) at the letters of the cut, and the clause that ties pTA   *)</c>
+<c>(* to pT.                                                                    *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=77>mlcv_s_pt</d> =
+  <g>"(hecke_local_residue O (gamma0_hecke_algebra N sp) k pl theta)"</g>;;
+<k>let</k> <d s=78>mlcv_s_pta</d> =
+  <g>"(ring_quotient_lift "</g> ^ <a s=79>mlcm_s_th</a> ^ <g>" "</g> ^ <a s=80>mlci_s_j</a> ^ <g>" "</g> ^ <a s=77>mlcv_s_pt</a> ^
+  <g>")"</g>;;
+<k>let</k> <d s=81>mlcv_s_hta</d> = <g>"(\\c. "</g> ^ <a s=82>mlci_s_sa</a> ^ <g>" ("</g> ^ <a s=83>mlcm_s_ht</a> ^ <g>" c))"</g>;;
+
+<k>let</k> <d s=84>mlcv_level_clauses</d> =
+  <k>let</k> p = <a s=85>mlct_pparse</a> <k>in</k>
+  <k>let</k> ta = <a href="#L202">p</a> <a s=86>mlci_s_ta</a> <k>and</k> hta = <a href="#L202">p</a> <a s=81>mlcv_s_hta</a> <k>and</k> pta = <a href="#L202">p</a> <a s=78>mlcv_s_pta</a>
+  <k>and</k> pia = <a href="#L202">p</a> <a s=87>mlci_s_pa</a> <k>and</k> ag = <a href="#L202">p</a> <a s=88>mlci_s_ag</a> <k>and</k> ea = <a href="#L202">p</a> <a s=89>mlci_s_ea</a>
+  <k>and</k> bsl = <a href="#L202">p</a> <a s=90>mlct_s_bl</a> <k>and</k> ov = <a href="#L202">p</a> <g>"O:R ring"</g> <k>in</k>
+  <k>let</k> tyz = <a s=66>hd</a>(snd(<a s=91>dest_type</a>(<a s=92>type_of</a> <a href="#L203">ta</a>)))
+  <k>and</k> tyx = <a s=66>hd</a>(snd(<a s=91>dest_type</a>(<a s=92>type_of</a> <a href="#L204">ag</a>)))
+  <k>and</k> tyl = <a s=66>hd</a>(snd(<a s=91>dest_type</a>(<a s=92>type_of</a> <a href="#L205">ov</a>))) <k>in</k>
+  <k>let</k> pick = <a s=93>map</a> (<k>fun</k> i -&gt; <a s=25>el</a> <a href="#L209">i</a> <a s=94>mlrlnt_rung_text</a>)
+                 ((0<a s=95>--</a>5) @ (13<a s=95>--</a>23) @ [26; 27]) <k>in</k>
+  <k>let</k> body = <a s=96>inst</a> [<a href="#L206">tyz</a>,<t>`:Z`</t>; <a href="#L207">tyx</a>,<t>`:X`</t>; <a href="#L208">tyl</a>,<t>`:L`</t>] (<a s=97>list_mk_conj</a> <a href="#L209">pick</a>) <k>in</k>
+  <k>let</k> fv = <a s=98>mlrsqt_var</a> (<a s=99>frees</a> <a href="#L211">body</a>) <k>in</k>
+  <k>let</k> at nm = <a s=100>mk_comb</a>(<a href="#L212">fv</a> <a href="#L213">nm</a>,<a s=101>mlrlnt_jx</a>) <k>in</k>
+  <k>let</k> sub =
+    [<a href="#L203">ta</a>,<a href="#L213">at</a> <g>"ThL"</g>; <a href="#L203">hta</a>,<a href="#L213">at</a> <g>"hTL"</g>; <a href="#L203">pta</a>,<a href="#L213">at</a> <g>"pTL"</g>; <a href="#L204">pia</a>,<a href="#L213">at</a> <g>"piTL"</g>; <a href="#L204">ag</a>,<a href="#L213">at</a> <g>"MoL"</g>;
+     <a href="#L204">ea</a>,<a href="#L213">at</a> <g>"eTL"</g>; <a href="#L205">bsl</a>,<a href="#L213">at</a> <g>"BL"</g>] <k>in</k>
+  <k>let</k> cl = <a s=102>conjuncts</a>(<a s=103>vsubst</a> [<a href="#L205">ov</a>,<a href="#L212">fv</a> <g>"l"</g>] (<a s=104>subst</a> <a href="#L214">sub</a> <a href="#L211">body</a>)) <k>in</k>
+  <k>let</k> tie = <a href="#L202">p</a>
+   (<g>"!x. x IN ring_carrier "</g> ^ <a s=79>mlcm_s_th</a> ^ <g>" ==&gt; "</g> ^ <a s=78>mlcv_s_pta</a> ^ <g>" ("</g> ^
+    <a s=82>mlci_s_sa</a> ^ <g>" x) = "</g> ^ <a s=77>mlcv_s_pt</a> ^ <g>" x"</g>) <k>in</k>
+  <a s=93>map</a> (<k>fun</k> c -&gt; <a s=105>rand</a>(<a s=106>concl</a>(<a s=107>REDEPTH_CONV</a> <a s=108>BETA_CONV</a> <a href="#L221">c</a>))) <a href="#L217">cl</a> @ [<a href="#L218">tie</a>];;
+
+<k>let</k> <d s=109>mlcv_level_tm</d> =
+  <a s=110>list_mk_forall</a>(<a s=111>mlct_pvars</a>,
+    <a s=112>mk_imp</a>(<a s=97>list_mk_conj</a> <a s=113>mlct_phyps</a>,<a s=97>list_mk_conj</a> <a s=84>mlcv_level_clauses</a>));;
+<k>if</k> not(<a s=114>length</a> <a s=84>mlcv_level_clauses</a> = 20 &amp;&amp; <a s=99>frees</a> <a s=109>mlcv_level_tm</a> = [])
+<k>then</k> failwith <g>"mlcv: the shape of the statement"</g> <k>else</k> ();;
+
+<c>(* The setting of the cut with a point: the facts of the image ring of the   *)</c>
+<c>(* cut ("asub", "amod", "acar", "ri1" to "ri5", "amo", "kin"); TA is finite  *)</c>
+<c>(* free over O ("taff"); the clauses of ML_CUT_RING_POINT ("j1", "jh", "js", *)</c>
+<c>(* "jv", "ja", "jp", "jn"), of ML_CUT_RANK_POINT ("rkle"), of ML_CUT_PAIRING *)</c>
+<c>(* ("bl1", "bl2", "sat") and of ML_CUT_SPLIT ("nda", "pfa", "afree"); the    *)</c>
+<c>(* point of Th under piTi ("phom") and the residue map of Th as a            *)</c>
+<c>(* homomorphism ("tph").                                                     *)</c>
+<k>let</k> <d s=115>mlcv_setup_tac</d> : tactic =
+  <a s=116>mlxp_corner_tac</a> <a s=117>mlct_plabs</a> <a s=20>THEN</a> <a s=118>mlci_cut_facts_tac</a> <a s=20>THEN</a> <a s=119>mlci_ring_tac</a> <a s=20>THEN</a>
+  <a s=120>mlci_kin_tac</a> <a s=20>THEN</a> <a s=121>mlck_ta_tac_1</a> <a s=20>THEN</a> <a s=122>mlck_ta_tac_2</a> <a s=20>THEN</a>
+  <a s=49>MP_TAC</a>(<a s=123>SPECL</a> <a s=111>mlct_pvars</a> <a s=124>ML_CUT_RING_POINT</a>) <a s=20>THEN</a>
+  <a s=74>ANTS_TAC</a> <a s=35>THENL</a>
+   [<a s=125>MLCM_HYPS_TAC</a>;
+    <a s=21>DISCH_THEN</a>(<a s=126>MLCM_LABELS</a> [<g>"j1"</g>; <g>"jh"</g>; <g>"js"</g>; <g>"jv"</g>; <g>"ja"</g>; <g>"jp"</g>; <g>"jn"</g>])] <a s=20>THEN</a>
+  <a s=49>MP_TAC</a>(<a s=123>SPECL</a> <a s=111>mlct_pvars</a> <a s=127>ML_CUT_RANK_POINT</a>) <a s=20>THEN</a>
+  <a s=74>ANTS_TAC</a> <a s=35>THENL</a>
+   [<a s=125>MLCM_HYPS_TAC</a>; <a s=21>DISCH_THEN</a>(<a s=24>LABEL_TAC</a> <g>"rkle"</g> <a s=62>o</a> <a s=63>CONJUNCT2</a>)] <a s=20>THEN</a>
+  <a s=49>MP_TAC</a>(<a s=123>SPECL</a> <a s=128>mlct_vars</a> <a s=129>ML_CUT_PAIRING</a>) <a s=20>THEN</a>
+  <a s=74>ANTS_TAC</a> <a s=35>THENL</a>
+   [<a s=125>MLCM_HYPS_TAC</a>;
+    <a s=21>DISCH_THEN</a>(<k>fun</k> th -&gt;
+      <k>let</k> cs = <a s=22>CONJUNCTS</a> <a href="#L249">th</a> <k>in</k>
+      <a s=24>LABEL_TAC</a> <g>"bl1"</g> (<a s=25>el</a> 0 <a href="#L250">cs</a>) <a s=20>THEN</a> <a s=24>LABEL_TAC</a> <g>"bl2"</g> (<a s=25>el</a> 1 <a href="#L250">cs</a>) <a s=20>THEN</a>
+      <a s=24>LABEL_TAC</a> <g>"sat"</g> (<a s=25>el</a> 4 <a href="#L250">cs</a>))] <a s=20>THEN</a>
+  <a s=49>MP_TAC</a>(<a s=123>SPECL</a> <a s=128>mlct_vars</a> <a s=130>ML_CUT_SPLIT</a>) <a s=20>THEN</a>
+  <a s=74>ANTS_TAC</a> <a s=35>THENL</a>
+   [<a s=125>MLCM_HYPS_TAC</a>;
+    <a s=21>DISCH_THEN</a>(<k>fun</k> th -&gt;
+      <k>let</k> cs = <a s=22>CONJUNCTS</a> <a href="#L256">th</a> <k>in</k>
+      <a s=24>LABEL_TAC</a> <g>"nda"</g> (<a s=25>el</a> 13 <a href="#L257">cs</a>) <a s=20>THEN</a> <a s=24>LABEL_TAC</a> <g>"pfa"</g> (<a s=25>el</a> 14 <a href="#L257">cs</a>) <a s=20>THEN</a>
+      <a s=24>LABEL_TAC</a> <g>"afree"</g> (<a s=25>el</a> 20 <a href="#L257">cs</a>))] <a s=20>THEN</a>
+  <a s=131>MLCM_USE</a> [<g>"shom"</g>; <g>"pthom"</g>] (<k>fun</k> ths -&gt; <a s=24>LABEL_TAC</a> <g>"phom"</g>
+    (<a s=132>REWRITE_RULE</a>[<a s=133>o_DEF</a>]
+      (<a s=30>MATCH_MP</a> <a s=134>RING_HOMOMORPHISM_COMPOSE</a> (<a s=45>end_itlist</a> <a s=46>CONJ</a> <a href="#L260">ths</a>)))) <a s=20>THEN</a>
+  <a s=26>USE_THEN</a> <g>"tres"</g> (<k>fun</k> th -&gt; <a s=24>LABEL_TAC</a> <g>"tph"</g>
+    (<a s=30>MATCH_MP</a> <a s=31>RING_EPIMORPHISM_IMP_HOMOMORPHISM</a>
+      (<a s=135>CONJUNCT1</a>(<a s=27>GEN_REWRITE_RULE</a> <a s=28>I</a> [<a s=29>residue_map</a>] <a href="#L263">th</a>))));;
+
+<c>(* The point of Th reduces to the residue map of Th ("pres"), so the residue *)</c>
+<c>(* map kills J ("pkj") and factors through TA ("tie"); the clauses of the    *)</c>
+<c>(* ring TA ("ir1" to "ir5", "tafb"); the point piA reduces to pTA ("c16").   *)</c>
+<k>let</k> <d s=136>mlcv_ring_tac</d> : tactic =
+  <a s=137>MLCM_CTX_TAC</a> [<a s=79>mlcm_s_th</a>; <g>"O"</g>; <g>"k"</g>; <a s=83>mlcm_s_ht</a>; <a s=77>mlcv_s_pt</a>; <g>"pl"</g>] (<k>fun</k> ts -&gt;
+    <a s=131>MLCM_USE</a> [<g>"phom"</g>] (<k>fun</k> ths -&gt; <a s=49>MP_TAC</a>(<a s=138>BETA_RULE</a>(<a s=139>ISPECL</a>
+      (<a href="#L271">ts</a> @ [<a s=105>rand</a>(<a s=106>concl</a>(<a s=66>hd</a> <a href="#L272">ths</a>))]) <a s=8>MLCV_POINT_RESIDUE</a>)))) <a s=20>THEN</a>
+  <a s=74>ANTS_TAC</a> <a s=35>THENL</a> [<a s=125>MLCM_HYPS_TAC</a>; <a s=21>DISCH_THEN</a>(<a s=24>LABEL_TAC</a> <g>"pres"</g>)] <a s=20>THEN</a>
+  <a s=137>MLCM_CTX_TAC</a>
+   [<g>"!x. x IN "</g> ^ <a s=80>mlci_s_j</a> ^ <g>" ==&gt; "</g> ^ <a s=77>mlcv_s_pt</a> ^ <g>" x = ring_0 k"</g>]
+   (<k>fun</k> ts -&gt; <a s=33>SUBGOAL_THEN</a> (<a s=66>hd</a> <a href="#L277">ts</a>) (<a s=24>LABEL_TAC</a> <g>"pkj"</g>)) <a s=35>THENL</a>
+   [<a s=137>MLCM_CTX_TAC</a> [<g>"a IN ring_carrier "</g> ^ <a s=79>mlcm_s_th</a>] (<k>fun</k> us -&gt;
+      <a s=36>X_GEN_TAC</a> (<a s=105>rand</a>(<a s=140>rator</a>(<a s=66>hd</a> <a href="#L278">us</a>)))) <a s=20>THEN</a>
+    <a s=21>DISCH_THEN</a>(<a s=24>LABEL_TAC</a> <g>"aj"</g>) <a s=20>THEN</a>
+    <a s=26>USE_THEN</a> <g>"aj"</g> (<k>fun</k> th -&gt; <a s=24>LABEL_TAC</a> <g>"ain"</g>
+      (<a s=135>CONJUNCT1</a>(<a s=132>REWRITE_RULE</a>[<a s=141>module_annihilator</a>; <a s=54>IN_ELIM_THM</a>] <a href="#L281">th</a>))) <a s=20>THEN</a>
+    <a s=131>MLCM_USE</a> [<g>"pres"</g>; <g>"ain"</g>; <g>"j1"</g>; <g>"aj"</g>; <g>"plhom"</g>] (<k>fun</k> ths -&gt;
+      <k>let</k> pa = <a s=30>MATCH_MP</a> (<a s=25>el</a> 0 <a href="#L283">ths</a>) (<a s=25>el</a> 1 <a href="#L283">ths</a>) <k>in</k>
+      <a s=76>ACCEPT_TAC</a>(<a s=142>TRANS</a> (<a s=67>SYM</a> <a href="#L284">pa</a>)
+        (<a s=142>TRANS</a> (<a s=143>AP_TERM</a> (<a s=140>rator</a>(<a s=144>lhand</a>(<a s=106>concl</a> <a href="#L284">pa</a>)))
+                        (<a s=30>MATCH_MP</a> (<a s=25>el</a> 2 <a href="#L283">ths</a>) (<a s=25>el</a> 3 <a href="#L283">ths</a>)))
+               (<a s=30>MATCH_MP</a> <a s=145>RING_HOMOMORPHISM_0</a> (<a s=25>el</a> 4 <a href="#L283">ths</a>)))));
+    <a s=57>ALL_TAC</a>] <a s=20>THEN</a>
+  <a s=137>MLCM_CTX_TAC</a> [<a s=79>mlcm_s_th</a>; <g>"k"</g>; <a s=80>mlci_s_j</a>; <a s=77>mlcv_s_pt</a>] (<k>fun</k> ts -&gt;
+    <a s=49>MP_TAC</a>(<a s=139>ISPECL</a> <a href="#L290">ts</a> <a s=146>RING_QUOTIENT_LIFT</a>)) <a s=20>THEN</a>
+  <a s=74>ANTS_TAC</a> <a s=35>THENL</a> [<a s=125>MLCM_HYPS_TAC</a>; <a s=21>DISCH_THEN</a>(<a s=24>LABEL_TAC</a> <g>"tie"</g> <a s=62>o</a> <a s=63>CONJUNCT2</a>)] <a s=20>THEN</a>
+  <a s=137>MLCM_CTX_TAC</a>
+   [<g>"O"</g>; <g>"k"</g>; <g>"pl"</g>; <a s=79>mlcm_s_th</a>; <a s=83>mlcm_s_ht</a>; <a s=77>mlcv_s_pt</a>; <a s=86>mlci_s_ta</a>; <a s=82>mlci_s_sa</a>;
+    <a s=78>mlcv_s_pta</a>] (<k>fun</k> ts -&gt; <a s=49>MP_TAC</a>(<a s=139>ISPECL</a> <a href="#L295">ts</a> <a s=147>MLRLNT_IMAGE_RING_CLAUSES</a>)) <a s=20>THEN</a>
+  <a s=74>ANTS_TAC</a> <a s=35>THENL</a>
+   [<a s=125>MLCM_HYPS_TAC</a>;
+    <a s=21>DISCH_THEN</a>(<a s=126>MLCM_LABELS</a> [<g>"ir1"</g>; <g>"ir2"</g>; <g>"ir3"</g>; <g>"ir4"</g>; <g>"ir5"</g>])] <a s=20>THEN</a>
+  <a s=26>USE_THEN</a> <g>"taff"</g> (<a s=24>LABEL_TAC</a> <g>"tafb"</g> <a s=62>o</a> <a s=132>REWRITE_RULE</a>[<a s=148>finite_free_module</a>]) <a s=20>THEN</a>
+  <a s=137>MLCM_CTX_TAC</a>
+   [<g>"!t. t IN ring_carrier "</g> ^ <a s=79>mlcm_s_th</a> ^ <g>" ==&gt; pl ("</g> ^ <a s=87>mlci_s_pa</a> ^ <g>" ("</g> ^
+    <a s=82>mlci_s_sa</a> ^ <g>" t)) = "</g> ^ <a s=77>mlcv_s_pt</a> ^ <g>" t"</g>] (<k>fun</k> ts -&gt;
+    <a s=33>SUBGOAL_THEN</a> (<a s=66>hd</a> <a href="#L302">ts</a>) (<a s=24>LABEL_TAC</a> <g>"pres2"</g>)) <a s=35>THENL</a>
+   [<a s=137>MLCM_CTX_TAC</a> [<g>"a IN ring_carrier "</g> ^ <a s=79>mlcm_s_th</a>] (<k>fun</k> us -&gt;
+      <a s=36>X_GEN_TAC</a> (<a s=105>rand</a>(<a s=140>rator</a>(<a s=66>hd</a> <a href="#L304">us</a>)))) <a s=20>THEN</a>
+    <a s=21>DISCH_THEN</a>(<a s=24>LABEL_TAC</a> <g>"ain"</g>) <a s=20>THEN</a>
+    <a s=131>MLCM_USE</a> [<g>"jv"</g>; <g>"pres"</g>; <g>"ain"</g>] (<k>fun</k> ths -&gt;
+      <a s=52>SUBST1_TAC</a>(<a s=30>MATCH_MP</a> (<a s=25>el</a> 0 <a href="#L307">ths</a>) (<a s=25>el</a> 2 <a href="#L307">ths</a>)) <a s=20>THEN</a>
+      <a s=76>ACCEPT_TAC</a>(<a s=30>MATCH_MP</a> (<a s=25>el</a> 1 <a href="#L307">ths</a>) (<a s=25>el</a> 2 <a href="#L307">ths</a>)));
+    <a s=57>ALL_TAC</a>] <a s=20>THEN</a>
+  <a s=137>MLCM_CTX_TAC</a>
+   [<a s=79>mlcm_s_th</a>; <a s=86>mlci_s_ta</a>; <a s=82>mlci_s_sa</a>; <a s=77>mlcv_s_pt</a>; <a s=78>mlcv_s_pta</a>; <a s=87>mlci_s_pa</a>; <g>"pl"</g>]
+   (<k>fun</k> ts -&gt; <a s=49>MP_TAC</a>(<a s=139>ISPECL</a> <a href="#L313">ts</a> <a s=149>MLRLNT_POINT_REDUCTION</a>)) <a s=20>THEN</a>
+  <a s=74>ANTS_TAC</a> <a s=35>THENL</a> [<a s=125>MLCM_HYPS_TAC</a>; <a s=21>DISCH_THEN</a>(<a s=24>LABEL_TAC</a> <g>"c16"</g>)];;
+
+<c>(* A module homomorphism on Mo, given for every element of Mo (label lab),   *)</c>
+<c>(* restricted to the group of A, at an element of A.                         *)</c>
+<k>let</k> <d s=150>mlcv_restr_tac</d> (lab:string) (v:string) : tactic =
+  <a s=137>MLCM_CTX_TAC</a> [<a s=151>mlct_s_in</a> <a href="#L318">v</a>] (<k>fun</k> us -&gt; <a s=36>X_GEN_TAC</a> (<a s=105>rand</a>(<a s=140>rator</a>(<a s=66>hd</a> <a href="#L319">us</a>)))) <a s=20>THEN</a>
+  <a s=26>USE_THEN</a> <g>"acar"</g> (<k>fun</k> th -&gt; <a s=50>REWRITE_TAC</a>[<a href="#L320">th</a>]) <a s=20>THEN</a>
+  <a s=21>DISCH_THEN</a>(<a s=24>LABEL_TAC</a> <g>"xa"</g>) <a s=20>THEN</a>
+  <a s=137>MLCM_CTX_TAC</a> [<a s=152>mlct_s_a</a>] (<k>fun</k> ss -&gt; <a s=131>MLCM_USE</a> [<a href="#L318">lab</a>; <g>"amo"</g>; <g>"xa"</g>] (<k>fun</k> ths -&gt;
+    <a s=76>ACCEPT_TAC</a>(<a s=132>REWRITE_RULE</a>[<a s=153>FST</a>; <a s=154>SND</a>]
+     (<a s=155>ISPEC</a> (<a s=66>hd</a> <a href="#L322">ss</a>) (<a s=30>MATCH_MP</a> <a s=156>MODULE_HOMOMORPHISM_FROM_SUBMODULE</a>
+       (<a s=30>MATCH_MP</a> (<a s=25>el</a> 0 <a href="#L322">ths</a>) (<a s=30>MATCH_MP</a> (<a s=25>el</a> 1 <a href="#L322">ths</a>) (<a s=25>el</a> 2 <a href="#L322">ths</a>))))))));;
+
+<c>(* The clauses of the module A over TA: the pairing of bs restricted to A in *)</c>
+<c>(* the form of the antecedents of MLRLNT_MODULE_CLAUSES ("bl1A", "bl2A",     *)</c>
+<c>(* "satA", "pfA"), its five conclusions for the action of O through TA       *)</c>
+<c>(* ("m1" to "m5"), and the nondegeneracy on A ("ndA").                       *)</c>
+<k>let</k> <d s=157>mlcv_module_tac</d> : tactic =
+  <a s=137>MLCM_CTX_TAC</a>
+   [<g>"O"</g>; <a s=79>mlcm_s_th</a>; <a s=86>mlci_s_ta</a>; <a s=82>mlci_s_sa</a>; <a s=83>mlcm_s_ht</a>; <a s=88>mlci_s_ag</a>; <g>"eT"</g>;
+    <a s=89>mlci_s_ea</a>; <a s=90>mlct_s_bl</a>] (<k>fun</k> ts -&gt;
+    <k>let</k> inst = <a s=138>BETA_RULE</a>(<a s=139>ISPECL</a> <a href="#L334">ts</a> <a s=158>MLRLNT_MODULE_CLAUSES</a>) <k>in</k>
+    <k>let</k> cs = <a s=102>conjuncts</a>(<a s=144>lhand</a>(<a s=106>concl</a> <a href="#L335">inst</a>)) <k>in</k>
+    <k>let</k> sub j lab tac =
+      <a s=33>SUBGOAL_THEN</a> (<a s=25>el</a> <a href="#L337">j</a> <a href="#L336">cs</a>) (<a s=24>LABEL_TAC</a> <a href="#L337">lab</a>) <a s=35>THENL</a> [<a href="#L337">tac</a>; <a s=57>ALL_TAC</a>] <k>in</k>
+    <a href="#L337">sub</a> 5 <g>"bl1A"</g> (<a s=150>mlcv_restr_tac</a> <g>"bl1"</g> <g>"x"</g>) <a s=20>THEN</a>
+    <a href="#L337">sub</a> 6 <g>"bl2A"</g> (<a s=150>mlcv_restr_tac</a> <g>"bl2"</g> <g>"y"</g>) <a s=20>THEN</a>
+    <a href="#L337">sub</a> 7 <g>"satA"</g>
+     (<a s=26>USE_THEN</a> <g>"acar"</g> (<k>fun</k> th -&gt; <a s=50>REWRITE_TAC</a>[<a href="#L342">th</a>]) <a s=20>THEN</a>
+      <a s=137>MLCM_CTX_TAC</a>
+       [<g>"a IN ring_carrier "</g> ^ <a s=79>mlcm_s_th</a>; <a s=151>mlct_s_in</a> <g>"x"</g>; <a s=151>mlct_s_in</a> <g>"y"</g>]
+       (<k>fun</k> us -&gt; <a s=23>MAP_EVERY</a> (<k>fun</k> u -&gt; <a s=36>X_GEN_TAC</a> (<a s=105>rand</a>(<a s=140>rator</a> <a href="#L345">u</a>))) <a href="#L345">us</a>) <a s=20>THEN</a>
+      <a s=21>DISCH_THEN</a>(<a s=126>MLCM_LABELS</a> [<g>"ain"</g>; <g>"xa"</g>; <g>"ya"</g>]) <a s=20>THEN</a>
+      <a s=131>MLCM_USE</a> [<g>"sat"</g>; <g>"amo"</g>; <g>"ain"</g>; <g>"xa"</g>; <g>"ya"</g>] (<k>fun</k> ths -&gt;
+        <a s=76>ACCEPT_TAC</a>(<a s=30>MATCH_MP</a> (<a s=25>el</a> 0 <a href="#L347">ths</a>) (<a s=46>CONJ</a> (<a s=25>el</a> 2 <a href="#L347">ths</a>)
+          (<a s=46>CONJ</a> (<a s=30>MATCH_MP</a> (<a s=25>el</a> 1 <a href="#L347">ths</a>) (<a s=25>el</a> 3 <a href="#L347">ths</a>))
+                (<a s=30>MATCH_MP</a> (<a s=25>el</a> 1 <a href="#L347">ths</a>) (<a s=25>el</a> 4 <a href="#L347">ths</a>))))))) <a s=20>THEN</a>
+    <a href="#L337">sub</a> 8 <g>"pfA"</g>
+     (<a s=26>USE_THEN</a> <g>"acar"</g> (<k>fun</k> th -&gt; <a s=50>REWRITE_TAC</a>[<a href="#L352">th</a>]) <a s=20>THEN</a>
+      <a s=26>USE_THEN</a> <g>"pfa"</g> <a s=76>ACCEPT_TAC</a>) <a s=20>THEN</a>
+    <a s=49>MP_TAC</a> <a href="#L335">inst</a> <a s=20>THEN</a>
+    <a s=74>ANTS_TAC</a> <a s=35>THENL</a>
+     [<a s=125>MLCM_HYPS_TAC</a>;
+      <a s=21>DISCH_THEN</a>(<a s=126>MLCM_LABELS</a> [<g>"m1"</g>; <g>"m2"</g>; <g>"m3"</g>; <g>"m4"</g>; <g>"m5"</g>])]) <a s=20>THEN</a>
+  <a s=159>W</a>(<k>fun</k> (_,w) -&gt; <a s=33>SUBGOAL_THEN</a> (<a s=25>el</a> 15 (<a s=102>conjuncts</a> <a href="#L358">w</a>)) (<a s=24>LABEL_TAC</a> <g>"ndA"</g>)) <a s=35>THENL</a>
+   [<a s=26>USE_THEN</a> <g>"acar"</g> (<k>fun</k> th -&gt;
+      <a s=50>REWRITE_TAC</a>[<a href="#L359">th</a>; <a s=63>CONJUNCT2</a> <a s=160>SUBGROUP_GENERATED</a>]) <a s=20>THEN</a>
+    <a s=26>USE_THEN</a> <g>"nda"</g> <a s=76>ACCEPT_TAC</a>;
+    <a s=57>ALL_TAC</a>];;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* ML_CUT_LEVEL: the twenty clauses of a level of a rung at the data of the  *)</c>
+<c>(* cut: the ring TA with its residue map pTA and its structure map, finite   *)</c>
+<c>(* free over O; the point piA; the module A over TA with the pairing of bs;  *)</c>
+<c>(* the part of the point and the rank inequality; pTA (sA a) = pT a.         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=161>ML_CUT_LEVEL</d> = <a s=162>mlxp_prove</a>
+ (<a s=109>mlcv_level_tm</a>,
+  <a s=115>mlcv_setup_tac</a> <a s=20>THEN</a> <a s=136>mlcv_ring_tac</a> <a s=20>THEN</a> <a s=157>mlcv_module_tac</a> <a s=20>THEN</a> <a s=125>MLCM_HYPS_TAC</a>);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Restore the interface of the parser and the type invention flag.          *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<a s=4>the_interface</a> := <a s=3>ml_aut_cut_level_saved_interface</a>;;
+<a s=1>type_invention_error</a> := <a s=0>ml_aut_cut_level_saved_tie</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[2052,""],[3060,"../../hol-light/preterm.ml.html"],[3040,"../../hol-light/hol_loader.ml.html"],[3061,"../../hol-light/printer.ml.html"],[3045,"../../hol-light/int.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[239,"artinlocal.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3068,"../../hol-light/sets.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3026,"../../hol-light/class.ml.html"],[2102,"ml_aut_rungrank_q.ml.html"],[3030,"../../hol-light/equal.ml.html"],[2038,"ml_aut_cornermult.ml.html"],[2061,"ml_aut_cut_ring.ml.html"],[2046,"ml_aut_cut.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[2099,"ml_aut_rungln_tside.ml.html"],[2104,"ml_aut_rungsq_tside.ml.html"],[3018,"../../hol-light/basics.ml.html"],[2125,"ml_aut_xi_positive.ml.html"],[2060,"ml_aut_cut_rank.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[2772,"../Library/modules.ml.html"],[3058,"../../hol-light/pair.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"]];window.HOLDOC_SYMBOLS=[[0,54,0],[1,27,2],[2,115,12],[0,60,1],[3,99,23],[4,68,8],[5,1757,225],[5,48,0],[0,75,2],[6,907,115],[7,244,70],[7,77,67],[8,31,30],[7,98,68],[9,6139,2705],[10,39,680],[9,45,2673],[7,159,69],[6,183,16],[6,518,65],[6,134,8],[6,639,79],[7,152,16],[6,192,19],[6,244,31],[11,67,15],[6,285,40],[12,640,44],[11,20,3],[8,30,0],[13,501,17],[9,6555,679],[9,6156,635],[6,705,92],[9,49,2674],[6,134,9],[6,472,62],[6,620,75],[6,582,73],[14,171,19],[14,371,52],[7,429,74],[7,426,73],[15,120,3],[9,6282,652],[11,128,25],[7,103,12],[9,2208,2691],[6,432,57],[6,446,58],[12,666,55],[9,7524,2713],[6,404,53],[12,675,59],[10,63,4],[9,7523,789],[12,732,73],[6,177,14],[9,69,2679],[12,738,76],[9,109,14],[9,6317,658],[11,28,7],[7,136,14],[9,360,54],[9,92,10],[11,38,10],[16,66,7],[9,7958,827],[9,348,51],[9,7530,791],[10,225,39],[6,642,80],[7,249,31],[6,762,100],[6,538,67],[6,337,45],[0,194,3],[0,196,4],[17,902,30],[18,369,9],[0,199,5],[18,372,11],[17,904,31],[0,201,6],[19,98,10],[18,371,10],[18,468,21],[18,368,8],[18,373,12],[19,289,28],[20,154,7],[20,234,19],[11,48,12],[21,1061,35],[11,188,33],[20,377,39],[7,101,11],[22,527,21],[20,295,32],[20,269,27],[21,1043,31],[23,325,39],[20,350,38],[23,160,19],[20,410,41],[20,492,52],[16,216,33],[16,46,4],[0,223,7],[7,247,30],[19,97,9],[7,161,18],[19,99,11],[11,210,37],[0,236,8],[24,1518,55],[19,102,12],[18,401,17],[18,411,18],[18,429,19],[25,1069,19],[25,1093,20],[7,263,32],[18,621,27],[17,168,6],[17,173,7],[25,1315,29],[19,89,3],[19,254,25],[19,453,46],[17,178,8],[12,644,46],[26,18,0],[9,6622,694],[7,124,13],[0,270,9],[17,153,4],[16,371,42],[7,294,36],[20,405,40],[27,4472,249],[20,501,54],[16,57,5],[16,22,0],[9,6288,653],[27,11476,466],[21,205,10],[27,12484,506],[21,391,15],[0,318,10],[19,113,15],[19,296,33],[28,87,18],[28,91,19],[7,286,35],[27,1604,127],[0,331,11],[21,264,11],[11,26,6],[29,2181,228],[0,371,12],[24,82,2]];window.HOLDOC_SETS=[[39,40]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

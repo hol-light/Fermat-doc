@@ -1,0 +1,1 @@
+HOLDOC.defs(2274,[["value","MODULAR_TATEPOWSER_C6","","FLT/modcurve_cuspcoeff.ml:30"],["theorem","MODULAR_SLOTSUBST_IN_POWSER_CARRIER","|- !(k:A ring) p (c:A) j f.\n     modular_slotsubst k p c j f IN ring_carrier(powser_ring k (:1))","FLT/modcurve_cuspcoeff.ml:106"]]);

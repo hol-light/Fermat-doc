@@ -1,0 +1,1 @@
+HOLDOC.defs(9,[["theorem","REAL_EMBEDDINGS_EMPTY_PRIMITIVE_CUBE_ROOT_OF_UNITY","|- !(k:A ring) z.\n        z IN ring_carrier k /\\\n        ring_add k (ring_add k (ring_mul k z z) z) (ring_1 k) = ring_0 k\n        ==> real_embeddings k = {}","ANT/infinite_places_lemmas.ml:8"]]);

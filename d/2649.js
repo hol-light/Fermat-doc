@@ -1,0 +1,1 @@
+HOLDOC.defs(2649,[["value","STANDARD_LOCAL_CHARACTER_TRACE","","FLT/tatelocal_psitrace.ml:25"],["value","ADDITIVE_CHARACTER_LEVEL_STANDARD_LOCAL_CHARACTER_UNRAMIFIED","","FLT/tatelocal_psitrace.ml:952"]]);

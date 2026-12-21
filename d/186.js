@@ -1,0 +1,1 @@
+HOLDOC.defs(186,[["value","ADELIC_CHARACTER_FINITE_PART_CODIFFERENT","","FLT/adelicdual.ml:25"]]);

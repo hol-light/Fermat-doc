@@ -1,0 +1,1 @@
+HOLDOC.defs(2844,[["theorem","IRRATIONAL_SQRT_NONSQUARE","|- !n. rational(sqrt(&n)) ==> ?m. n = m EXP 2","HOL Light: 100/sqrt.ml:12"],["theorem","IRRATIONAL_SQRT_PRIME","|- !p. prime p ==> ~rational(sqrt(&p))","HOL Light: 100/sqrt.ml:29"],["theorem","IRRATIONAL_SQRT_2","|- ~rational(sqrt(&2))","HOL Light: 100/sqrt.ml:39"]]);

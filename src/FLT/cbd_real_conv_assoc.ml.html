@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/cbd_real_conv_assoc.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/cbd_real_conv_assoc.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/cbd_real_conv_assoc.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (14)</summary><ul class="outline"><li class="k-value"><a href="#L71" title="cbd_real_conv_assoc_saved_tie">cbd_real_conv_assoc_saved_tie</a></li>
+<li class="k-value"><a href="#L76" title="cbd_real_conv_assoc_saved_interface">cbd_real_conv_assoc_saved_interface</a></li>
+<li class="k-value"><a href="#L96" title="CRA_HAAR_INTEGRABLE_CONTINUOUS_COMPACT_SUPPORT">CRA_HAAR_INTEGRABLE_CONTINUOUS_COMPACT_SUPPORT</a></li>
+<li class="k-theorem"><a href="#L175" title="CRA_HAAR_TOPSPACE">CRA_HAAR_TOPSPACE</a></li>
+<li class="k-theorem"><a href="#L185" title="CRA_HAAR_FUBINI_COMPACT_SUPPORT">CRA_HAAR_FUBINI_COMPACT_SUPPORT</a></li>
+<li class="k-theorem"><a href="#L228" title="CRA_INTEGRAL_COMPLEX_RMUL">CRA_INTEGRAL_COMPLEX_RMUL</a></li>
+<li class="k-theorem"><a href="#L246" title="CRA_INTEGRAL_EQ_ON">CRA_INTEGRAL_EQ_ON</a></li>
+<li class="k-theorem"><a href="#L252" title="CRA_INTEGRAL_ZERO_ON">CRA_INTEGRAL_ZERO_ON</a></li>
+<li class="k-theorem"><a href="#L258" title="CRA_CONTINUOUS_MAP_COMPOSE">CRA_CONTINUOUS_MAP_COMPOSE</a></li>
+<li class="k-theorem"><a href="#L268" title="CRA_GROUP_CONV_ARG">CRA_GROUP_CONV_ARG</a></li>
+<li class="k-theorem"><a href="#L283" title="HAAR_MEASURE_CONVOLUTION_ASSOC">HAAR_MEASURE_CONVOLUTION_ASSOC</a></li>
+<li class="k-theorem"><a href="#L402" title="CRA_SMOOTH_COMPACT_GL2C_SINGULAR">CRA_SMOOTH_COMPACT_GL2C_SINGULAR</a></li>
+<li class="k-theorem"><a href="#L423" title="CRA_GL2C_CONV_SINGULAR">CRA_GL2C_CONV_SINGULAR</a></li>
+<li class="k-theorem"><a href="#L446" title="CR_GL2C_CONV_ASSOC">CR_GL2C_CONV_ASSOC</a></li></ul></details>
+<details open><summary>Loads (1)</summary><ul><li><a href="cbd_real_conv.ml.html">FLT/cbd_real_conv.ml</a></li></ul></details>
+<details><summary>Loaded by (1)</summary><ul><li><a href="cbd_split_tensors.ml.html">FLT/cbd_split_tensors.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="496"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* cbd_real_conv_assoc.ml -- the place C over R / the split complex places   *)</c>
+<c>(* (cyclic base change for GL2, Langlands-Tunnell): the convolution on       *)</c>
+<c>(* GL2(C) is associative.                                                    *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   CR_GL2C_CONV_ASSOC   for a Haar measure m of GL2(C) and smooth          *)</c>
+<c>(*      functions a, b, c with compact support on GL2(C)                     *)</c>
+<c>(*      (smooth_compact_gl2c; no invariance is assumed),                     *)</c>
+<c>(*        cbd_real_gl2c_conv m (cbd_real_gl2c_conv m a b) c =                *)</c>
+<c>(*        cbd_real_gl2c_conv m a (cbd_real_gl2c_conv m b c)                  *)</c>
+<c>(*      as functions on all complex 2 x 2 matrices (both sides are 0 at the  *)</c>
+<c>(*      singular matrices). It is an antecedent of LS_K3_BC_TENSOR (         *)</c>
+<c>(*      FLT/cbd_split_tensors.ml).                                           *)</c>
+<c>(*                                                                           *)</c>
+<c>(* PART I, GENERAL LEMMAS:                                                   *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   HAAR_MEASURE_CONVOLUTION_ASSOC   G a group with a second countable      *)</c>
+<c>(*      topology top and a Haar measure m, f1 and f2 continuous with compact *)</c>
+<c>(*      support, f3 continuous, z in G:                                      *)</c>
+<c>(*        INT (INT f1 y * f2 (y^-1 s) dm(y)) * f3 (s^-1 z) dm(s) =           *)</c>
+<c>(*        INT f1 y * (INT f2 u * f3 (u^-1 (y^-1 z)) dm(u)) dm(y),            *)</c>
+<c>(*      that is ((f1 * f2) * f3) z = (f1 * (f2 * f3)) z for the convolution  *)</c>
+<c>(*      (f * h) x = INT f y * h (y^-1 x) dm(y).                              *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Method. F(y,s) = f1 y * f2 (y^-1 s) * f3 (s^-1 z) is continuous on G x G  *)</c>
+<c>(* and vanishes off c1 x (c1 c2) for compact sets c1, c2 that carry f1, f2;  *)</c>
+<c>(* so it is integrable for the product measure and its two iterated          *)</c>
+<c>(* integrals agree (Fubini: PROD_FUBINI_VECTOR, PROD_FUBINI_VECTOR_SWAP of   *)</c>
+<c>(* FLT/measureproduct.ml, with the product of two Haar measures,             *)</c>
+<c>(* HAAR_MEASURE_PROD_GROUP of FLT/haarconstruct.ml). The integral over       *)</c>
+<c>(* y first is the left side (a constant factor on the right of an integral); *)</c>
+<c>(* the integral over s first is the right side after the translation         *)</c>
+<c>(* u = y^-1 s of the inner variable (left invariance: HAAR_MEASURE_INTEGRAL_ *)</c>
+<c>(* LEFT_TRANSLATE of FLT/cbd_real_twistedorb.ml). On GL2(C): a function      *)</c>
+<c>(* of the class smooth_compact_gl2c is continuous for the topology of GL2(C) *)</c>
+<c>(* and vanishes off a compact subset of GL2(C) (CR_CONV_GL2C_SUPPORT of      *)</c>
+<c>(* FLT/cbd_real_conv.ml), in particular at the singular matrices, and        *)</c>
+<c>(* a convolution vanishes at the singular matrices when its second function  *)</c>
+<c>(* does.                                                                     *)</c>
+<c>(*                                                                           *)</c>
+<c>(* COPIES. Five general lemmas are in files that this file does not load     *)</c>
+<c>(* (files of the tree outside the closure of FLT/cbd_real_conv.ml);          *)</c>
+<c>(* they are proved here again under names with the prefix CRA_, with the     *)</c>
+<c>(* same statements:                                                          *)</c>
+<c>(*   CRA_HAAR_INTEGRABLE_CONTINUOUS_COMPACT_SUPPORT =                        *)</c>
+<c>(*      HAAR_MEASURE_INTEGRABLE_CONTINUOUS_COMPACT_SUPPORT of                *)</c>
+<c>(*      FLT/cuspcyclic.ml (same proof text);                                 *)</c>
+<c>(*   CRA_HAAR_TOPSPACE = HAAR_MEASURE_TOPSPACE                               *)</c>
+<c>(*      (FLT/cbd_split_tensor.ml, same proof text);                          *)</c>
+<c>(*   CRA_HAAR_FUBINI_COMPACT_SUPPORT = HAAR_MEASURE_FUBINI_COMPACT_SUPPORT   *)</c>
+<c>(*      (FLT/cbd_split_arch.ml, same proof text);                            *)</c>
+<c>(*   CRA_INTEGRAL_COMPLEX_RMUL = MEASURE_INTEGRAL_COMPLEX_RMUL_GEN           *)</c>
+<c>(*      (FLT/cbd_ann_smear.ml, same proof text);                             *)</c>
+<c>(*   CRA_CONTINUOUS_MAP_COMPOSE = TWFN_CONTINUOUS_MAP_COMPOSE_LAMBDA of      *)</c>
+<c>(*      FLT/thetaweylfinite.ml.                                              *)</c>
+<c>(* On GL2(C): CRA_GL2C_CONV_SINGULAR is CR_ADELIC_GL2C_CONV_SINGULAR of      *)</c>
+<c>(* FLT/cbd_real_adelic.ml (same proof text) with its two implications        *)</c>
+<c>(* joined, and CRA_SMOOTH_COMPACT_GL2C_SINGULAR has the statement of         *)</c>
+<c>(* LSKT_SMOOTH_COMPACT_SINGULAR (FLT/cbd_split_tensors.ml), proved here      *)</c>
+<c>(* from CR_CONV_GL2C_SUPPORT.                                                *)</c>
+<c>(* CRA_INTEGRAL_EQ_ON, CRA_INTEGRAL_ZERO_ON are the second conjuncts of      *)</c>
+<c>(* MEASURE_INTEGRAL_EQ_ON and MEASURE_INTEGRAL_ZERO_ON of the tree, and      *)</c>
+<c>(* CRA_GROUP_CONV_ARG is a group identity (by GROUP_TAC).                    *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Loading: FLT/cbd_real_conv.ml alone (the real place family).              *)</c>
+<c>(* The load runs with type_invention_error off; the text of this file loads  *)</c>
+<c>(* with the flag on, pins the numeral priorities after the needs line and    *)</c>
+<c>(* puts the interface and the flag back at its end.                          *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=0>cbd_real_conv_assoc_saved_tie</d> = !<a s=1>type_invention_error</a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cbd_real_conv.ml.html"><g>"FLT/cbd_real_conv.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>true</k>;;
+
+<k>let</k> <d s=3>cbd_real_conv_assoc_saved_interface</d> = !<a s=4>the_interface</a>;;
+<a s=5>prioritize_int</a>();;
+<a s=6>prioritize_complex</a>();;
+<a s=7>prioritize_num</a>();;
+<a s=8>prioritize_real</a>();;
+
+<c>(* ========================================================================= *)</c>
+<c>(* PART I. General lemmas.                                                   *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Copies of general lemmas of files that this file does not load.           *)</c>
+<c>(*                                                                           *)</c>
+<c>(* A continuous complex function that vanishes off a compact set is          *)</c>
+<c>(* integrable for a Haar measure: HAAR_MEASURE_INTEGRABLE_CONTINUOUS_        *)</c>
+<c>(* COMPACT_SUPPORT of FLT/cuspcyclic.ml (the same proof text; local          *)</c>
+<c>(* lemmas: integrals over the restriction of the measure to a measurable     *)</c>
+<c>(* set, and the restriction to a compact set).                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=9>CRA_HAAR_INTEGRABLE_CONTINUOUS_COMPACT_SUPPORT</d> =
+  <c>(* Integrals of h vanishing off e over restrict_measure m e (complex). *)</c>
+  <k>let</k> cr = <a s=10>prove</a>
+   (<t>`<a s=11>!</a>(<v>m</v>:A measure_space) <v>e</v> (<v>h</v>:A-&gt;<a s=12>complex</a>).
+          <v>e</v> <a s=13>IN</a> <a s=14>measure_sets</a> <v>m</v> <a s=15>/\</a>
+          (<a s=11>!</a><v>x</v>. <v>x</v> <a s=13>IN</a> <a s=16>measure_carrier</a> <v>m</v> <a s=15>/\</a> <a s=17>~</a>(<v>x</v> <a s=13>IN</a> <v>e</v>) <a s=18>==&gt;</a> <v>h</v> <v>x</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0))
+          <a s=18>==&gt;</a> (<a s=22>measure_integrable</a> (<a s=23>restrict_measure</a> <v>m</v> <v>e</v>) <v>h</v> &lt;=&gt;
+               <a s=22>measure_integrable</a> <v>m</v> <v>h</v>) <a s=15>/\</a>
+              <a s=24>measure_integral</a> (<a s=23>restrict_measure</a> <v>m</v> <v>e</v>) <v>h</v> = <a s=24>measure_integral</a> <v>m</v>
+                  <v>h</v>`</t>,
+    <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+    <a s=29>SUBGOAL_THEN</a>
+     <t>`<a s=11>!</a><v>i</v>. (<a s=30>measure_real_integrable</a> (<a s=23>restrict_measure</a> (m:A measure_space) e)
+             (\<v>x</v>. (h:A-&gt;<a s=12>complex</a>) <v>x</v><a s=31>$</a><v>i</v>) &lt;=&gt;
+           <a s=30>measure_real_integrable</a> m (\<v>x</v>. h <v>x</v><a s=31>$</a><v>i</v>)) <a s=15>/\</a>
+          <a s=32>measure_real_integral</a> (<a s=23>restrict_measure</a> m e) (\<v>x</v>. h <v>x</v><a s=31>$</a><v>i</v>) =
+          <a s=32>measure_real_integral</a> m (\<v>x</v>. h <v>x</v><a s=31>$</a><v>i</v>)`</t>
+    <a s=33>ASSUME_TAC</a> <a s=34>THENL</a>
+     [<a s=35>X_GEN_TAC</a> <t>`i:num`</t> <a s=27>THEN</a>
+      <a s=36>MP_TAC</a>(<a s=37>ISPECL</a> [<t>`m:A measure_space`</t>; <t>`e:A-&gt;bool`</t>;
+                     <t>`\<v>x</v>. (h:A-&gt;<a s=12>complex</a>) <v>x</v><a s=31>$</a>i`</t>]
+        <a s=38>MEASURE_REAL_INTEGRAL_RESTRICT</a>) <a s=27>THEN</a>
+      <a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=40>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=41>REWRITE_TAC</a>[<a href="#L118">th</a>]) <a s=27>THEN</a>
+      <a s=42>MATCH_MP_TAC</a> <a s=43>MEASURE_REAL_INTEGRAL_EQ_ON</a> <a s=27>THEN</a>
+      <a s=35>X_GEN_TAC</a> <t>`x:A`</t> <a s=27>THEN</a> <a s=44>DISCH_TAC</a> <a s=27>THEN</a> <a s=45>BETA_TAC</a> <a s=27>THEN</a> <a s=46>COND_CASES_TAC</a> <a s=27>THEN</a>
+      <a s=47>ASM_SIMP_TAC</a>[<a s=48>GSYM</a> <a s=49>COMPLEX_VEC_0</a>; <a s=50>VEC_COMPONENT</a>];
+      <a s=39>ASM_REWRITE_TAC</a>[<a s=51>measure_integrable</a>; <a s=52>measure_integral</a>]]) <k>in</k>
+  <c>(* restrict_measure m k for compact k: carrier k, finite, open pieces. *)</c>
+  <k>let</k> rk = <a s=10>prove</a>
+   (<t>`<a s=11>!</a><v>G</v> <v>top</v> (<v>m</v>:A measure_space) <v>k</v>.
+          <a s=53>haar_measure</a> <v>G</v> <v>top</v> <v>m</v> <a s=15>/\</a> <a s=54>compact_in</a> <v>top</v> <v>k</v>
+          <a s=18>==&gt;</a> <v>k</v> <a s=13>IN</a> <a s=14>measure_sets</a> <v>m</v> <a s=15>/\</a>
+              <a s=16>measure_carrier</a>(<a s=23>restrict_measure</a> <v>m</v> <v>k</v>) = <v>k</v> <a s=15>/\</a>
+              <a s=16>measure_carrier</a>(<a s=23>restrict_measure</a> <v>m</v> <v>k</v>) <a s=13>IN</a>
+                <a s=55>measure_finite</a>(<a s=23>restrict_measure</a> <v>m</v> <v>k</v>) <a s=15>/\</a>
+              (<a s=11>!</a><v>u</v>. open_in <v>top</v> <v>u</v>
+                   <a s=18>==&gt;</a> {x | x <a s=13>IN</a> <a s=16>measure_carrier</a>(<a s=23>restrict_measure</a> <v>m</v> <v>k</v>) <a s=15>/\</a>
+                            x <a s=13>IN</a> <v>u</v>} <a s=13>IN</a> <a s=14>measure_sets</a>(<a s=23>restrict_measure</a> <v>m</v> <v>k</v>))`</t>,
+    <a s=41>REWRITE_TAC</a>[<a s=56>haar_measure</a>; <a s=57>radon_measure</a>] <a s=27>THEN</a> <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a>
+    <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+    <a s=29>SUBGOAL_THEN</a> <t>`<a s=58>borel_in</a> (top:A topology) k`</t> <a s=33>ASSUME_TAC</a> <a s=34>THENL</a>
+     [<a s=42>MATCH_MP_TAC</a> <a s=59>CLOSED_IMP_BOREL_IN</a> <a s=27>THEN</a>
+      <a s=42>MATCH_MP_TAC</a> <a s=60>COMPACT_IN_IMP_CLOSED_IN</a> <a s=27>THEN</a> <a s=39>ASM_REWRITE_TAC</a>[];
+      <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=29>SUBGOAL_THEN</a> <t>`(k:A-&gt;bool) <a s=13>IN</a> <a s=14>measure_sets</a> m`</t> <a s=33>ASSUME_TAC</a> <a s=34>THENL</a>
+     [<a s=47>ASM_SIMP_TAC</a>[]; <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=36>MP_TAC</a>(<a s=37>ISPECL</a> [<t>`m:A measure_space`</t>; <t>`k:A-&gt;bool`</t>] <a s=62>RESTRICT_MEASURE</a>) <a s=27>THEN</a>
+    <a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+    <a s=39>ASM_REWRITE_TAC</a>[<a s=63>IN_ELIM_THM</a>; <a s=64>SUBSET_REFL</a>] <a s=27>THEN</a> <a s=65>CONJ_TAC</a> <a s=34>THENL</a>
+     [<a s=47>ASM_SIMP_TAC</a>[]; <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=35>X_GEN_TAC</a> <t>`u:A-&gt;bool`</t> <a s=27>THEN</a> <a s=44>DISCH_TAC</a> <a s=27>THEN</a>
+    <a s=41>REWRITE_TAC</a>[<a s=48>GSYM</a> <a s=66>INTER</a>; <a s=67>INTER_SUBSET</a>] <a s=27>THEN</a>
+    <a s=47>ASM_SIMP_TAC</a>[<a s=68>BOREL_IN_INTER</a>; <a s=69>OPEN_IMP_BOREL_IN</a>]) <k>in</k>
+  <a s=10>prove</a>
+   (<t>`<a s=11>!</a><v>G</v> <v>top</v> (<v>m</v>:A measure_space) (<v>f</v>:A-&gt;<a s=12>complex</a>) <v>k</v>.
+        <a s=53>haar_measure</a> <v>G</v> <v>top</v> <v>m</v> <a s=15>/\</a>
+        <a s=70>continuous_map</a> (<v>top</v>,<a s=71>euclidean</a>) <v>f</v> <a s=15>/\</a>
+        <a s=54>compact_in</a> <v>top</v> <v>k</v> <a s=15>/\</a>
+        (<a s=11>!</a><v>x</v>. <v>x</v> <a s=13>IN</a> <a s=72>topspace</a> <v>top</v> <a s=15>/\</a> <a s=17>~</a>(<v>x</v> <a s=13>IN</a> <v>k</v>) <a s=18>==&gt;</a> <v>f</v> <v>x</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0))
+        <a s=18>==&gt;</a> <a s=22>measure_integrable</a> <v>m</v> <v>f</v>`</t>,
+    <a s=25>REPEAT</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+    <a s=36>MP_TAC</a>(<a s=37>ISPECL</a> [<t>`G:A group`</t>; <t>`top:A topology`</t>; <t>`m:A measure_space`</t>;
+                   <t>`k:A-&gt;bool`</t>] <a href="#L124">rk</a>) <a s=27>THEN</a>
+    <a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+    <a s=36>MP_TAC</a>(<a s=37>ISPECL</a> [<t>`m:A measure_space`</t>; <t>`k:A-&gt;bool`</t>; <t>`f:A-&gt;<a s=12>complex</a>`</t>] <a href="#L98">cr</a>) <a s=27>THEN</a>
+    <a s=73>ANTS_TAC</a> <a s=34>THENL</a>
+     [<a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+      <a s=74>FIRST_X_ASSUM</a>(<a s=36>MP_TAC</a> <a s=75>o</a> <a s=76>check</a> (<a s=77>is_conj</a> <a s=75>o</a> <a s=78>concl</a>) <a s=75>o</a>
+        <a s=79>GEN_REWRITE_RULE</a> <a s=80>I</a> [<a s=56>haar_measure</a>]) <a s=27>THEN</a>
+      <a s=41>REWRITE_TAC</a>[<a s=57>radon_measure</a>] <a s=27>THEN</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a> <a s=47>ASM_SIMP_TAC</a>[];
+      <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=40>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=41>REWRITE_TAC</a>[<a s=48>GSYM</a>(<a s=81>CONJUNCT1</a> <a href="#L167">th</a>)]) <a s=27>THEN</a>
+    <a s=42>MATCH_MP_TAC</a> <a s=82>MEASURE_INTEGRABLE_CONTINUOUS_MAP_COMPACT</a> <a s=27>THEN</a>
+    <a s=83>MAP_EVERY</a> <a s=84>EXISTS_TAC</a> [<t>`top:A topology`</t>; <t>`k:A-&gt;bool`</t>] <a s=27>THEN</a>
+    <a s=39>ASM_REWRITE_TAC</a>[<a s=64>SUBSET_REFL</a>]);;
+
+<c>(* The space of a Haar measure is the group: HAAR_MEASURE_TOPSPACE of        *)</c>
+<c>(* FLT/cbd_split_tensor.ml.                                                  *)</c>
+
+<k>let</k> <d s=85>CRA_HAAR_TOPSPACE</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>G</v>:A group) (<v>top</v>:A topology) (<v>m0</v>:A measure_space).
+     <a s=53>haar_measure</a> <v>G</v> <v>top</v> <v>m0</v> <a s=18>==&gt;</a> <a s=72>topspace</a> <v>top</v> = <a s=86>group_carrier</a> <v>G</v>`</t>,
+  <a s=87>SIMP_TAC</a>[<a s=56>haar_measure</a>; <a s=88>topological_group</a>]);;
+
+<c>(* Fubini for a continuous function with compact support on the product of   *)</c>
+<c>(* two second countable groups with Haar measures:                           *)</c>
+<c>(* HAAR_MEASURE_FUBINI_COMPACT_SUPPORT (FLT/cbd_split_arch.ml; the           *)</c>
+<c>(* same proof text).                                                         *)</c>
+
+<k>let</k> <d s=89>CRA_HAAR_FUBINI_COMPACT_SUPPORT</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(G:A group) (H:B group) top top' m1 m2 (f:A#B-&gt;<a s=12>complex</a>) c1 c2.
+     <a s=53>haar_measure</a> G top m1 <a s=15>/\</a> <a s=53>haar_measure</a> H top' m2 <a s=15>/\</a>
+     <a s=90>second_countable</a> top <a s=15>/\</a> <a s=90>second_countable</a> top' <a s=15>/\</a>
+     <a s=70>continuous_map</a> (<a s=91>prod_topology</a> top top',<a s=71>euclidean</a>) f <a s=15>/\</a>
+     <a s=54>compact_in</a> top c1 <a s=15>/\</a> <a s=54>compact_in</a> top' c2 <a s=15>/\</a>
+     (<a s=11>!</a><v>x</v> <v>y</v>. <v>x</v> <a s=13>IN</a> <a s=86>group_carrier</a> G <a s=15>/\</a> <v>y</v> <a s=13>IN</a> <a s=86>group_carrier</a> H <a s=15>/\</a>
+            <a s=17>~</a>(<v>x</v> <a s=13>IN</a> c1 <a s=15>/\</a> <v>y</v> <a s=13>IN</a> c2) <a s=18>==&gt;</a> f(<v>x</v>,<v>y</v>) = <a s=19>Cx</a>(<m c=0>&amp;</m>0))
+     <a s=18>==&gt;</a> <a s=22>measure_integrable</a> (<a s=92>prod_measure</a> m1 m2) f <a s=15>/\</a>
+         <a s=22>measure_integrable</a> m1 (\<v>x</v>. <a s=24>measure_integral</a> m2 (\<v>y</v>. f(<v>x</v>,<v>y</v>))) <a s=15>/\</a>
+         <a s=22>measure_integrable</a> m2 (\<v>y</v>. <a s=24>measure_integral</a> m1 (\<v>x</v>. f(<v>x</v>,<v>y</v>))) <a s=15>/\</a>
+         <a s=24>measure_integral</a> m1 (\<v>x</v>. <a s=24>measure_integral</a> m2 (\<v>y</v>. f(<v>x</v>,<v>y</v>))) =
+         <a s=24>measure_integral</a> (<a s=92>prod_measure</a> m1 m2) f <a s=15>/\</a>
+         <a s=24>measure_integral</a> m2 (\<v>y</v>. <a s=24>measure_integral</a> m1 (\<v>x</v>. f(<v>x</v>,<v>y</v>))) =
+         <a s=24>measure_integral</a> (<a s=92>prod_measure</a> m1 m2) f`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=42>MATCH_MP_TAC</a>(<m c=1>TAUT</m> <t>`p <a s=15>/\</a> (p <a s=18>==&gt;</a> q) <a s=18>==&gt;</a> p <a s=15>/\</a> q`</t>) <a s=27>THEN</a> <a s=65>CONJ_TAC</a> <a s=34>THENL</a>
+   [<a s=42>MATCH_MP_TAC</a> <a s=9>CRA_HAAR_INTEGRABLE_CONTINUOUS_COMPACT_SUPPORT</a> <a s=27>THEN</a>
+    <a s=83>MAP_EVERY</a> <a s=84>EXISTS_TAC</a>
+     [<t>`<a s=95>prod_group</a> (G:A group) (H:B group)`</t>;
+      <t>`<a s=91>prod_topology</a> (top:A topology) (top':B topology)`</t>;
+      <t>`(c1:A-&gt;bool) <a s=96>CROSS</a> (c2:B-&gt;bool)`</t>] <a s=27>THEN</a>
+    <a s=47>ASM_SIMP_TAC</a>[<a s=97>HAAR_MEASURE_PROD_GROUP</a>] <a s=27>THEN</a> <a s=65>CONJ_TAC</a> <a s=34>THENL</a>
+     [<a s=39>ASM_REWRITE_TAC</a>[<a s=98>COMPACT_IN_CROSS</a>];
+      <a s=41>REWRITE_TAC</a>[<a s=99>FORALL_PAIR_THM</a>; <a s=100>TOPSPACE_PROD_TOPOLOGY</a>; <a s=101>IN_CROSS</a>] <a s=27>THEN</a>
+      <a s=36>MP_TAC</a>(<a s=37>ISPECL</a> [<t>`G:A group`</t>; <t>`top:A topology`</t>; <t>`m1:A measure_space`</t>]
+        <a s=85>CRA_HAAR_TOPSPACE</a>) <a s=27>THEN</a>
+      <a s=36>MP_TAC</a>(<a s=37>ISPECL</a> [<t>`H:B group`</t>; <t>`top':B topology`</t>; <t>`m2:B measure_space`</t>]
+        <a s=85>CRA_HAAR_TOPSPACE</a>) <a s=27>THEN</a>
+      <a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=25>REPEAT</a>(<a s=40>DISCH_THEN</a> <a s=102>SUBST1_TAC</a>) <a s=27>THEN</a>
+      <a s=25>REPEAT</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a> <a s=74>FIRST_X_ASSUM</a> <a s=42>MATCH_MP_TAC</a> <a s=27>THEN</a>
+      <a s=39>ASM_REWRITE_TAC</a>[]];
+    <a s=44>DISCH_TAC</a> <a s=27>THEN</a>
+    <a s=36>MP_TAC</a>(<a s=37>ISPECL</a> [<t>`m1:A measure_space`</t>; <t>`m2:B measure_space`</t>;
+                   <t>`f:A#B-&gt;<a s=12>complex</a>`</t>] <a s=103>PROD_FUBINI_VECTOR</a>) <a s=27>THEN</a>
+    <a s=36>MP_TAC</a>(<a s=37>ISPECL</a> [<t>`m1:A measure_space`</t>; <t>`m2:B measure_space`</t>;
+                   <t>`f:A#B-&gt;<a s=12>complex</a>`</t>] <a s=104>PROD_FUBINI_VECTOR_SWAP</a>) <a s=27>THEN</a>
+    <a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a> <a s=87>SIMP_TAC</a>[]]);;
+
+<c>(* A constant factor on the right of a complex integral:                     *)</c>
+<c>(* MEASURE_INTEGRAL_COMPLEX_RMUL_GEN (FLT/cbd_ann_smear.ml; the same         *)</c>
+<c>(* proof text).                                                              *)</c>
+
+<k>let</k> <d s=105>CRA_INTEGRAL_COMPLEX_RMUL</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>m</v>:A measure_space) (<v>f</v>:A-&gt;<a s=12>complex</a>) <v>a</v>.
+        <a s=24>measure_integral</a> <v>m</v> (\<v>x</v>. <v>f</v> <v>x</v> <m c=2>*</m> <v>a</v>) = <a s=24>measure_integral</a> <v>m</v> <v>f</v> <m c=2>*</m> <v>a</v>`</t>,
+  <a s=25>REPEAT</a> <a s=26>GEN_TAC</a> <a s=27>THEN</a>
+  <a s=109>GEN_REWRITE_TAC</a> (<a s=110>LAND_CONV</a> <a s=75>o</a> <a s=111>RAND_CONV</a> <a s=75>o</a> <a s=112>ABS_CONV</a>) [<a s=113>COMPLEX_MUL_SYM</a>] <a s=27>THEN</a>
+  <a s=109>GEN_REWRITE_TAC</a> <a s=111>RAND_CONV</a> [<a s=113>COMPLEX_MUL_SYM</a>] <a s=27>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=114>MEASURE_INTEGRAL_COMPLEX_LMUL_GEN</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Auxiliary forms of theorems of the tree: the integrals of two functions   *)</c>
+<c>(* that agree on the carrier (MEASURE_INTEGRAL_EQ_ON), of a function that    *)</c>
+<c>(* vanishes on the carrier (MEASURE_INTEGRAL_ZERO_ON); the composition of    *)</c>
+<c>(* continuous maps written without the composition operator                  *)</c>
+<c>(* (CONTINUOUS_MAP_COMPOSE; the statement of TWFN_CONTINUOUS_MAP_COMPOSE_    *)</c>
+<c>(* LAMBDA of FLT/thetaweylfinite.ml); and the group identity behind the      *)</c>
+<c>(* translation u = y^-1 s in a convolution: (y^-1 s)^-1 (y^-1 z) = s^-1 z.   *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=115>CRA_INTEGRAL_EQ_ON</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>m</v>:A measure_space) (<v>f</v>:A-&gt;<a s=116>real</a>^N) <v>f'</v>.
+     (<a s=11>!</a><v>x</v>. <v>x</v> <a s=13>IN</a> <a s=16>measure_carrier</a> <v>m</v> <a s=18>==&gt;</a> <v>f</v> <v>x</v> = <v>f'</v> <v>x</v>)
+     <a s=18>==&gt;</a> <a s=24>measure_integral</a> <v>m</v> <v>f</v> = <a s=24>measure_integral</a> <v>m</v> <v>f'</v>`</t>,
+  <a s=117>MESON_TAC</a>[<a s=118>MEASURE_INTEGRAL_EQ_ON</a>]);;
+
+<k>let</k> <d s=119>CRA_INTEGRAL_ZERO_ON</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>m</v>:A measure_space) (<v>f</v>:A-&gt;<a s=116>real</a>^N).
+     (<a s=11>!</a><v>x</v>. <v>x</v> <a s=13>IN</a> <a s=16>measure_carrier</a> <v>m</v> <a s=18>==&gt;</a> <v>f</v> <v>x</v> = <a s=120>vec</a> 0)
+     <a s=18>==&gt;</a> <a s=24>measure_integral</a> <v>m</v> <v>f</v> = <a s=120>vec</a> 0`</t>,
+  <a s=117>MESON_TAC</a>[<a s=121>MEASURE_INTEGRAL_ZERO_ON</a>]);;
+
+<k>let</k> <d s=122>CRA_CONTINUOUS_MAP_COMPOSE</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a><v>top</v> <v>top'</v> <v>top''</v> (<v>f</v>:A-&gt;B) (<v>h</v>:B-&gt;C).
+     <a s=70>continuous_map</a> (<v>top</v>,<v>top'</v>) <v>f</v> <a s=15>/\</a> <a s=70>continuous_map</a> (<v>top'</v>,<v>top''</v>) <v>h</v>
+     <a s=18>==&gt;</a> <a s=70>continuous_map</a> (<v>top</v>,<v>top''</v>) (\<v>x</v>. <v>h</v>(<v>f</v> <v>x</v>))`</t>,
+  <a s=25>REPEAT</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=29>SUBGOAL_THEN</a> <t>`(\<v>x</v>. (h:B-&gt;C)((f:A-&gt;B) <v>x</v>)) = h <a s=123>o</a> f`</t> <a s=102>SUBST1_TAC</a> <a s=34>THENL</a>
+   [<a s=41>REWRITE_TAC</a>[<a s=124>o_DEF</a>]; <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>MATCH_MP_TAC</a> <a s=125>CONTINUOUS_MAP_COMPOSE</a> <a s=27>THEN</a>
+  <a s=84>EXISTS_TAC</a> <t>`top':B topology`</t> <a s=27>THEN</a> <a s=39>ASM_REWRITE_TAC</a>[]);;
+
+<k>let</k> <d s=126>CRA_GROUP_CONV_ARG</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>G</v>:A group) <v>y</v> <v>s</v> <v>z</v>.
+     <v>y</v> <a s=13>IN</a> <a s=86>group_carrier</a> <v>G</v> <a s=15>/\</a> <v>s</v> <a s=13>IN</a> <a s=86>group_carrier</a> <v>G</v> <a s=15>/\</a> <v>z</v> <a s=13>IN</a> <a s=86>group_carrier</a> <v>G</v>
+     <a s=18>==&gt;</a> <a s=127>group_mul</a> <v>G</v> (<a s=128>group_inv</a> <v>G</v> (<a s=127>group_mul</a> <v>G</v> (<a s=128>group_inv</a> <v>G</v> <v>y</v>) <v>s</v>))
+                     (<a s=127>group_mul</a> <v>G</v> (<a s=128>group_inv</a> <v>G</v> <v>y</v>) <v>z</v>) =
+         <a s=127>group_mul</a> <v>G</v> (<a s=128>group_inv</a> <v>G</v> <v>s</v>) <v>z</v>`</t>,
+  <a s=129>GROUP_TAC</a>);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The convolution (f * h) x = INT f y * h (y^-1 x) dm(y) on a group with a  *)</c>
+<c>(* second countable topology and a Haar measure m is associative:            *)</c>
+<c>(* ((f1 * f2) * f3) z = (f1 * (f2 * f3)) z for z in the group, f1 and f2     *)</c>
+<c>(* continuous with compact support and f3 continuous.                        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=130>HAAR_MEASURE_CONVOLUTION_ASSOC</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>G</v>:A group) <v>top</v> (<v>m</v>:A measure_space) (<v>f1</v>:A-&gt;<a s=12>complex</a>) <v>f2</v> <v>f3</v> <v>c1</v> <v>c2</v> <v>z</v>.
+     <a s=53>haar_measure</a> <v>G</v> <v>top</v> <v>m</v> <a s=15>/\</a> <a s=90>second_countable</a> <v>top</v> <a s=15>/\</a>
+     <a s=70>continuous_map</a> (<v>top</v>,<a s=71>euclidean</a>) <v>f1</v> <a s=15>/\</a>
+     <a s=70>continuous_map</a> (<v>top</v>,<a s=71>euclidean</a>) <v>f2</v> <a s=15>/\</a>
+     <a s=70>continuous_map</a> (<v>top</v>,<a s=71>euclidean</a>) <v>f3</v> <a s=15>/\</a>
+     <a s=54>compact_in</a> <v>top</v> <v>c1</v> <a s=15>/\</a> <a s=54>compact_in</a> <v>top</v> <v>c2</v> <a s=15>/\</a>
+     (<a s=11>!</a><v>x</v>. <v>x</v> <a s=13>IN</a> <a s=86>group_carrier</a> <v>G</v> <a s=15>/\</a> <a s=17>~</a>(<v>x</v> <a s=13>IN</a> <v>c1</v>) <a s=18>==&gt;</a> <v>f1</v> <v>x</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0)) <a s=15>/\</a>
+     (<a s=11>!</a><v>x</v>. <v>x</v> <a s=13>IN</a> <a s=86>group_carrier</a> <v>G</v> <a s=15>/\</a> <a s=17>~</a>(<v>x</v> <a s=13>IN</a> <v>c2</v>) <a s=18>==&gt;</a> <v>f2</v> <v>x</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0)) <a s=15>/\</a>
+     <v>z</v> <a s=13>IN</a> <a s=86>group_carrier</a> <v>G</v>
+     <a s=18>==&gt;</a> <a s=24>measure_integral</a> <v>m</v>
+           (\<v>s</v>. <a s=24>measure_integral</a> <v>m</v>
+                  (\<v>y</v>. <v>f1</v> <v>y</v> <m c=2>*</m> <v>f2</v>(<a s=127>group_mul</a> <v>G</v> (<a s=128>group_inv</a> <v>G</v> <v>y</v>) <v>s</v>)) <m c=2>*</m>
+                <v>f3</v>(<a s=127>group_mul</a> <v>G</v> (<a s=128>group_inv</a> <v>G</v> <v>s</v>) <v>z</v>)) =
+         <a s=24>measure_integral</a> <v>m</v>
+           (\<v>y</v>. <v>f1</v> <v>y</v> <m c=2>*</m>
+                <a s=24>measure_integral</a> <v>m</v>
+                  (\<v>u</v>. <v>f2</v> <v>u</v> <m c=2>*</m>
+                       <v>f3</v>(<a s=127>group_mul</a> <v>G</v> (<a s=128>group_inv</a> <v>G</v> <v>u</v>)
+                            (<a s=127>group_mul</a> <v>G</v> (<a s=128>group_inv</a> <v>G</v> <v>y</v>) <v>z</v>))))`</t>,
+  <a s=25>REPEAT</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=29>SUBGOAL_THEN</a>
+   <t>`<a s=131>topological_group</a> (G:A group) top <a s=15>/\</a> <a s=132>left_invariant_measure</a> G m <a s=15>/\</a>
+    <a s=16>measure_carrier</a> m = <a s=86>group_carrier</a> G <a s=15>/\</a> <a s=72>topspace</a> top = <a s=86>group_carrier</a> G`</t>
+  <a s=133>STRIP_ASSUME_TAC</a> <a s=34>THENL</a>
+   [<a s=134>UNDISCH_TAC</a> <t>`<a s=53>haar_measure</a> (G:A group) top m`</t> <a s=27>THEN</a>
+    <a s=87>SIMP_TAC</a>[<a s=56>haar_measure</a>; <a s=135>left_invariant_measure</a>; <a s=88>topological_group</a>;
+             <a s=57>radon_measure</a>];
+    <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+  <c>(* Fubini for F(y,s) = f1 y * f2 (y^-1 s) * f3 (s^-1 z). *)</c>
+  <a s=36>MP_TAC</a>(<a s=37>ISPECL</a>
+   [<t>`G:A group`</t>; <t>`G:A group`</t>; <t>`top:A topology`</t>; <t>`top:A topology`</t>;
+    <t>`m:A measure_space`</t>; <t>`m:A measure_space`</t>;
+    <t>`\p:A#A. (f1:A-&gt;<a s=12>complex</a>) (<a s=136>FST</a> p) <m c=2>*</m>
+             f2(<a s=127>group_mul</a> G (<a s=128>group_inv</a> G (<a s=136>FST</a> p)) (<a s=137>SND</a> p)) <m c=2>*</m>
+             f3(<a s=127>group_mul</a> G (<a s=128>group_inv</a> G (<a s=137>SND</a> p)) z)`</t>;
+    <t>`c1:A-&gt;bool`</t>; <t>`<a s=138>group_setmul</a> G (c1:A-&gt;bool) c2`</t>]
+   <a s=89>CRA_HAAR_FUBINI_COMPACT_SUPPORT</a>) <a s=27>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=139>FST</a>; <a s=140>SND</a>] <a s=27>THEN</a> <a s=73>ANTS_TAC</a> <a s=34>THENL</a>
+   [<a s=47>ASM_SIMP_TAC</a>[<a s=141>COMPACT_IN_GROUP_SETMUL</a>] <a s=27>THEN</a> <a s=65>CONJ_TAC</a> <a s=34>THENL</a>
+     [<a s=42>MATCH_MP_TAC</a> <a s=142>CONTINUOUS_MAP_COMPLEX_MUL</a> <a s=27>THEN</a> <a s=65>CONJ_TAC</a> <a s=34>THENL</a>
+       [<a s=42>MATCH_MP_TAC</a> <a s=122>CRA_CONTINUOUS_MAP_COMPOSE</a> <a s=27>THEN</a>
+        <a s=84>EXISTS_TAC</a> <t>`top:A topology`</t> <a s=27>THEN</a>
+        <a s=39>ASM_REWRITE_TAC</a>[<a s=143>ETA_AX</a>; <a s=144>CONTINUOUS_MAP_FST</a>];
+        <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+      <a s=42>MATCH_MP_TAC</a> <a s=142>CONTINUOUS_MAP_COMPLEX_MUL</a> <a s=27>THEN</a> <a s=65>CONJ_TAC</a> <a s=27>THEN</a>
+      <a s=42>MATCH_MP_TAC</a> <a s=122>CRA_CONTINUOUS_MAP_COMPOSE</a> <a s=27>THEN</a>
+      <a s=84>EXISTS_TAC</a> <t>`top:A topology`</t> <a s=27>THEN</a> <a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+      <a s=42>MATCH_MP_TAC</a> <a s=145>CONTINUOUS_MAP_GROUP_MUL</a> <a s=27>THEN</a>
+      <a s=25>REPEAT</a> <a s=65>CONJ_TAC</a> <a s=27>THEN</a> <a s=146>TRY</a>(<a s=147>FIRST_ASSUM</a> <a s=148>ACCEPT_TAC</a>) <a s=27>THEN</a>
+      <a s=146>TRY</a>(<a s=42>MATCH_MP_TAC</a> <a s=149>CONTINUOUS_MAP_GROUP_INV</a> <a s=27>THEN</a> <a s=65>CONJ_TAC</a> <a s=34>THENL</a>
+           [<a s=147>FIRST_ASSUM</a> <a s=148>ACCEPT_TAC</a>; <a s=61>ALL_TAC</a>]) <a s=27>THEN</a>
+      <a s=39>ASM_REWRITE_TAC</a>[<a s=143>ETA_AX</a>; <a s=144>CONTINUOUS_MAP_FST</a>; <a s=150>CONTINUOUS_MAP_SND</a>;
+                      <a s=151>CONTINUOUS_MAP_CONST</a>];
+      <a s=83>MAP_EVERY</a> <a s=35>X_GEN_TAC</a> [<t>`y:A`</t>; <t>`s:A`</t>] <a s=27>THEN</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+      <a s=152>ASM_CASES_TAC</a> <t>`(y:A) <a s=13>IN</a> c1`</t> <a s=34>THENL</a>
+       [<a s=61>ALL_TAC</a>; <a s=47>ASM_SIMP_TAC</a>[<a s=153>COMPLEX_MUL_LZERO</a>; <a s=154>COMPLEX_MUL_RZERO</a>]] <a s=27>THEN</a>
+      <a s=42>MATCH_MP_TAC</a>(<a s=155>COMPLEX_RING</a> <t>`d = <a s=19>Cx</a>(<m c=0>&amp;</m>0) <a s=18>==&gt;</a> a <m c=2>*</m> d <m c=2>*</m> b = <a s=19>Cx</a>(<m c=0>&amp;</m>0)`</t>) <a s=27>THEN</a>
+      <a s=74>FIRST_X_ASSUM</a> <a s=42>MATCH_MP_TAC</a> <a s=27>THEN</a>
+      <a s=47>ASM_SIMP_TAC</a>[<a s=156>GROUP_MUL</a>; <a s=157>GROUP_INV</a>] <a s=27>THEN</a> <a s=44>DISCH_TAC</a> <a s=27>THEN</a>
+      <a s=74>FIRST_X_ASSUM</a>(<a s=36>MP_TAC</a> <a s=75>o</a> <a s=76>check</a> (<a s=158>is_neg</a> <a s=75>o</a> <a s=78>concl</a>)) <a s=27>THEN</a>
+      <a s=39>ASM_REWRITE_TAC</a>[<a s=159>IN_GROUP_SETMUL</a>] <a s=27>THEN</a>
+      <a s=83>MAP_EVERY</a> <a s=84>EXISTS_TAC</a>
+       [<t>`y:A`</t>; <t>`<a s=127>group_mul</a> G (<a s=128>group_inv</a> G y) (s:A)`</t>] <a s=27>THEN</a>
+      <a s=47>ASM_SIMP_TAC</a>[<a s=160>GROUP_MUL_ASSOC</a>; <a s=157>GROUP_INV</a>; <a s=161>GROUP_MUL_RINV</a>;
+                   <a s=162>GROUP_MUL_LID</a>]];
+    <a s=40>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=163>LABEL_TAC</a> <g>"fub"</g>
+     (<a s=164>TRANS</a> (<a s=81>CONJUNCT1</a>(<a s=165>CONJUNCT2</a>(<a s=165>CONJUNCT2</a>(<a s=165>CONJUNCT2</a> <a href="#L349">th</a>))))
+            (<a s=166>SYM</a>(<a s=165>CONJUNCT2</a>(<a s=165>CONJUNCT2</a>(<a s=165>CONJUNCT2</a>(<a s=165>CONJUNCT2</a> <a href="#L349">th</a>)))))))] <a s=27>THEN</a>
+  <c>(* The left side is the integral over y first. *)</c>
+  <a s=42>MATCH_MP_TAC</a> <a s=167>EQ_TRANS</a> <a s=27>THEN</a>
+  <a s=84>EXISTS_TAC</a>
+   <t>`<a s=24>measure_integral</a> m
+     (\<v>s</v>:A. <a s=24>measure_integral</a> m
+        (\<v>y</v>:A. (f1:A-&gt;<a s=12>complex</a>) <v>y</v> <m c=2>*</m> f2(<a s=127>group_mul</a> G (<a s=128>group_inv</a> G <v>y</v>) <v>s</v>) <m c=2>*</m>
+               f3(<a s=127>group_mul</a> G (<a s=128>group_inv</a> G <v>s</v>) z)))`</t> <a s=27>THEN</a>
+  <a s=65>CONJ_TAC</a> <a s=34>THENL</a>
+   [<a s=168>AP_TERM_TAC</a> <a s=27>THEN</a> <a s=41>REWRITE_TAC</a>[<a s=169>FUN_EQ_THM</a>] <a s=27>THEN</a> <a s=35>X_GEN_TAC</a> <t>`s:A`</t> <a s=27>THEN</a>
+    <a s=41>REWRITE_TAC</a>[<a s=170>COMPLEX_MUL_ASSOC</a>; <a s=105>CRA_INTEGRAL_COMPLEX_RMUL</a>];
+    <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=42>MATCH_MP_TAC</a> <a s=167>EQ_TRANS</a> <a s=27>THEN</a>
+  <a s=84>EXISTS_TAC</a>
+   <t>`<a s=24>measure_integral</a> m
+     (\<v>y</v>:A. <a s=24>measure_integral</a> m
+        (\<v>s</v>:A. (f1:A-&gt;<a s=12>complex</a>) <v>y</v> <m c=2>*</m> f2(<a s=127>group_mul</a> G (<a s=128>group_inv</a> G <v>y</v>) <v>s</v>) <m c=2>*</m>
+               f3(<a s=127>group_mul</a> G (<a s=128>group_inv</a> G <v>s</v>) z)))`</t> <a s=27>THEN</a>
+  <a s=65>CONJ_TAC</a> <a s=34>THENL</a>
+   [<a s=171>CONV_TAC</a> <a s=172>SYM_CONV</a> <a s=27>THEN</a> <a s=173>USE_THEN</a> <g>"fub"</g> <a s=148>ACCEPT_TAC</a>; <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+  <c>(* The right side is the integral over s first, with u = y^-1 s. *)</c>
+  <a s=42>MATCH_MP_TAC</a> <a s=115>CRA_INTEGRAL_EQ_ON</a> <a s=27>THEN</a> <a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=35>X_GEN_TAC</a> <t>`y:A`</t> <a s=27>THEN</a> <a s=44>DISCH_TAC</a> <a s=27>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=114>MEASURE_INTEGRAL_COMPLEX_LMUL_GEN</a>] <a s=27>THEN</a> <a s=168>AP_TERM_TAC</a> <a s=27>THEN</a>
+  <a s=42>MATCH_MP_TAC</a> <a s=167>EQ_TRANS</a> <a s=27>THEN</a>
+  <a s=84>EXISTS_TAC</a>
+   <t>`<a s=24>measure_integral</a> m
+     (\<v>s</v>:A. (f2:A-&gt;<a s=12>complex</a>)(<a s=127>group_mul</a> G (<a s=128>group_inv</a> G y) <v>s</v>) <m c=2>*</m>
+            f3(<a s=127>group_mul</a> G
+                 (<a s=128>group_inv</a> G (<a s=127>group_mul</a> G (<a s=128>group_inv</a> G y) <v>s</v>))
+                 (<a s=127>group_mul</a> G (<a s=128>group_inv</a> G y) z)))`</t> <a s=27>THEN</a>
+  <a s=65>CONJ_TAC</a> <a s=34>THENL</a>
+   [<a s=42>MATCH_MP_TAC</a> <a s=115>CRA_INTEGRAL_EQ_ON</a> <a s=27>THEN</a> <a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=35>X_GEN_TAC</a> <t>`s:A`</t> <a s=27>THEN</a> <a s=44>DISCH_TAC</a> <a s=27>THEN</a>
+    <a s=47>ASM_SIMP_TAC</a>[<a s=126>CRA_GROUP_CONV_ARG</a>];
+    <a s=36>MP_TAC</a>(<a s=37>ISPECL</a>
+     [<t>`G:A group`</t>; <t>`top:A topology`</t>; <t>`m:A measure_space`</t>;
+      <t>`\<v>u</v>:A. (f2:A-&gt;<a s=12>complex</a>) <v>u</v> <m c=2>*</m>
+             f3(<a s=127>group_mul</a> G (<a s=128>group_inv</a> G <v>u</v>)
+                  (<a s=127>group_mul</a> G (<a s=128>group_inv</a> G y) z))`</t>;
+      <t>`<a s=128>group_inv</a> G (y:A)`</t>] <a s=174>HAAR_MEASURE_INTEGRAL_LEFT_TRANSLATE</a>) <a s=27>THEN</a>
+    <a s=73>ANTS_TAC</a> <a s=34>THENL</a> [<a s=47>ASM_SIMP_TAC</a>[<a s=157>GROUP_INV</a>]; <a s=41>REWRITE_TAC</a>[]]]);;
+
+<c>(* ========================================================================= *)</c>
+<c>(* PART II. The convolution on GL2(C).                                       *)</c>
+<c>(* ========================================================================= *)</c>
+
+<c>(* A smooth compactly supported function on GL2(C) vanishes at the singular  *)</c>
+<c>(* matrices: its support is a compact subset of GL2(C)                       *)</c>
+<c>(* (CR_CONV_GL2C_SUPPORT). The content of LSKT_SMOOTH_COMPACT_SINGULAR.      *)</c>
+
+<k>let</k> <d s=175>CRA_SMOOTH_COMPACT_GL2C_SINGULAR</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>f</v>:<a s=12>complex</a>^2^2-&gt;<a s=12>complex</a>) <v>x</v>.
+     <a s=176>smooth_compact_gl2c</a> <v>f</v> <a s=15>/\</a> <a s=177>ring_matrix_det</a> <a s=178>complex_ring</a> <v>x</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0)
+     <a s=18>==&gt;</a> <v>f</v> <v>x</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0)`</t>,
+  <a s=25>REPEAT</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+  <a s=147>FIRST_ASSUM</a>(<a s=36>MP_TAC</a> <a s=75>o</a> <a s=179>MATCH_MP</a> <a s=180>CR_CONV_GL2C_SUPPORT</a>) <a s=27>THEN</a>
+  <a s=40>DISCH_THEN</a>(<a s=181>X_CHOOSE_THEN</a> <t>`k:<a s=12>complex</a>^2^2-&gt;bool`</t> <a s=133>STRIP_ASSUME_TAC</a> <a s=75>o</a>
+             <a s=165>CONJUNCT2</a>) <a s=27>THEN</a>
+  <a s=74>FIRST_X_ASSUM</a> <a s=42>MATCH_MP_TAC</a> <a s=27>THEN</a> <a s=44>DISCH_TAC</a> <a s=27>THEN</a>
+  <a s=29>SUBGOAL_THEN</a>
+   <t>`(x:<a s=12>complex</a>^2^2) <a s=13>IN</a>
+    <a s=72>topspace</a>(<a s=182>general_linear_topology</a> <a s=178>complex_ring</a> <a s=71>euclidean</a>)`</t>
+  <a s=36>MP_TAC</a> <a s=34>THENL</a>
+   [<a s=183>ASM_MESON_TAC</a>[<a s=184>COMPACT_IN_SUBSET_TOPSPACE</a>; <a s=185>SUBSET</a>];
+    <a s=39>ASM_REWRITE_TAC</a>[<a s=186>TOPSPACE_GENERAL_LINEAR_TOPOLOGY</a>;
+                    <a s=187>CR_CONV_GL2C_IN_CARRIER</a>]]);;
+
+<c>(* A convolution vanishes at the singular matrices when its second function  *)</c>
+<c>(* does: CR_ADELIC_GL2C_CONV_SINGULAR of FLT/cbd_real_adelic.ml (the         *)</c>
+<c>(* same proof text), with its two implications joined.                       *)</c>
+
+<k>let</k> <d s=188>CRA_GL2C_CONV_SINGULAR</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>m</v>:(<a s=12>complex</a>^2^2)measure_space) (<v>f</v>:<a s=12>complex</a>^2^2-&gt;<a s=12>complex</a>)
+    (<v>h</v>:<a s=12>complex</a>^2^2-&gt;<a s=12>complex</a>) <v>x</v>.
+     <a s=53>haar_measure</a> (<a s=189>general_linear_group</a> <a s=178>complex_ring</a>)
+       (<a s=182>general_linear_topology</a> <a s=178>complex_ring</a> <a s=71>euclidean</a>) <v>m</v> <a s=15>/\</a>
+     (<a s=11>!</a><v>y</v>. <a s=177>ring_matrix_det</a> <a s=178>complex_ring</a> <v>y</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0) <a s=18>==&gt;</a> <v>h</v> <v>y</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0)) <a s=15>/\</a>
+     <a s=177>ring_matrix_det</a> <a s=178>complex_ring</a> <v>x</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0)
+     <a s=18>==&gt;</a> <a s=190>cbd_real_gl2c_conv</a> <v>m</v> <v>f</v> <v>h</v> <v>x</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0)`</t>,
+  <a s=25>REPEAT</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a> <a s=41>REWRITE_TAC</a>[<a s=191>cbd_real_gl2c_conv</a>] <a s=27>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=48>GSYM</a> <a s=49>COMPLEX_VEC_0</a>] <a s=27>THEN</a>
+  <a s=42>MATCH_MP_TAC</a> <a s=119>CRA_INTEGRAL_ZERO_ON</a> <a s=27>THEN</a>
+  <a s=35>X_GEN_TAC</a> <t>`y:<a s=12>complex</a>^2^2`</t> <a s=27>THEN</a> <a s=44>DISCH_TAC</a> <a s=27>THEN</a>
+  <a s=41>REWRITE_TAC</a>[<a s=49>COMPLEX_VEC_0</a>; <a s=192>COMPLEX_ENTIRE</a>] <a s=27>THEN</a> <a s=193>DISJ2_TAC</a> <a s=27>THEN</a>
+  <a s=74>FIRST_X_ASSUM</a> <a s=42>MATCH_MP_TAC</a> <a s=27>THEN</a>
+  <a s=87>SIMP_TAC</a>[<a s=194>RING_MATRIX_DET_MUL</a>; <a s=195>ring_matrix</a>; <a s=196>COMPLEX_RING_CLAUSES</a>; <a s=197>IN_UNIV</a>]
+    <a s=27>THEN</a>
+  <a s=39>ASM_REWRITE_TAC</a>[<a s=154>COMPLEX_MUL_RZERO</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The statement of this file: at an invertible matrix it is the general     *)</c>
+<c>(* theorem for G = GL2(C); at a singular matrix both sides are 0.            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=198>CR_GL2C_CONV_ASSOC</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>m</v>:(<a s=12>complex</a>^2^2)measure_space) <v>a</v> <v>b</v> <v>c</v>.
+     <a s=53>haar_measure</a> (<a s=189>general_linear_group</a> <a s=178>complex_ring</a>)
+       (<a s=182>general_linear_topology</a> <a s=178>complex_ring</a> <a s=71>euclidean</a>) <v>m</v> <a s=15>/\</a>
+     <a s=176>smooth_compact_gl2c</a> <v>a</v> <a s=15>/\</a> <a s=176>smooth_compact_gl2c</a> <v>b</v> <a s=15>/\</a>
+     <a s=176>smooth_compact_gl2c</a> <v>c</v>
+     <a s=18>==&gt;</a> <a s=190>cbd_real_gl2c_conv</a> <v>m</v> (<a s=190>cbd_real_gl2c_conv</a> <v>m</v> <v>a</v> <v>b</v>) <v>c</v> =
+         <a s=190>cbd_real_gl2c_conv</a> <v>m</v> <v>a</v> (<a s=190>cbd_real_gl2c_conv</a> <v>m</v> <v>b</v> <v>c</v>)`</t>,
+  <a s=25>REPEAT</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a> <a s=41>REWRITE_TAC</a>[<a s=169>FUN_EQ_THM</a>] <a s=27>THEN</a>
+  <a s=35>X_GEN_TAC</a> <t>`z:<a s=12>complex</a>^2^2`</t> <a s=27>THEN</a>
+  <a s=152>ASM_CASES_TAC</a> <t>`<a s=177>ring_matrix_det</a> <a s=178>complex_ring</a> (z:<a s=12>complex</a>^2^2) = <a s=19>Cx</a>(<m c=0>&amp;</m>0)`</t> <a s=34>THENL</a>
+   [<a s=29>SUBGOAL_THEN</a>
+     <t>`<a s=11>!</a><v>y</v>:<a s=12>complex</a>^2^2. <a s=177>ring_matrix_det</a> <a s=178>complex_ring</a> <v>y</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0)
+                      <a s=18>==&gt;</a> (c:<a s=12>complex</a>^2^2-&gt;<a s=12>complex</a>) <v>y</v> = <a s=19>Cx</a>(<m c=0>&amp;</m>0)`</t>
+    <a s=33>ASSUME_TAC</a> <a s=34>THENL</a>
+     [<a s=25>REPEAT</a> <a s=28>STRIP_TAC</a> <a s=27>THEN</a>
+      <a s=42>MATCH_MP_TAC</a> <a s=175>CRA_SMOOTH_COMPACT_GL2C_SINGULAR</a> <a s=27>THEN</a>
+      <a s=39>ASM_REWRITE_TAC</a>[];
+      <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+    <a s=42>MATCH_MP_TAC</a>(<a s=199>MESON</a>[]
+     <t>`(u:<a s=12>complex</a>) = <a s=19>Cx</a>(<m c=0>&amp;</m>0) <a s=15>/\</a> v = <a s=19>Cx</a>(<m c=0>&amp;</m>0) <a s=18>==&gt;</a> u = v`</t>) <a s=27>THEN</a>
+    <a s=65>CONJ_TAC</a> <a s=27>THEN</a> <a s=42>MATCH_MP_TAC</a> <a s=188>CRA_GL2C_CONV_SINGULAR</a> <a s=27>THEN</a>
+    <a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+    <a s=35>X_GEN_TAC</a> <t>`y:<a s=12>complex</a>^2^2`</t> <a s=27>THEN</a> <a s=44>DISCH_TAC</a> <a s=27>THEN</a>
+    <a s=42>MATCH_MP_TAC</a> <a s=188>CRA_GL2C_CONV_SINGULAR</a> <a s=27>THEN</a> <a s=39>ASM_REWRITE_TAC</a>[];
+    <a s=61>ALL_TAC</a>] <a s=27>THEN</a>
+  <a s=36>MP_TAC</a>(<a s=200>SPEC</a> <t>`a:<a s=12>complex</a>^2^2-&gt;<a s=12>complex</a>`</t> <a s=180>CR_CONV_GL2C_SUPPORT</a>) <a s=27>THEN</a>
+  <a s=36>MP_TAC</a>(<a s=200>SPEC</a> <t>`b:<a s=12>complex</a>^2^2-&gt;<a s=12>complex</a>`</t> <a s=180>CR_CONV_GL2C_SUPPORT</a>) <a s=27>THEN</a>
+  <a s=36>MP_TAC</a>(<a s=200>SPEC</a> <t>`c:<a s=12>complex</a>^2^2-&gt;<a s=12>complex</a>`</t> <a s=180>CR_CONV_GL2C_SUPPORT</a>) <a s=27>THEN</a>
+  <a s=39>ASM_REWRITE_TAC</a>[] <a s=27>THEN</a>
+  <a s=40>DISCH_THEN</a>(<a s=33>ASSUME_TAC</a> <a s=75>o</a> <a s=81>CONJUNCT1</a>) <a s=27>THEN</a>
+  <a s=40>DISCH_THEN</a>(<a s=201>CONJUNCTS_THEN2</a> <a s=33>ASSUME_TAC</a>
+   (<a s=181>X_CHOOSE_THEN</a> <t>`kb:<a s=12>complex</a>^2^2-&gt;bool`</t> <a s=133>STRIP_ASSUME_TAC</a>)) <a s=27>THEN</a>
+  <a s=40>DISCH_THEN</a>(<a s=201>CONJUNCTS_THEN2</a> <a s=33>ASSUME_TAC</a>
+   (<a s=181>X_CHOOSE_THEN</a> <t>`ka:<a s=12>complex</a>^2^2-&gt;bool`</t> <a s=133>STRIP_ASSUME_TAC</a>)) <a s=27>THEN</a>
+  <a s=36>MP_TAC</a>(<a s=37>ISPECL</a>
+   [<t>`<a s=189>general_linear_group</a> <a s=178>complex_ring</a>:(<a s=12>complex</a>^2^2)group`</t>;
+    <t>`<a s=182>general_linear_topology</a> <a s=178>complex_ring</a> <a s=71>euclidean</a>:(<a s=12>complex</a>^2^2)topology`</t>;
+    <t>`m:(<a s=12>complex</a>^2^2)measure_space`</t>;
+    <t>`a:<a s=12>complex</a>^2^2-&gt;<a s=12>complex</a>`</t>; <t>`b:<a s=12>complex</a>^2^2-&gt;<a s=12>complex</a>`</t>;
+    <t>`c:<a s=12>complex</a>^2^2-&gt;<a s=12>complex</a>`</t>;
+    <t>`ka:<a s=12>complex</a>^2^2-&gt;bool`</t>; <t>`kb:<a s=12>complex</a>^2^2-&gt;bool`</t>; <t>`z:<a s=12>complex</a>^2^2`</t>]
+   <a s=130>HAAR_MEASURE_CONVOLUTION_ASSOC</a>) <a s=27>THEN</a>
+  <a s=73>ANTS_TAC</a> <a s=34>THENL</a>
+   [<a s=47>ASM_SIMP_TAC</a>[<a s=202>CR_GL2C_SECOND_COUNTABLE</a>; <a s=187>CR_CONV_GL2C_IN_CARRIER</a>];
+    <a s=41>REWRITE_TAC</a>[<a s=191>cbd_real_gl2c_conv</a>;
+                <a s=165>CONJUNCT2</a>(<a s=165>CONJUNCT2</a> <a s=203>GENERAL_LINEAR_GROUP</a>)] <a s=27>THEN</a>
+    <a s=40>DISCH_THEN</a> <a s=148>ACCEPT_TAC</a>]);;
+
+<a s=4>the_interface</a> := <a s=3>cbd_real_conv_assoc_saved_interface</a>;;
+<a s=1>type_invention_error</a> := <a s=0>cbd_real_conv_assoc_saved_tie</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[364,""],[3060,"../../hol-light/preterm.ml.html"],[3040,"../../hol-light/hol_loader.ml.html"],[3061,"../../hol-light/printer.ml.html"],[3045,"../../hol-light/int.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[3068,"../../hol-light/sets.ml.html"],[1056,"measurespace.ml.html"],[3025,"../../hol-light/cart.ml.html"],[847,"haarquotient.ml.html"],[3069,"../../hol-light/simp.ml.html"],[1051,"measureintegral.ml.html"],[3026,"../../hol-light/class.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[3006,"../../hol-light/Multivariate/topology.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[242,"automorphic.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[3003,"../../hol-light/Multivariate/profinite_groups.ml.html"],[843,"haarconstruct.ml.html"],[3058,"../../hol-light/pair.ml.html"],[1055,"measureproduct.ml.html"],[3017,"../../hol-light/arith.ml.html"],[3053,"../../hol-light/meson.ml.html"],[845,"haarmeasure.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[802,"fundomain.ml.html"],[2978,"../../hol-light/Multivariate/canal.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[373,"cbd_real_twistedorb.ml.html"],[213,"archgl2.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[2982,"../../hol-light/Multivariate/complex_ring.ml.html"],[3029,"../../hol-light/drule.ml.html"],[363,"cbd_real_conv.ml.html"],[828,"gltopology.ml.html"],[365,"cbd_real_defs.ml.html"],[368,"cbd_real_iwasawa.ml.html"]];window.HOLDOC_SYMBOLS=[[0,71,0],[1,27,2],[2,115,12],[0,76,1],[3,99,23],[4,68,8],[5,14,0],[6,48,0],[6,1757,225],[0,96,2],[7,907,115],[8,244,70],[5,41,370],[9,39,680],[10,85,162],[8,98,68],[10,94,165],[8,429,74],[8,159,69],[5,44,371],[4,87,568],[6,397,242],[10,185,178],[10,147,173],[10,190,179],[7,183,16],[7,518,65],[7,134,8],[7,688,89],[7,705,92],[10,167,176],[11,116,107],[10,176,177],[7,249,32],[7,134,9],[7,472,62],[7,446,58],[8,294,36],[12,241,7],[13,675,59],[7,639,79],[13,666,55],[7,582,73],[14,1200,27],[7,432,57],[7,410,55],[15,405,56],[13,738,76],[16,373,43],[5,394,85],[17,144,21],[10,184,18],[10,189,19],[10,270,188],[18,6717,2695],[10,88,163],[10,269,28],[10,240,25],[18,11446,2716],[18,11531,1005],[18,8459,739],[7,177,14],[10,2962,159],[9,63,4],[9,402,64],[7,538,67],[9,96,10],[9,572,98],[18,11513,1003],[18,11452,994],[18,2215,2678],[19,24,2516],[18,89,2667],[7,762,100],[7,698,91],[20,28,7],[20,95,20],[21,323,37],[22,492,52],[13,640,44],[20,20,3],[8,124,13],[23,186,5],[7,192,19],[7,474,64],[0,175,3],[24,30,1464],[13,732,73],[25,98,0],[0,185,4],[18,10499,2704],[18,3788,2683],[10,222,183],[15,171,19],[15,371,52],[24,2736,1483],[9,2743,708],[26,3637,9],[18,7495,670],[27,350,33],[18,3806,408],[9,2745,371],[7,404,53],[28,3141,56],[28,3227,57],[0,228,5],[4,130,572],[29,146,271],[5,54,373],[13,662,53],[16,145,23],[16,139,22],[16,165,26],[5,162,28],[23,164,4],[0,246,6],[5,1556,379],[30,981,71],[31,177,3],[0,252,7],[17,87,1241],[14,1610,47],[0,258,8],[32,19,17],[32,18,0],[18,2489,307],[0,268,9],[24,39,1467],[24,36,1466],[24,1144,136],[0,283,10],[25,99,63],[10,257,186],[7,671,85],[7,458,60],[10,256,26],[27,68,70],[27,71,71],[24,5341,1497],[27,87,18],[27,91,19],[33,3612,9],[34,4087,357],[15,16,0],[18,4001,420],[25,105,1],[7,180,15],[7,273,38],[7,337,45],[25,119,2],[18,4001,421],[18,2467,305],[15,165,18],[5,214,41],[5,210,40],[5,740,146],[24,41,7],[24,41,6],[21,342,51],[24,5462,542],[24,41,8],[24,42,12],[24,42,9],[7,244,31],[22,501,54],[8,136,14],[16,66,7],[35,33,4],[7,392,50],[15,35,3],[5,166,29],[7,350,46],[16,333,39],[7,285,40],[36,486,24],[0,402,11],[37,53,17],[38,90,364],[39,17,19],[40,501,17],[41,1348,39],[7,642,80],[42,27,14],[30,979,70],[18,6780,634],[9,116,15],[42,40,1],[41,1493,42],[0,423,12],[38,349,366],[43,92,13],[43,91,4],[5,382,82],[7,550,69],[38,216,13],[38,75,0],[39,19,1],[9,178,30],[0,446,13],[30,987,72],[8,249,31],[7,620,75],[44,247,17],[38,353,22]];window.HOLDOC_SETS=[[20,21],[93,94],[106,107,108]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

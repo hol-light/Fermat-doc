@@ -1,0 +1,1 @@
+HOLDOC.defs(177,[["value","HAAR_MEASURE_INTEGRAL_AUTOMORPHISM","","FLT/adelehaarscale.ml:21"],["value","HAAR_MEASURE_INTEGRAL_RING_AFFINE","","FLT/adelehaarscale.ml:205"],["value","MEASURE_INTEGRAL_ADELE_HAAR_AFFINE","","FLT/adelehaarscale.ml:304"]]);

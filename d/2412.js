@@ -1,0 +1,1 @@
+HOLDOC.defs(2412,[["value","modcurve_phikronecker_saved_interface","","FLT/modcurve_phikronecker.ml:8"],["theorem","LAURENT_QEXPAND_MODULAR_JQ_TRANSCENDENTAL_FIELD","|- !(k:A ring) N.\n        field k /\\ ~(N = 0)\n        ==> transcendental_over (k,laurent_field k) (laurent_const k)\n             (laurent_qexpand k N (modular_jq k))","FLT/modcurve_phikronecker.ml:224"]]);

@@ -1,0 +1,1 @@
+HOLDOC.defs(1214,[["value","mf_thetaeta_saved_interface","","FLT/mf_thetaeta.ml:14"],["theorem","CUSP_FORM_GAMMA0_DEDEKIND_ETA_POW_24","|- !N. ~(N = 0)\n      ==> cusp_form 12 (congruence_subgroup_0 N)\n          (\\z. modular_eta(Cx(&N) * z) pow 24)","FLT/mf_thetaeta.ml:23"]]);

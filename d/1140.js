@@ -1,0 +1,1 @@
+HOLDOC.defs(1140,[["value","CUSP_FORM_EXISTS_MEM_HECKE_ALGEBRA_QCOEFF_ONE_EQ_QCOEFF_OF_ONE_LE","","FLT/mf_heckeqone.ml:44"]]);

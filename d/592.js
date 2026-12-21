@@ -1,0 +1,1 @@
+HOLDOC.defs(592,[["theorem","CURVE_HAS_VALUE_EVAL_DEGREE_ONE","|- !k l (h:A->B) w y b.\n        field_extension (k,l) h /\\ curve_place (k,l) h w /\\\n        curve_place_degree (k,l) h w = 1 /\\ y IN w /\\ b IN ring_carrier k\n        ==> ((y = h b \\/ &0 < curve_ord l w (ring_sub l y (h b))) <=>\n             curve_eval (k,l) h w y = b)","FLT/curvegluing.ml:39"]]);

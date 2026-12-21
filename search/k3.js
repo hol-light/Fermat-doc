@@ -1,0 +1,1 @@
+HOLDOC.shard("k3",[["K3X_MEAS","K3X_MEAS","theorem","src/FLT/archsplitorbit.ml.html#L1427","FLT/archsplitorbit.ml"],["K3X_TG","K3X_TG","theorem","src/FLT/archsplitorbit.ml.html#L1184","FLT/archsplitorbit.ml"]]);

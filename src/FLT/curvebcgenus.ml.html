@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/curvebcgenus.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/curvebcgenus.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/curvebcgenus.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (9)</summary><ul class="outline"><li class="k-theorem"><a href="#L29" title="CURVE_DIVISOR_DEGREE_LIFT">CURVE_DIVISOR_DEGREE_LIFT</a></li>
+<li class="k-theorem"><a href="#L55" title="CURVE_BASE_CHANGE_CANONICAL_LIFT">CURVE_BASE_CHANGE_CANONICAL_LIFT</a></li>
+<li class="k-theorem"><a href="#L137" title="CURVE_BASE_CHANGE_LIFT_DEGREE">CURVE_BASE_CHANGE_LIFT_DEGREE</a></li>
+<li class="k-theorem"><a href="#L206" title="CURVE_BASE_CHANGE_SPECIALITY_ZERO_EXISTS">CURVE_BASE_CHANGE_SPECIALITY_ZERO_EXISTS</a></li>
+<li class="k-theorem"><a href="#L289" title="CURVE_BASE_CHANGE_DEGREE_ZERO_LIFT_UNIQUE">CURVE_BASE_CHANGE_DEGREE_ZERO_LIFT_UNIQUE</a></li>
+<li class="k-theorem"><a href="#L447" title="CURVE_GENUS_DIVISOR_FACTS_ALGCLOSED">CURVE_GENUS_DIVISOR_FACTS_ALGCLOSED</a></li>
+<li class="k-theorem"><a href="#L515" title="CURVE_BASE_CHANGE_GENUS_LE">CURVE_BASE_CHANGE_GENUS_LE</a></li>
+<li class="k-theorem"><a href="#L573" title="CURVE_BASE_CHANGE_GENUS_GE">CURVE_BASE_CHANGE_GENUS_GE</a></li>
+<li class="k-theorem"><a href="#L626" title="CURVE_BASE_CHANGE_GENUS_EQ">CURVE_BASE_CHANGE_GENUS_EQ</a></li></ul></details>
+<details open><summary>Loads (3)</summary><ul><li><a href="curvebcplaces.ml.html">FLT/curvebcplaces.ml</a></li><li><a href="curvebcnewplaces.ml.html">FLT/curvebcnewplaces.ml</a></li><li><a href="curveweil.ml.html">FLT/curveweil.ml</a></li></ul></details>
+<details><summary>Loaded by (11)</summary><ul><li><a href="curvebcembed.ml.html">FLT/curvebcembed.ml</a></li><li><a href="curvebcprincipal.ml.html">FLT/curvebcprincipal.ml</a></li><li><a href="curvemaps.ml.html">FLT/curvemaps.ml</a></li><li><a href="curveplacemapcompat.ml.html">FLT/curveplacemapcompat.ml</a></li><li><a href="fibremodelpifin_state.ml.html">FLT/fibremodelpifin_state.ml</a></li><li><a href="mg_ffk_bc.ml.html">FLT/mg_ffk_bc.ml</a></li><li><a href="mg_g6_dict_data.ml.html">FLT/mg_g6_dict_data.ml</a></li><li><a href="mg_ram_orbits.ml.html">FLT/mg_ram_orbits.ml</a></li><li><a href="mg_x0_integral_lift_jcharts.ml.html">FLT/mg_x0_integral_lift_jcharts.ml</a></li><li><a href="modcurve_prolongmul.ml.html">FLT/modcurve_prolongmul.ml</a></li><li><a href="modcurve_valltoneinf.ml.html">FLT/modcurve_valltoneinf.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="654"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* The genus of a curve l over an algebraically closed k does not change     *)</c>
+<c>(* under a constant field extension l' = k'(l) with k' algebraically closed: *)</c>
+<c>(* a lifted divisor with speciality index 0, the two inequalities and the    *)</c>
+<c>(* equality of the genera, and the unique degree-0 lift of a degree-0        *)</c>
+<c>(* divisor.                                                                  *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The canonical lift (CURVE_BASE_CHANGE_CANONICAL_LIFT): the extension of   *)</c>
+<c>(* places, Skolemized, is a map lp of places, injective, with the same       *)</c>
+<c>(* orders on l and every place outside its image new. It preserves degrees   *)</c>
+<c>(* of divisors (CURVE_BASE_CHANGE_LIFT_DEGREE: every place has degree 1 over *)</c>
+<c>(* k and over k'), so with ell'(lp_* d) = ell(d) the Riemann-Roch formulas   *)</c>
+<c>(* on l and l' (CURVE_GENUS_DIVISOR_FACTS_ALGCLOSED, from CURVE_GENUS_CURVE) *)</c>
+<c>(* compare the genera: a lifted n P with index 0 on l' gives g' &lt;= g, a d0   *)</c>
+<c>(* of index 0 on l gives g &lt;= g'.                                            *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Some hypotheses are kept where the proofs do not need them.               *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="curvebcplaces.ml.html"><g>"FLT/curvebcplaces.ml"</g></a>;;
+<a s=0>needs</a> <a href="curvebcnewplaces.ml.html"><g>"FLT/curvebcnewplaces.ml"</g></a>;;
+<a s=0>needs</a> <a href="curveweil.ml.html"><g>"FLT/curveweil.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Push-forwards of divisors along a map of places                           *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* a map of places preserving place degrees preserves divisor degrees *)</c>
+<k>let</k> <d s=1>CURVE_DIVISOR_DEGREE_LIFT</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v> <v>l</v> <v>k'</v> <v>l'</v> (<v>h</v>:A-&gt;B) (<v>h'</v>:C-&gt;D) (<v>f</v>:(B-&gt;bool)-&gt;(D-&gt;bool)) <v>d</v>.
+        (<a s=3>!</a><v>v</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>v</v>
+             <a s=5>==&gt;</a> <a s=6>curve_place_degree</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> (<v>f</v> <v>v</v>) =
+                 <a s=6>curve_place_degree</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>v</v>) <a s=7>/\</a>
+        <v>d</v> <a s=8>IN</a> <a s=9>group_carrier</a>(<a s=10>free_abelian_group</a> {w | <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> w})
+        <a s=5>==&gt;</a> <a s=11>curve_divisor_degree</a> (<v>k'</v>,<v>l'</v>) <v>h'</v>
+              (<a s=12>frag_extend</a> (\<v>v</v>. <a s=13>frag_of</a> (<v>f</v> <v>v</v>)) <v>d</v>) =
+            <a s=11>curve_divisor_degree</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>d</v>`</t>,
+  <a s=14>REPEAT</a> <a s=15>GEN_TAC</a> <a s=16>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=18>IMP_CONJ</a>] <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+  <a s=20>SPEC_TAC</a>(<t>`d:(B-&gt;bool)frag`</t>,<t>`d:(B-&gt;bool)frag`</t>) <a s=16>THEN</a>
+  <a s=21>MATCH_MP_TAC</a> <a s=22>FREE_ABELIAN_GROUP_INDUCT</a> <a s=16>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=23>FRAG_EXTEND_0</a>; <a s=24>FRAG_EXTEND_SUB</a>; <a s=25>FRAG_EXTEND_OF</a>;
+              <a s=26>CURVE_DIVISOR_DEGREE_0</a>; <a s=27>CURVE_DIVISOR_DEGREE_SUB</a>;
+              <a s=28>CURVE_DIVISOR_DEGREE_OF</a>; <a s=29>IN_ELIM_THM</a>] <a s=16>THEN</a>
+  <a s=30>CONJ_TAC</a> <a s=31>THENL</a> [<a s=32>SIMP_TAC</a>[]; <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=34>X_GEN_TAC</a> <t>`w:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a> <a s=35>AP_TERM_TAC</a> <a s=16>THEN</a>
+  <a s=36>ASM_SIMP_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The canonical lift                                                        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The places over the places of l define a lift lp: injective, with         *)</c>
+<c>(* the same orders on l, and every place outside its image is new            *)</c>
+<c>(* (internal; from CURVE_BASE_CHANGE_PLACE_EXTENSION_ALGCLOSED)              *)</c>
+<k>let</k> <d s=37>CURVE_BASE_CHANGE_CANONICAL_LIFT</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v> <v>l</v> <v>k'</v> <v>l'</v> (<v>h</v>:A-&gt;B) (<v>h'</v>:C-&gt;D) (<v>i</v>:A-&gt;C) (<v>j</v>:B-&gt;D).
+        <a s=38>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <a s=7>/\</a>
+        <a s=38>field_extension</a> (<v>k</v>,<v>k'</v>) <v>i</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>l</v>,<v>l'</v>) <v>j</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>c</v>. <v>c</v> <a s=8>IN</a> <a s=39>ring_carrier</a> <v>k</v> <a s=5>==&gt;</a> <v>j</v>(<v>h</v> <v>c</v>) = <v>h'</v>(<v>i</v> <v>c</v>)) <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k</v> <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h</v> (<a s=39>ring_carrier</a> <v>k</v>)),<v>l</v>)
+                  <a s=47>I</a>) <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l'</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>)),<v>l'</v>)
+              <a s=47>I</a>) <a s=7>/\</a>
+        <a s=44>subfield_generated</a> <v>l'</v>
+         (<a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>) <a s=48>UNION</a> <a s=46>IMAGE</a> <v>j</v> (<a s=39>ring_carrier</a> <v>l</v>)) = <v>l'</v> <a s=7>/\</a>
+        <a s=49>curve_over</a> (<v>k</v>,<v>l</v>) <v>h</v>
+        <a s=5>==&gt;</a> <a s=41>?</a><v>lp</v>. (<a s=3>!</a><v>P</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>P</v>
+                      <a s=5>==&gt;</a> <a s=4>curve_place</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> (<v>lp</v> <v>P</v>)) <a s=7>/\</a>
+                 (<a s=3>!</a><v>P</v> <v>f</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>P</v> <a s=7>/\</a> <v>f</v> <a s=8>IN</a> <a s=39>ring_carrier</a> <v>l</v>
+                        <a s=5>==&gt;</a> <a s=50>curve_ord</a> <v>l'</v> (<v>lp</v> <v>P</v>) (<v>j</v> <v>f</v>) = <a s=50>curve_ord</a> <v>l</v> <v>P</v> <v>f</v>) <a s=7>/\</a>
+                 (<a s=3>!</a><v>P</v> <v>Q</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>P</v> <a s=7>/\</a> <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>Q</v> <a s=7>/\</a>
+                        <v>lp</v> <v>P</v> = <v>lp</v> <v>Q</v> <a s=5>==&gt;</a> <v>P</v> = <v>Q</v>) <a s=7>/\</a>
+                 (<a s=3>!</a><v>v</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>v</v>
+                      <a s=5>==&gt;</a> {y | y <a s=8>IN</a> <a s=39>ring_carrier</a> <v>l</v> <a s=7>/\</a> <v>j</v> y <a s=8>IN</a> <v>lp</v> <v>v</v>} = <v>v</v>) <a s=7>/\</a>
+                 (<a s=3>!</a><v>w</v>. <a s=4>curve_place</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>w</v> <a s=7>/\</a>
+                      (<a s=3>!</a><v>v</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>v</v> <a s=5>==&gt;</a> <a s=51>~</a>(<v>lp</v> <v>v</v> = <v>w</v>))
+                      <a s=5>==&gt;</a> (<a s=3>!</a><v>v</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>v</v>
+                               <a s=5>==&gt;</a> <a s=51>~</a>({y | y <a s=8>IN</a> <a s=39>ring_carrier</a> <v>l</v> <a s=7>/\</a> <v>j</v> y <a s=8>IN</a> <v>w</v>} =
+                                     <v>v</v>)))`</t>,
+  <a s=14>REPEAT</a> <a s=15>GEN_TAC</a> <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=53>REPEAT_TCL</a> <a s=54>CONJUNCTS_THEN</a> <a s=55>ASSUME_TAC</a>) <a s=16>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>v</v>. <a s=4>curve_place</a> (k,l) (h:A-&gt;B) <v>v</v>
+        <a s=5>==&gt;</a> <a s=41>?</a><v>w</v>. <a s=4>curve_place</a> (k',l') (h':C-&gt;D) <v>w</v> <a s=7>/\</a>
+                {y | y <a s=8>IN</a> <a s=39>ring_carrier</a> l <a s=7>/\</a> (j:B-&gt;D) y <a s=8>IN</a> <v>w</v>} = <v>v</v> <a s=7>/\</a>
+                (<a s=3>!</a><v>f</v>. <v>f</v> <a s=8>IN</a> <a s=39>ring_carrier</a> l
+                     <a s=5>==&gt;</a> <a s=50>curve_ord</a> l' <v>w</v> (j <v>f</v>) = <a s=50>curve_ord</a> l <v>v</v> <v>f</v>) <a s=7>/\</a>
+                <a s=3>!</a><v>w'</v>. <a s=4>curve_place</a> (k',l') h' <v>w'</v> <a s=7>/\</a>
+                     {y | y <a s=8>IN</a> <a s=39>ring_carrier</a> l <a s=7>/\</a> j y <a s=8>IN</a> <v>w'</v>} = <v>v</v>
+                     <a s=5>==&gt;</a> <v>w'</v> = <v>w</v>`</t>
+  <a s=57>MP_TAC</a> <a s=31>THENL</a>
+   [<a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                   <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>; <t>`v:B-&gt;bool`</t>]
+      <a s=59>CURVE_BASE_CHANGE_PLACE_EXTENSION_ALGCLOSED</a>) <a s=16>THEN</a>
+    <a s=60>ASM_REWRITE_TAC</a>[];
+    <a s=52>DISCH_THEN</a>(<a s=61>X_CHOOSE_THEN</a> <t>`lp:(B-&gt;bool)-&gt;(D-&gt;bool)`</t> (<a s=62>LABEL_TAC</a> <g>"lp"</g>) <a s=63>o</a>
+      <a s=64>REWRITE_RULE</a>[<a s=65>RIGHT_IMP_EXISTS_THM</a>; <a s=66>SKOLEM_THM</a>])] <a s=16>THEN</a>
+  <a s=67>EXISTS_TAC</a> <t>`lp:(B-&gt;bool)-&gt;(D-&gt;bool)`</t> <a s=16>THEN</a> <a s=14>REPEAT</a> <a s=30>CONJ_TAC</a> <a s=31>THENL</a>
+   [<a s=34>X_GEN_TAC</a> <t>`P:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+      (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) P`</t>)) <a s=16>THEN</a>
+    <a s=32>SIMP_TAC</a>[];
+    <a s=72>MAP_EVERY</a> <a s=34>X_GEN_TAC</a> [<t>`P:B-&gt;bool`</t>; <t>`f:B`</t>] <a s=16>THEN</a> <a s=73>STRIP_TAC</a> <a s=16>THEN</a>
+    <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+      (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) P`</t>)) <a s=16>THEN</a>
+    <a s=52>DISCH_THEN</a> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[];
+    <a s=72>MAP_EVERY</a> <a s=34>X_GEN_TAC</a> [<t>`P:B-&gt;bool`</t>; <t>`Q:B-&gt;bool`</t>] <a s=16>THEN</a> <a s=73>STRIP_TAC</a> <a s=16>THEN</a>
+    <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+      (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) P`</t>)) <a s=16>THEN</a>
+    <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+      (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) Q`</t>)) <a s=16>THEN</a>
+    <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=76>MESON_TAC</a>[];
+    <a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+      (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) v`</t>)) <a s=16>THEN</a>
+    <a s=17>REWRITE_TAC</a>[];
+    <a s=34>X_GEN_TAC</a> <t>`w:D-&gt;bool`</t> <a s=16>THEN</a>
+    <a s=52>DISCH_THEN</a>(<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a> (<a s=62>LABEL_TAC</a> <g>"nw"</g>)) <a s=16>THEN</a>
+    <a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=78>REMOVE_THEN</a> <g>"nw"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=79>SPEC</a> <t>`v:B-&gt;bool`</t>) <a s=16>THEN</a>
+    <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=80>CONV_TAC</a> <a s=81>SYM_CONV</a> <a s=16>THEN</a>
+    <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=21>MATCH_MP_TAC</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a>
+      <a s=69>C</a> <a s=70>MATCH_MP</a> (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) v`</t>)) <a s=16>THEN</a>
+    <a s=60>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Degrees of lifted divisors                                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* A lift of places preserves degrees of divisors (internal; all places      *)</c>
+<c>(* have degree 1 over the algebraically closed k and k')                     *)</c>
+<k>let</k> <d s=82>CURVE_BASE_CHANGE_LIFT_DEGREE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v> <v>l</v> <v>k'</v> <v>l'</v> (<v>h</v>:A-&gt;B) (<v>h'</v>:C-&gt;D) (<v>i</v>:A-&gt;C) (<v>j</v>:B-&gt;D) <v>lp</v> <v>d</v>.
+        <a s=38>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <a s=7>/\</a>
+        <a s=38>field_extension</a> (<v>k</v>,<v>k'</v>) <v>i</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>l</v>,<v>l'</v>) <v>j</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>c</v>. <v>c</v> <a s=8>IN</a> <a s=39>ring_carrier</a> <v>k</v> <a s=5>==&gt;</a> <v>j</v>(<v>h</v> <v>c</v>) = <v>h'</v>(<v>i</v> <v>c</v>)) <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k</v> <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h</v> (<a s=39>ring_carrier</a> <v>k</v>)),<v>l</v>)
+                  <a s=47>I</a>) <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l'</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>)),<v>l'</v>)
+              <a s=47>I</a>) <a s=7>/\</a>
+        <a s=44>subfield_generated</a> <v>l'</v>
+         (<a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>) <a s=48>UNION</a> <a s=46>IMAGE</a> <v>j</v> (<a s=39>ring_carrier</a> <v>l</v>)) = <v>l'</v> <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k'</v> <a s=7>/\</a>
+        <a s=49>curve_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=49>curve_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>P</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>P</v> <a s=5>==&gt;</a> <a s=4>curve_place</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> (<v>lp</v> <v>P</v>)) <a s=7>/\</a>
+        (<a s=3>!</a><v>P</v> <v>f</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>P</v> <a s=7>/\</a> <v>f</v> <a s=8>IN</a> <a s=39>ring_carrier</a> <v>l</v>
+               <a s=5>==&gt;</a> <a s=50>curve_ord</a> <v>l'</v> (<v>lp</v> <v>P</v>) (<v>j</v> <v>f</v>) = <a s=50>curve_ord</a> <v>l</v> <v>P</v> <v>f</v>) <a s=7>/\</a>
+        (<a s=3>!</a><v>P</v> <v>Q</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>P</v> <a s=7>/\</a> <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>Q</v> <a s=7>/\</a>
+               <v>lp</v> <v>P</v> = <v>lp</v> <v>Q</v> <a s=5>==&gt;</a> <v>P</v> = <v>Q</v>) <a s=7>/\</a>
+        <v>d</v> <a s=8>IN</a> <a s=9>group_carrier</a> (<a s=10>free_abelian_group</a> {w | <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> w})
+        <a s=5>==&gt;</a> <a s=12>frag_extend</a> (\<v>v</v>. <a s=13>frag_of</a> (<v>lp</v> <v>v</v>)) <v>d</v> <a s=8>IN</a>
+            <a s=9>group_carrier</a>
+                (<a s=10>free_abelian_group</a> {w | <a s=4>curve_place</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> w}) <a s=7>/\</a>
+            <a s=11>curve_divisor_degree</a> (<v>k'</v>,<v>l'</v>) <v>h'</v>
+                (<a s=12>frag_extend</a> (\<v>v</v>. <a s=13>frag_of</a> (<v>lp</v> <v>v</v>)) <v>d</v>) =
+            <a s=11>curve_divisor_degree</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>d</v>`</t>,
+  <a s=14>REPEAT</a> <a s=15>GEN_TAC</a> <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=53>REPEAT_TCL</a> <a s=54>CONJUNCTS_THEN</a> <a s=55>ASSUME_TAC</a>) <a s=16>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>v</v>. <a s=4>curve_place</a> (k,l) (h:A-&gt;B) <v>v</v> <a s=5>==&gt;</a> <a s=6>curve_place_degree</a> (k,l) h <v>v</v> = 1`</t>
+  (<a s=62>LABEL_TAC</a> <g>"d1"</g>) <a s=31>THENL</a>
+   [<a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a> <a s=83>CURVE_PLACE_DEGREE_ALGCLOSED</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+    <a s=84>UNDISCH_TAC</a> <t>`<a s=49>curve_over</a> (k,l) (h:A-&gt;B)`</t> <a s=16>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=85>curve_over</a>] <a s=16>THEN</a>
+    <a s=52>DISCH_THEN</a>(<a s=21>MATCH_MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a>) <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[];
+    <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>w</v>. <a s=4>curve_place</a> (k',l') (h':C-&gt;D) <v>w</v>
+        <a s=5>==&gt;</a> <a s=6>curve_place_degree</a> (k',l') h' <v>w</v> = 1`</t>
+  (<a s=62>LABEL_TAC</a> <g>"d1'"</g>) <a s=31>THENL</a>
+   [<a s=34>X_GEN_TAC</a> <t>`w:D-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a> <a s=83>CURVE_PLACE_DEGREE_ALGCLOSED</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+    <a s=84>UNDISCH_TAC</a> <t>`<a s=49>curve_over</a> (k',l') (h':C-&gt;D)`</t> <a s=16>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=85>curve_over</a>] <a s=16>THEN</a>
+    <a s=52>DISCH_THEN</a>(<a s=21>MATCH_MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a>) <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[];
+    <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=30>CONJ_TAC</a> <a s=31>THENL</a>
+   [<a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`lp:(B-&gt;bool)-&gt;(D-&gt;bool)`</t>;
+                   <t>`{v | <a s=4>curve_place</a> (k,l) (h:A-&gt;B) v}`</t>;
+                   <t>`{w | <a s=4>curve_place</a> (k',l') (h':C-&gt;D) w}`</t>;
+                   <t>`d:(B-&gt;bool)frag`</t>] <a s=86>FRAG_EXTEND_FRAG_OF_IN</a>) <a s=16>THEN</a>
+    <a s=52>DISCH_THEN</a> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[<a s=29>IN_ELIM_THM</a>];
+    <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                   <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`lp:(B-&gt;bool)-&gt;(D-&gt;bool)`</t>;
+                   <t>`d:(B-&gt;bool)frag`</t>] <a s=1>CURVE_DIVISOR_DEGREE_LIFT</a>) <a s=16>THEN</a>
+    <a s=52>DISCH_THEN</a> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+    <a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=68>USE_THEN</a> <g>"d1"</g> (<k>fun</k> th -&gt; <a s=17>REWRITE_TAC</a>[<a s=70>MATCH_MP</a> <a href="#L197">th</a>
+      (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) v`</t>)]) <a s=16>THEN</a>
+    <a s=68>USE_THEN</a> <g>"d1'"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a>
+    <a s=87>FIRST_ASSUM</a> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A lifted divisor with speciality index 0                                  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=88>CURVE_BASE_CHANGE_SPECIALITY_ZERO_EXISTS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v> <v>l</v> <v>k'</v> <v>l'</v> (<v>h</v>:A-&gt;B) (<v>h'</v>:C-&gt;D) (<v>i</v>:A-&gt;C) (<v>j</v>:B-&gt;D) <v>lp</v>.
+        <a s=38>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <a s=7>/\</a>
+        <a s=38>field_extension</a> (<v>k</v>,<v>k'</v>) <v>i</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>l</v>,<v>l'</v>) <v>j</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>c</v>. <v>c</v> <a s=8>IN</a> <a s=39>ring_carrier</a> <v>k</v> <a s=5>==&gt;</a> <v>j</v>(<v>h</v> <v>c</v>) = <v>h'</v>(<v>i</v> <v>c</v>)) <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k</v> <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h</v> (<a s=39>ring_carrier</a> <v>k</v>)),<v>l</v>)
+                  <a s=47>I</a>) <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l'</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>)),<v>l'</v>)
+              <a s=47>I</a>) <a s=7>/\</a>
+        <a s=44>subfield_generated</a> <v>l'</v>
+         (<a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>) <a s=48>UNION</a> <a s=46>IMAGE</a> <v>j</v> (<a s=39>ring_carrier</a> <v>l</v>)) = <v>l'</v> <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k'</v> <a s=7>/\</a>
+        <a s=49>curve_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=49>curve_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>P</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>P</v> <a s=5>==&gt;</a> <a s=4>curve_place</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> (<v>lp</v> <v>P</v>)) <a s=7>/\</a>
+        (<a s=3>!</a><v>P</v> <v>f</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>P</v> <a s=7>/\</a> <v>f</v> <a s=8>IN</a> <a s=39>ring_carrier</a> <v>l</v>
+               <a s=5>==&gt;</a> <a s=50>curve_ord</a> <v>l'</v> (<v>lp</v> <v>P</v>) (<v>j</v> <v>f</v>) = <a s=50>curve_ord</a> <v>l</v> <v>P</v> <v>f</v>) <a s=7>/\</a>
+        (<a s=3>!</a><v>P</v> <v>Q</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>P</v> <a s=7>/\</a> <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>Q</v> <a s=7>/\</a>
+               <v>lp</v> <v>P</v> = <v>lp</v> <v>Q</v> <a s=5>==&gt;</a> <v>P</v> = <v>Q</v>)
+        <a s=5>==&gt;</a> <a s=41>?</a><v>d</v>. <v>d</v> <a s=8>IN</a> <a s=9>group_carrier</a>
+                      (<a s=10>free_abelian_group</a> {w | <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> w}) <a s=7>/\</a>
+                <a s=89>curve_speciality_index</a> (<v>k'</v>,<v>l'</v>) <v>h'</v>
+                 (<a s=12>frag_extend</a> (\<v>v</v>. <a s=13>frag_of</a> (<v>lp</v> <v>v</v>)) <v>d</v>) = 0`</t>,
+  <a s=14>REPEAT</a> <a s=15>GEN_TAC</a> <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=53>REPEAT_TCL</a> <a s=54>CONJUNCTS_THEN</a> <a s=55>ASSUME_TAC</a>) <a s=16>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=90>finitely_generated_extension</a> (k,l) (h:A-&gt;B) <a s=7>/\</a>
+    <a s=90>finitely_generated_extension</a> (k',l') (h':C-&gt;D)`</t>
+  <a s=91>STRIP_ASSUME_TAC</a> <a s=31>THENL</a>
+   [<a s=30>CONJ_TAC</a> <a s=31>THENL</a>
+     [<a s=84>UNDISCH_TAC</a>
+       <t>`<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (k,l) (h:A-&gt;B) <v>x</v> <a s=7>/\</a>
+            <a s=43>finite_extension</a>
+             (<a s=44>subfield_generated</a> l (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> h (<a s=39>ring_carrier</a> k)),l)
+             <a s=47>I</a>`</t> <a s=16>THEN</a>
+      <a s=52>DISCH_THEN</a>(<a s=61>X_CHOOSE_THEN</a> <t>`x:B`</t> <a s=91>STRIP_ASSUME_TAC</a>) <a s=16>THEN</a>
+      <a s=21>MATCH_MP_TAC</a> <a s=92>FUNCTION_FIELD_FINITELY_GENERATED</a> <a s=16>THEN</a>
+      <a s=67>EXISTS_TAC</a> <t>`x:B`</t> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+      <a s=87>FIRST_ASSUM</a>(<a s=93>ACCEPT_TAC</a> <a s=63>o</a> <a s=70>MATCH_MP</a> <a s=94>TRANSCENDENTAL_OVER_IN_CARRIER</a>);
+      <a s=84>UNDISCH_TAC</a>
+       <t>`<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (k',l') (h':C-&gt;D) <v>x</v> <a s=7>/\</a>
+            <a s=43>finite_extension</a>
+             (<a s=44>subfield_generated</a> l' (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> h' (<a s=39>ring_carrier</a> k')),l')
+             <a s=47>I</a>`</t> <a s=16>THEN</a>
+      <a s=52>DISCH_THEN</a>(<a s=61>X_CHOOSE_THEN</a> <t>`x:D`</t> <a s=91>STRIP_ASSUME_TAC</a>) <a s=16>THEN</a>
+      <a s=21>MATCH_MP_TAC</a> <a s=92>FUNCTION_FIELD_FINITELY_GENERATED</a> <a s=16>THEN</a>
+      <a s=67>EXISTS_TAC</a> <t>`x:D`</t> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+      <a s=87>FIRST_ASSUM</a>(<a s=93>ACCEPT_TAC</a> <a s=63>o</a> <a s=70>MATCH_MP</a> <a s=94>TRANSCENDENTAL_OVER_IN_CARRIER</a>)];
+    <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>] <a s=95>CURVE_GENUS_EXISTS</a>) <a s=16>THEN</a>
+  <a s=96>ANTS_TAC</a> <a s=31>THENL</a>
+   [<a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=21>MATCH_MP_TAC</a> <a s=97>ALGEBRAICALLY_CLOSED_FIELD_IMP_PERFECT</a>
+    <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[];
+    <a s=52>DISCH_THEN</a>(<a s=98>X_CHOOSE_TAC</a> <t>`P:B-&gt;bool`</t> <a s=63>o</a> <a s=74>CONJUNCT1</a>)] <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k':C ring`</t>; <t>`l':D ring`</t>; <t>`h':C-&gt;D`</t>] <a s=95>CURVE_GENUS_EXISTS</a>) <a s=16>THEN</a>
+  <a s=96>ANTS_TAC</a> <a s=31>THENL</a>
+   [<a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=21>MATCH_MP_TAC</a> <a s=97>ALGEBRAICALLY_CLOSED_FIELD_IMP_PERFECT</a>
+    <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[];
+    <a s=52>DISCH_THEN</a>(<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a> (<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a>
+     (<a s=61>X_CHOOSE_THEN</a> <t>`g:int`</t> (<a s=61>X_CHOOSE_THEN</a> <t>`d0:(D-&gt;bool)frag`</t>
+       <a s=91>STRIP_ASSUME_TAC</a>))))] <a s=16>THEN</a>
+  <a s=56>SUBGOAL_THEN</a> <t>`<a s=4>curve_place</a> (k',l') (h':C-&gt;D) ((lp:(B-&gt;bool)-&gt;(D-&gt;bool)) P)`</t>
+  <a s=55>ASSUME_TAC</a> <a s=31>THENL</a>
+   [<a s=87>FIRST_ASSUM</a> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[]; <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k':C ring`</t>; <t>`l':D ring`</t>; <t>`h':C-&gt;D`</t>; <t>`g:int`</t>;
+                 <t>`d0:(D-&gt;bool)frag`</t>; <t>`(lp:(B-&gt;bool)-&gt;(D-&gt;bool)) P`</t>]
+    <a s=99>CURVE_SPECIALITY_INDEX_MULTIPLE_ZERO</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=98>X_CHOOSE_TAC</a> <t>`n:num`</t>) <a s=16>THEN</a>
+  <a s=67>EXISTS_TAC</a> <t>`<a s=100>frag_cmul</a> (<m c=0>&amp;</m>n) (<a s=13>frag_of</a> (P:B-&gt;bool))`</t> <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[<a s=103>FRAG_EXTEND_CMUL</a>; <a s=25>FRAG_EXTEND_OF</a>] <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`{w | <a s=4>curve_place</a> (k,l) (h:A-&gt;B) w}`</t>; <t>`<a s=13>frag_of</a>(P:B-&gt;bool)`</t>;
+                 <t>`<a s=13>frag_of</a>(P:B-&gt;bool)`</t>; <t>`<m c=0>&amp;</m>n:int`</t>]
+    <a s=104>FREE_ABELIAN_GROUP_CLOSURE</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[<a s=105>FRAG_OF_IN_FREE_ABELIAN_GROUP</a>; <a s=29>IN_ELIM_THM</a>] <a s=16>THEN</a>
+  <a s=32>SIMP_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Degree-0 divisors lift uniquely: the theorem                              *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=106>CURVE_BASE_CHANGE_DEGREE_ZERO_LIFT_UNIQUE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v> <v>l</v> <v>k'</v> <v>l'</v> (<v>h</v>:A-&gt;B) (<v>h'</v>:C-&gt;D) (<v>i</v>:A-&gt;C) (<v>j</v>:B-&gt;D) <v>d</v>.
+        <a s=38>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <a s=7>/\</a>
+        <a s=38>field_extension</a> (<v>k</v>,<v>k'</v>) <v>i</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>l</v>,<v>l'</v>) <v>j</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>c</v>. <v>c</v> <a s=8>IN</a> <a s=39>ring_carrier</a> <v>k</v> <a s=5>==&gt;</a> <v>j</v>(<v>h</v> <v>c</v>) = <v>h'</v>(<v>i</v> <v>c</v>)) <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k</v> <a s=7>/\</a> ring_char <v>k</v> = 0 <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h</v> (<a s=39>ring_carrier</a> <v>k</v>)),<v>l</v>)
+                  <a s=47>I</a>) <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l'</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>)),<v>l'</v>)
+              <a s=47>I</a>) <a s=7>/\</a>
+        <a s=44>subfield_generated</a> <v>l'</v>
+         (<a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>) <a s=48>UNION</a> <a s=46>IMAGE</a> <v>j</v> (<a s=39>ring_carrier</a> <v>l</v>)) = <v>l'</v> <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k'</v> <a s=7>/\</a>
+        <a s=49>curve_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=49>curve_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <a s=7>/\</a>
+        <v>d</v> <a s=8>IN</a> <a s=9>group_carrier</a> (<a s=10>free_abelian_group</a> {w | <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> w}) <a s=7>/\</a>
+        <a s=11>curve_divisor_degree</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>d</v> = <m c=0>&amp;</m>0
+        <a s=5>==&gt;</a> <a s=107>?!</a><v>d'</v>. <v>d'</v> <a s=8>IN</a> <a s=9>group_carrier</a>
+                        (<a s=10>free_abelian_group</a> {w | <a s=4>curve_place</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> w}) <a s=7>/\</a>
+                  <a s=11>curve_divisor_degree</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>d'</v> = <m c=0>&amp;</m>0 <a s=7>/\</a>
+                  (<a s=3>!</a><v>w</v> <v>v</v>. <a s=4>curve_place</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>w</v> <a s=7>/\</a> <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>v</v> <a s=7>/\</a>
+                         {y | y <a s=8>IN</a> <a s=39>ring_carrier</a> <v>l</v> <a s=7>/\</a> <v>j</v> y <a s=8>IN</a> <v>w</v>} = <v>v</v>
+                         <a s=5>==&gt;</a> dest_frag <v>d'</v> <v>w</v> = dest_frag <v>d</v> <v>v</v>) <a s=7>/\</a>
+                  (<a s=3>!</a><v>w</v>. <a s=4>curve_place</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>w</v> <a s=7>/\</a>
+                       (<a s=3>!</a><v>v</v>. <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>v</v>
+                            <a s=5>==&gt;</a> <a s=51>~</a>({y | y <a s=8>IN</a> <a s=39>ring_carrier</a> <v>l</v> <a s=7>/\</a> <v>j</v> y <a s=8>IN</a> <v>w</v>} = <v>v</v>))
+                       <a s=5>==&gt;</a> dest_frag <v>d'</v> <v>w</v> = <m c=0>&amp;</m>0)`</t>,
+  <a s=14>REPEAT</a> <a s=15>GEN_TAC</a> <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=53>REPEAT_TCL</a> <a s=54>CONJUNCTS_THEN</a> <a s=55>ASSUME_TAC</a>) <a s=16>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>v</v>. <a s=4>curve_place</a> (k,l) (h:A-&gt;B) <v>v</v>
+        <a s=5>==&gt;</a> <a s=41>?</a><v>w</v>. <a s=4>curve_place</a> (k',l') (h':C-&gt;D) <v>w</v> <a s=7>/\</a>
+                {y | y <a s=8>IN</a> <a s=39>ring_carrier</a> l <a s=7>/\</a> (j:B-&gt;D) y <a s=8>IN</a> <v>w</v>} = <v>v</v> <a s=7>/\</a>
+                <a s=3>!</a><v>w'</v>. <a s=4>curve_place</a> (k',l') h' <v>w'</v> <a s=7>/\</a>
+                     {y | y <a s=8>IN</a> <a s=39>ring_carrier</a> l <a s=7>/\</a> j y <a s=8>IN</a> <v>w'</v>} = <v>v</v>
+                     <a s=5>==&gt;</a> <v>w'</v> = <v>w</v>`</t>
+  <a s=57>MP_TAC</a> <a s=31>THENL</a>
+   [<a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                   <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>; <t>`v:B-&gt;bool`</t>]
+      <a s=59>CURVE_BASE_CHANGE_PLACE_EXTENSION_ALGCLOSED</a>) <a s=16>THEN</a>
+    <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=108>SMT_TAC</a>[];
+    <a s=52>DISCH_THEN</a>(<a s=61>X_CHOOSE_THEN</a> <t>`lp:(B-&gt;bool)-&gt;(D-&gt;bool)`</t> (<a s=62>LABEL_TAC</a> <g>"lp"</g>) <a s=63>o</a>
+      <a s=64>REWRITE_RULE</a>[<a s=65>RIGHT_IMP_EXISTS_THM</a>; <a s=66>SKOLEM_THM</a>])] <a s=16>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>v</v>. <a s=4>curve_place</a> (k,l) (h:A-&gt;B) <v>v</v> <a s=5>==&gt;</a> <a s=6>curve_place_degree</a> (k,l) h <v>v</v> = 1`</t>
+  <a s=55>ASSUME_TAC</a> <a s=31>THENL</a>
+   [<a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a> <a s=83>CURVE_PLACE_DEGREE_ALGCLOSED</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+    <a s=84>UNDISCH_TAC</a> <t>`<a s=49>curve_over</a> (k,l) (h:A-&gt;B)`</t> <a s=16>THEN</a> <a s=17>REWRITE_TAC</a>[<a s=85>curve_over</a>] <a s=16>THEN</a>
+    <a s=52>DISCH_THEN</a>(<a s=21>MATCH_MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a>) <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[];
+    <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>w</v>. <a s=4>curve_place</a> (k',l') (h':C-&gt;D) <v>w</v>
+        <a s=5>==&gt;</a> <a s=6>curve_place_degree</a> (k',l') h' <v>w</v> = 1`</t>
+  <a s=55>ASSUME_TAC</a> <a s=31>THENL</a>
+   [<a s=34>X_GEN_TAC</a> <t>`w:D-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a> <a s=83>CURVE_PLACE_DEGREE_ALGCLOSED</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+    <a s=84>UNDISCH_TAC</a> <t>`<a s=49>curve_over</a> (k',l') (h':C-&gt;D)`</t> <a s=16>THEN</a>
+    <a s=17>REWRITE_TAC</a>[<a s=85>curve_over</a>] <a s=16>THEN</a>
+    <a s=52>DISCH_THEN</a>(<a s=21>MATCH_MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a>) <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[];
+    <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>x</v> <v>y</v>. <a s=4>curve_place</a> (k,l) (h:A-&gt;B) <v>x</v> <a s=7>/\</a> <a s=4>curve_place</a> (k,l) h <v>y</v> <a s=7>/\</a>
+          (lp:(B-&gt;bool)-&gt;(D-&gt;bool)) <v>x</v> = lp <v>y</v>
+          <a s=5>==&gt;</a> <v>x</v> = <v>y</v>`</t>
+  <a s=55>ASSUME_TAC</a> <a s=31>THENL</a>
+   [<a s=72>MAP_EVERY</a> <a s=34>X_GEN_TAC</a> [<t>`x:B-&gt;bool`</t>; <t>`y:B-&gt;bool`</t>] <a s=16>THEN</a> <a s=73>STRIP_TAC</a> <a s=16>THEN</a>
+    <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+      (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) x`</t>)) <a s=16>THEN</a>
+    <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+      (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) y`</t>)) <a s=16>THEN</a>
+    <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=76>MESON_TAC</a>[];
+    <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=109>EXISTS_UNIQUE_THM</a>] <a s=16>THEN</a> <a s=30>CONJ_TAC</a> <a s=31>THENL</a>
+   [<a s=67>EXISTS_TAC</a>
+     <t>`<a s=12>frag_extend</a> (\<v>v</v>. <a s=13>frag_of</a> ((lp:(B-&gt;bool)-&gt;(D-&gt;bool)) <v>v</v>)) d`</t> <a s=16>THEN</a>
+    <a s=14>REPEAT</a> <a s=30>CONJ_TAC</a> <a s=31>THENL</a>
+     [<a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`lp:(B-&gt;bool)-&gt;(D-&gt;bool)`</t>;
+                     <t>`{v | <a s=4>curve_place</a> (k,l) (h:A-&gt;B) v}`</t>;
+                     <t>`{w | <a s=4>curve_place</a> (k',l') (h':C-&gt;D) w}`</t>;
+                     <t>`d:(B-&gt;bool)frag`</t>] <a s=86>FRAG_EXTEND_FRAG_OF_IN</a>) <a s=16>THEN</a>
+      <a s=52>DISCH_THEN</a> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[<a s=29>IN_ELIM_THM</a>] <a s=16>THEN</a>
+      <a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+      <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+        (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) v`</t>)) <a s=16>THEN</a>
+      <a s=17>REWRITE_TAC</a>[];
+      <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                     <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`lp:(B-&gt;bool)-&gt;(D-&gt;bool)`</t>;
+                     <t>`d:(B-&gt;bool)frag`</t>] <a s=1>CURVE_DIVISOR_DEGREE_LIFT</a>) <a s=16>THEN</a>
+      <a s=96>ANTS_TAC</a> <a s=31>THENL</a>
+       [<a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+        <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+          (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) v`</t>)) <a s=16>THEN</a>
+        <a s=36>ASM_SIMP_TAC</a>[];
+        <a s=52>DISCH_THEN</a> <a s=110>SUBST1_TAC</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[]];
+      <a s=72>MAP_EVERY</a> <a s=34>X_GEN_TAC</a> [<t>`w:D-&gt;bool`</t>; <t>`v:B-&gt;bool`</t>] <a s=16>THEN</a> <a s=73>STRIP_TAC</a> <a s=16>THEN</a>
+      <a s=56>SUBGOAL_THEN</a> <t>`w = (lp:(B-&gt;bool)-&gt;(D-&gt;bool)) v`</t> <a s=110>SUBST1_TAC</a> <a s=31>THENL</a>
+       [<a s=68>USE_THEN</a> <g>"lp"</g> (<a s=21>MATCH_MP_TAC</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+          (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) v`</t>)) <a s=16>THEN</a>
+        <a s=60>ASM_REWRITE_TAC</a>[];
+        <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+      <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`lp:(B-&gt;bool)-&gt;(D-&gt;bool)`</t>;
+                     <t>`{v | <a s=4>curve_place</a> (k,l) (h:A-&gt;B) v}`</t>; <t>`d:(B-&gt;bool)frag`</t>;
+                     <t>`v:B-&gt;bool`</t>] <a s=111>DEST_FRAG_EXTEND_FRAG_OF_INJ</a>) <a s=16>THEN</a>
+      <a s=52>DISCH_THEN</a> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[<a s=29>IN_ELIM_THM</a>];
+      <a s=34>X_GEN_TAC</a> <t>`w:D-&gt;bool`</t> <a s=16>THEN</a>
+      <a s=52>DISCH_THEN</a>(<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a> (<a s=62>LABEL_TAC</a> <g>"nw"</g>)) <a s=16>THEN</a>
+      <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`lp:(B-&gt;bool)-&gt;(D-&gt;bool)`</t>;
+                     <t>`{v | <a s=4>curve_place</a> (k,l) (h:A-&gt;B) v}`</t>; <t>`d:(B-&gt;bool)frag`</t>;
+                     <t>`w:D-&gt;bool`</t>] <a s=112>DEST_FRAG_EXTEND_FRAG_OF_NOT_IMAGE</a>) <a s=16>THEN</a>
+      <a s=52>DISCH_THEN</a> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[<a s=29>IN_ELIM_THM</a>] <a s=16>THEN</a>
+      <a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+      <a s=52>DISCH_THEN</a>(<a s=113>SUBST_ALL_TAC</a> <a s=63>o</a> <a s=114>SYM</a>) <a s=16>THEN</a>
+      <a s=78>REMOVE_THEN</a> <g>"nw"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=79>SPEC</a> <t>`v:B-&gt;bool`</t>) <a s=16>THEN</a>
+      <a s=68>USE_THEN</a> <g>"lp"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=74>CONJUNCT1</a> <a s=63>o</a> <a s=75>CONJUNCT2</a> <a s=63>o</a> <a s=69>C</a> <a s=70>MATCH_MP</a>
+        (<a s=71>ASSUME</a> <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) v`</t>)) <a s=16>THEN</a>
+      <a s=60>ASM_REWRITE_TAC</a>[]];
+    <a s=72>MAP_EVERY</a> <a s=34>X_GEN_TAC</a> [<t>`d1:(D-&gt;bool)frag`</t>; <t>`d2:(D-&gt;bool)frag`</t>] <a s=16>THEN</a>
+    <a s=52>DISCH_THEN</a>(<a s=77>CONJUNCTS_THEN2</a>
+     (<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a> (<a s=77>CONJUNCTS_THEN2</a> (<a s=115>K</a> <a s=33>ALL_TAC</a>)
+       (<a s=77>CONJUNCTS_THEN2</a> (<a s=62>LABEL_TAC</a> <g>"v1"</g>) (<a s=62>LABEL_TAC</a> <g>"n1"</g>))))
+     (<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a> (<a s=77>CONJUNCTS_THEN2</a> (<a s=115>K</a> <a s=33>ALL_TAC</a>)
+       (<a s=77>CONJUNCTS_THEN2</a> (<a s=62>LABEL_TAC</a> <g>"v2"</g>) (<a s=62>LABEL_TAC</a> <g>"n2"</g>))))) <a s=16>THEN</a>
+    <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k':C ring`</t>; <t>`l':D ring`</t>; <t>`h':C-&gt;D`</t>; <t>`d1:(D-&gt;bool)frag`</t>;
+                   <t>`d2:(D-&gt;bool)frag`</t>] <a s=116>CURVE_DIVISOR_EQ</a>) <a s=16>THEN</a>
+    <a s=52>DISCH_THEN</a> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+    <a s=34>X_GEN_TAC</a> <t>`w:D-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=117>ASM_CASES_TAC</a>
+     <t>`<a s=4>curve_place</a> (k,l) (h:A-&gt;B) {y | y <a s=8>IN</a> <a s=39>ring_carrier</a> l <a s=7>/\</a> (j:B-&gt;D) y <a s=8>IN</a> w}`</t>
+    <a s=31>THENL</a>
+     [<a s=78>REMOVE_THEN</a> <g>"v1"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=118>SPECL</a>
+       [<t>`w:D-&gt;bool`</t>; <t>`{y | y <a s=8>IN</a> <a s=39>ring_carrier</a> l <a s=7>/\</a> (j:B-&gt;D) y <a s=8>IN</a> w}`</t>]) <a s=16>THEN</a>
+      <a s=78>REMOVE_THEN</a> <g>"v2"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=118>SPECL</a>
+       [<t>`w:D-&gt;bool`</t>; <t>`{y | y <a s=8>IN</a> <a s=39>ring_carrier</a> l <a s=7>/\</a> (j:B-&gt;D) y <a s=8>IN</a> w}`</t>]) <a s=16>THEN</a>
+      <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+      <a s=52>DISCH_THEN</a> <a s=110>SUBST1_TAC</a> <a s=16>THEN</a> <a s=52>DISCH_THEN</a> <a s=110>SUBST1_TAC</a> <a s=16>THEN</a> <a s=119>REFL_TAC</a>;
+      <a s=56>SUBGOAL_THEN</a>
+       <t>`<a s=3>!</a><v>v</v>. <a s=4>curve_place</a> (k,l) (h:A-&gt;B) <v>v</v>
+            <a s=5>==&gt;</a> <a s=51>~</a>({y | y <a s=8>IN</a> <a s=39>ring_carrier</a> l <a s=7>/\</a> (j:B-&gt;D) y <a s=8>IN</a> w} = <v>v</v>)`</t>
+      <a s=55>ASSUME_TAC</a> <a s=31>THENL</a>
+       [<a s=34>X_GEN_TAC</a> <t>`v:B-&gt;bool`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+        <a s=52>DISCH_THEN</a>(<a s=113>SUBST_ALL_TAC</a> <a s=63>o</a> <a s=114>SYM</a>) <a s=16>THEN</a> <a s=120>ASM_MESON_TAC</a>[];
+        <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+      <a s=78>REMOVE_THEN</a> <g>"n1"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=79>SPEC</a> <t>`w:D-&gt;bool`</t>) <a s=16>THEN</a>
+      <a s=78>REMOVE_THEN</a> <g>"n2"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=79>SPEC</a> <t>`w:D-&gt;bool`</t>) <a s=16>THEN</a>
+      <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+      <a s=52>DISCH_THEN</a> <a s=110>SUBST1_TAC</a> <a s=16>THEN</a> <a s=52>DISCH_THEN</a> <a s=110>SUBST1_TAC</a> <a s=16>THEN</a> <a s=119>REFL_TAC</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The genus facts of curveweil.ml over an algebraically closed k            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* For l finite over k(x), k algebraically closed: a divisor d0 with         *)</c>
+<c>(* ell(d0) = deg d0 + 1 - g, and for every divisor d, L(d) is                *)</c>
+<c>(* finite-dimensional and i(d) = ell(d) - (deg d + 1 - g)                    *)</c>
+<k>let</k> <d s=121>CURVE_GENUS_DIVISOR_FACTS_ALGCLOSED</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v> <v>l</v> (<v>h</v>:A-&gt;B).
+        <a s=40>algebraically_closed_field</a> <v>k</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h</v> (<a s=39>ring_carrier</a> <v>k</v>)),<v>l</v>)
+                  <a s=47>I</a>)
+        <a s=5>==&gt;</a> (<a s=41>?</a><v>d0</v>. <v>d0</v> <a s=8>IN</a> <a s=9>group_carrier</a>
+                        (<a s=10>free_abelian_group</a> {w | <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> w}) <a s=7>/\</a>
+                  <a s=122>finitely_generated_module</a> <v>k</v>
+                   (<a s=123>submodule_generated</a> <v>k</v> (<a s=124>algebra_module</a> (<v>k</v>,<v>l</v>) <v>h</v>)
+                     (<a s=125>curve_lspace</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>d0</v>)) <a s=7>/\</a>
+                  <m c=0>&amp;</m>(<a s=126>module_dimension</a> <v>k</v>
+                     (<a s=123>submodule_generated</a> <v>k</v> (<a s=124>algebra_module</a> (<v>k</v>,<v>l</v>) <v>h</v>)
+                       (<a s=125>curve_lspace</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>d0</v>))) =
+                  <a s=11>curve_divisor_degree</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>d0</v> <m c=1>+</m> <m c=0>&amp;</m>1 <m c=2>-</m>
+                  <m c=0>&amp;</m>(<a s=134>curve_genus</a> (<v>k</v>,<v>l</v>) <v>h</v>)) <a s=7>/\</a>
+            (<a s=3>!</a><v>d</v>. <v>d</v> <a s=8>IN</a> <a s=9>group_carrier</a>
+                       (<a s=10>free_abelian_group</a> {w | <a s=4>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> w})
+                 <a s=5>==&gt;</a> <a s=122>finitely_generated_module</a> <v>k</v>
+                      (<a s=123>submodule_generated</a> <v>k</v> (<a s=124>algebra_module</a> (<v>k</v>,<v>l</v>) <v>h</v>)
+                        (<a s=125>curve_lspace</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>d</v>)) <a s=7>/\</a>
+                     <m c=0>&amp;</m>(<a s=89>curve_speciality_index</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>d</v>) =
+                     <m c=0>&amp;</m>(<a s=126>module_dimension</a> <v>k</v>
+                        (<a s=123>submodule_generated</a> <v>k</v> (<a s=124>algebra_module</a> (<v>k</v>,<v>l</v>) <v>h</v>)
+                          (<a s=125>curve_lspace</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>d</v>))) <m c=2>-</m>
+                     (<a s=11>curve_divisor_degree</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>d</v> <m c=1>+</m> <m c=0>&amp;</m>1 <m c=2>-</m>
+                      <m c=0>&amp;</m>(<a s=134>curve_genus</a> (<v>k</v>,<v>l</v>) <v>h</v>)))`</t>,
+  <a s=14>REPEAT</a> <a s=15>GEN_TAC</a> <a s=16>THEN</a>
+  <a s=52>DISCH_THEN</a>(<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a> (<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a>
+    (<a s=61>X_CHOOSE_THEN</a> <t>`x:B`</t> <a s=91>STRIP_ASSUME_TAC</a>))) <a s=16>THEN</a>
+  <a s=56>SUBGOAL_THEN</a>
+   <t>`<a s=49>curve_over</a> (k,l) (h:A-&gt;B) <a s=7>/\</a> <a s=90>finitely_generated_extension</a> (k,l) h <a s=7>/\</a>
+    <a s=125>curve_lspace</a> (k,l) h <a s=135>frag_0</a> = <a s=46>IMAGE</a> h (<a s=39>ring_carrier</a> k) <a s=7>/\</a>
+    <a s=136>perfect_field</a> k`</t>
+  <a s=91>STRIP_ASSUME_TAC</a> <a s=31>THENL</a>
+   [<a s=36>ASM_SIMP_TAC</a>[<a s=97>ALGEBRAICALLY_CLOSED_FIELD_IMP_PERFECT</a>] <a s=16>THEN</a>
+    <a s=14>REPEAT</a> <a s=30>CONJ_TAC</a> <a s=31>THENL</a>
+     [<a s=21>MATCH_MP_TAC</a> <a s=137>CURVE_OVER_ALGCLOSED_TRANSCENDENTAL</a> <a s=16>THEN</a>
+      <a s=67>EXISTS_TAC</a> <t>`x:B`</t> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[];
+      <a s=21>MATCH_MP_TAC</a> <a s=92>FUNCTION_FIELD_FINITELY_GENERATED</a> <a s=16>THEN</a>
+      <a s=67>EXISTS_TAC</a> <t>`x:B`</t> <a s=16>THEN</a> <a s=120>ASM_MESON_TAC</a>[<a s=94>TRANSCENDENTAL_OVER_IN_CARRIER</a>];
+      <a s=21>MATCH_MP_TAC</a> <a s=138>CURVE_CONSTANTS_BASE_ALGCLOSED_TRANSCENDENTAL</a> <a s=16>THEN</a>
+      <a s=67>EXISTS_TAC</a> <t>`x:B`</t> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[]];
+    <a s=33>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>] <a s=139>CURVE_GENUS_CURVE</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+  <a s=52>DISCH_THEN</a>(<a s=77>CONJUNCTS_THEN2</a>
+   (<a s=61>X_CHOOSE_THEN</a> <t>`d0:(B-&gt;bool)frag`</t> <a s=91>STRIP_ASSUME_TAC</a>) (<a s=62>LABEL_TAC</a> <g>"idx"</g>)) <a s=16>THEN</a>
+  <a s=30>CONJ_TAC</a> <a s=31>THENL</a>
+   [<a s=67>EXISTS_TAC</a> <t>`d0:(B-&gt;bool)frag`</t> <a s=16>THEN</a> <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+    <a s=84>UNDISCH_TAC</a>
+     <t>`<a s=11>curve_divisor_degree</a> (k,l) (h:A-&gt;B) d0 <m c=2>-</m>
+      <m c=0>&amp;</m>(<a s=126>module_dimension</a> k
+         (<a s=123>submodule_generated</a> k (<a s=124>algebra_module</a> (k,l) h)
+           (<a s=125>curve_lspace</a> (k,l) h d0))) =
+      <m c=0>&amp;</m>(<a s=134>curve_genus</a> (k,l) h) <m c=2>-</m> <m c=0>&amp;</m>1`</t> <a s=16>THEN</a>
+    <m c=3>INT_ARITH_TAC</m>;
+    <a s=34>X_GEN_TAC</a> <t>`d:(B-&gt;bool)frag`</t> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a> <a s=30>CONJ_TAC</a> <a s=31>THENL</a>
+     [<a s=21>MATCH_MP_TAC</a> <a s=142>CURVE_OVER_LSPACE_FINITE</a> <a s=16>THEN</a> <a s=67>EXISTS_TAC</a> <t>`x:B`</t> <a s=16>THEN</a>
+      <a s=143>ASM_SMT_TAC</a>[<a s=94>TRANSCENDENTAL_OVER_IN_CARRIER</a>];
+      <a s=78>REMOVE_THEN</a> <g>"idx"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=79>SPEC</a> <t>`d:(B-&gt;bool)frag`</t>) <a s=16>THEN</a>
+      <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=93>ACCEPT_TAC</a> <a s=63>o</a> <a s=75>CONJUNCT2</a>)]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The genus theorems                                                        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=144>CURVE_BASE_CHANGE_GENUS_LE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v> <v>l</v> <v>k'</v> <v>l'</v> (<v>h</v>:A-&gt;B) (<v>h'</v>:C-&gt;D) (<v>i</v>:A-&gt;C) (<v>j</v>:B-&gt;D).
+        <a s=38>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <a s=7>/\</a>
+        <a s=38>field_extension</a> (<v>k</v>,<v>k'</v>) <v>i</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>l</v>,<v>l'</v>) <v>j</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>c</v>. <v>c</v> <a s=8>IN</a> <a s=39>ring_carrier</a> <v>k</v> <a s=5>==&gt;</a> <v>j</v>(<v>h</v> <v>c</v>) = <v>h'</v>(<v>i</v> <v>c</v>)) <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k</v> <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h</v> (<a s=39>ring_carrier</a> <v>k</v>)),<v>l</v>)
+                  <a s=47>I</a>) <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l'</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>)),<v>l'</v>)
+              <a s=47>I</a>) <a s=7>/\</a>
+        <a s=44>subfield_generated</a> <v>l'</v>
+         (<a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>) <a s=48>UNION</a> <a s=46>IMAGE</a> <v>j</v> (<a s=39>ring_carrier</a> <v>l</v>)) = <v>l'</v> <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k'</v> <a s=7>/\</a>
+        <a s=49>curve_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=49>curve_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v>
+        <a s=5>==&gt;</a> <a s=134>curve_genus</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <m c=4>&lt;=</m> <a s=134>curve_genus</a> (<v>k</v>,<v>l</v>) <v>h</v>`</t>,
+  <a s=14>REPEAT</a> <a s=15>GEN_TAC</a> <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=72>MAP_EVERY</a> <a s=55>ASSUME_TAC</a> <a s=63>o</a> <a s=148>CONJUNCTS</a>) <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>]
+    <a s=121>CURVE_GENUS_DIVISOR_FACTS_ALGCLOSED</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=62>LABEL_TAC</a> <g>"rl"</g> <a s=63>o</a> <a s=75>CONJUNCT2</a>) <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k':C ring`</t>; <t>`l':D ring`</t>; <t>`h':C-&gt;D`</t>]
+    <a s=121>CURVE_GENUS_DIVISOR_FACTS_ALGCLOSED</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=62>LABEL_TAC</a> <g>"rl'"</g> <a s=63>o</a> <a s=75>CONJUNCT2</a>) <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                 <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>]
+    <a s=37>CURVE_BASE_CHANGE_CANONICAL_LIFT</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+  <a s=52>DISCH_THEN</a>(<a s=61>X_CHOOSE_THEN</a> <t>`lp:(B-&gt;bool)-&gt;D-&gt;bool`</t> <a s=91>STRIP_ASSUME_TAC</a>) <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                 <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>;
+                 <t>`lp:(B-&gt;bool)-&gt;D-&gt;bool`</t>]
+    <a s=88>CURVE_BASE_CHANGE_SPECIALITY_ZERO_EXISTS</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+  <a s=52>DISCH_THEN</a>(<a s=61>X_CHOOSE_THEN</a> <t>`d:(B-&gt;bool)frag`</t> <a s=91>STRIP_ASSUME_TAC</a>) <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                 <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>;
+                 <t>`lp:(B-&gt;bool)-&gt;D-&gt;bool`</t>; <t>`d:(B-&gt;bool)frag`</t>]
+    <a s=82>CURVE_BASE_CHANGE_LIFT_DEGREE</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=73>STRIP_TAC</a> <a s=16>THEN</a>
+  <a s=78>REMOVE_THEN</a> <g>"rl"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=79>SPEC</a> <t>`d:(B-&gt;bool)frag`</t>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+  <a s=52>DISCH_THEN</a>(<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a> (<a s=62>LABEL_TAC</a> <g>"ia"</g>)) <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                 <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>;
+                 <t>`lp:(B-&gt;bool)-&gt;D-&gt;bool`</t>; <t>`d:(B-&gt;bool)frag`</t>]
+    <a s=149>CURVE_BASE_CHANGE_ELL_EQ</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+  <a s=78>REMOVE_THEN</a> <g>"rl'"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=79>SPEC</a>
+   <t>`<a s=12>frag_extend</a> (\<v>v</v>. <a s=13>frag_of</a> ((lp:(B-&gt;bool)-&gt;D-&gt;bool) <v>v</v>))
+                (d:(B-&gt;bool)frag)`</t>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=57>MP_TAC</a> <a s=63>o</a> <a s=75>CONJUNCT2</a>) <a s=16>THEN</a>
+  <a s=78>REMOVE_THEN</a> <g>"ia"</g> (<k>fun</k> th -&gt;
+    <a s=57>MP_TAC</a> <a href="#L569">th</a> <a s=16>THEN</a> <a s=57>MP_TAC</a>(<a s=79>SPEC</a> (<a s=150>rand</a>(<a s=151>lhs</a>(<a s=152>concl</a> <a href="#L569">th</a>))) <a s=153>INT_POS</a>)) <a s=16>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=154>GSYM</a> <a s=155>INT_OF_NUM_LE</a>] <a s=16>THEN</a> <m c=3>INT_ARITH_TAC</m>);;
+
+<k>let</k> <d s=156>CURVE_BASE_CHANGE_GENUS_GE</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v> <v>l</v> <v>k'</v> <v>l'</v> (<v>h</v>:A-&gt;B) (<v>h'</v>:C-&gt;D) (<v>i</v>:A-&gt;C) (<v>j</v>:B-&gt;D).
+        <a s=38>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <a s=7>/\</a>
+        <a s=38>field_extension</a> (<v>k</v>,<v>k'</v>) <v>i</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>l</v>,<v>l'</v>) <v>j</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>c</v>. <v>c</v> <a s=8>IN</a> <a s=39>ring_carrier</a> <v>k</v> <a s=5>==&gt;</a> <v>j</v>(<v>h</v> <v>c</v>) = <v>h'</v>(<v>i</v> <v>c</v>)) <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k</v> <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h</v> (<a s=39>ring_carrier</a> <v>k</v>)),<v>l</v>)
+                  <a s=47>I</a>) <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l'</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>)),<v>l'</v>)
+              <a s=47>I</a>) <a s=7>/\</a>
+        <a s=44>subfield_generated</a> <v>l'</v>
+         (<a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>) <a s=48>UNION</a> <a s=46>IMAGE</a> <v>j</v> (<a s=39>ring_carrier</a> <v>l</v>)) = <v>l'</v> <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k'</v> <a s=7>/\</a>
+        <a s=49>curve_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=49>curve_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v>
+        <a s=5>==&gt;</a> <a s=134>curve_genus</a> (<v>k</v>,<v>l</v>) <v>h</v> <m c=4>&lt;=</m> <a s=134>curve_genus</a> (<v>k'</v>,<v>l'</v>) <v>h'</v>`</t>,
+  <a s=14>REPEAT</a> <a s=15>GEN_TAC</a> <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=72>MAP_EVERY</a> <a s=55>ASSUME_TAC</a> <a s=63>o</a> <a s=148>CONJUNCTS</a>) <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>]
+    <a s=121>CURVE_GENUS_DIVISOR_FACTS_ALGCLOSED</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+  <a s=52>DISCH_THEN</a>(<a s=61>X_CHOOSE_THEN</a> <t>`d:(B-&gt;bool)frag`</t>
+   (<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a> (<a s=77>CONJUNCTS_THEN2</a> <a s=55>ASSUME_TAC</a>
+     (<a s=62>LABEL_TAC</a> <g>"ia"</g>))) <a s=63>o</a> <a s=74>CONJUNCT1</a>) <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k':C ring`</t>; <t>`l':D ring`</t>; <t>`h':C-&gt;D`</t>]
+    <a s=121>CURVE_GENUS_DIVISOR_FACTS_ALGCLOSED</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=52>DISCH_THEN</a>(<a s=62>LABEL_TAC</a> <g>"rl'"</g> <a s=63>o</a> <a s=75>CONJUNCT2</a>) <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                 <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>]
+    <a s=37>CURVE_BASE_CHANGE_CANONICAL_LIFT</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+  <a s=52>DISCH_THEN</a>(<a s=61>X_CHOOSE_THEN</a> <t>`lp:(B-&gt;bool)-&gt;D-&gt;bool`</t> <a s=91>STRIP_ASSUME_TAC</a>) <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                 <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>;
+                 <t>`lp:(B-&gt;bool)-&gt;D-&gt;bool`</t>; <t>`d:(B-&gt;bool)frag`</t>]
+    <a s=82>CURVE_BASE_CHANGE_LIFT_DEGREE</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=73>STRIP_TAC</a> <a s=16>THEN</a>
+  <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                 <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>;
+                 <t>`lp:(B-&gt;bool)-&gt;D-&gt;bool`</t>; <t>`d:(B-&gt;bool)frag`</t>]
+    <a s=149>CURVE_BASE_CHANGE_ELL_EQ</a>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+  <a s=78>REMOVE_THEN</a> <g>"rl'"</g> (<a s=57>MP_TAC</a> <a s=63>o</a> <a s=79>SPEC</a>
+   <t>`<a s=12>frag_extend</a> (\<v>v</v>. <a s=13>frag_of</a> ((lp:(B-&gt;bool)-&gt;D-&gt;bool) <v>v</v>))
+                (d:(B-&gt;bool)frag)`</t>) <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+  <a s=52>DISCH_THEN</a>(<k>fun</k> th -&gt; <k>let</k> th' = <a s=75>CONJUNCT2</a> <a href="#L621">th</a> <k>in</k>
+    <a s=57>MP_TAC</a> <a href="#L621">th'</a> <a s=16>THEN</a> <a s=57>MP_TAC</a>(<a s=79>SPEC</a> (<a s=150>rand</a>(<a s=151>lhs</a>(<a s=152>concl</a> <a href="#L621">th'</a>))) <a s=153>INT_POS</a>)) <a s=16>THEN</a>
+  <a s=78>REMOVE_THEN</a> <g>"ia"</g> <a s=57>MP_TAC</a> <a s=16>THEN</a>
+  <a s=17>REWRITE_TAC</a>[<a s=154>GSYM</a> <a s=155>INT_OF_NUM_LE</a>] <a s=16>THEN</a> <m c=3>INT_ARITH_TAC</m>);;
+
+<k>let</k> <d s=157>CURVE_BASE_CHANGE_GENUS_EQ</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>k</v> <v>l</v> <v>k'</v> <v>l'</v> (<v>h</v>:A-&gt;B) (<v>h'</v>:C-&gt;D) (<v>i</v>:A-&gt;C) (<v>j</v>:B-&gt;D).
+        <a s=38>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <a s=7>/\</a>
+        <a s=38>field_extension</a> (<v>k</v>,<v>k'</v>) <v>i</v> <a s=7>/\</a> <a s=38>field_extension</a> (<v>l</v>,<v>l'</v>) <v>j</v> <a s=7>/\</a>
+        (<a s=3>!</a><v>c</v>. <v>c</v> <a s=8>IN</a> <a s=39>ring_carrier</a> <v>k</v> <a s=5>==&gt;</a> <v>j</v>(<v>h</v> <v>c</v>) = <v>h'</v>(<v>i</v> <v>c</v>)) <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k</v> <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h</v> (<a s=39>ring_carrier</a> <v>k</v>)),<v>l</v>)
+                  <a s=47>I</a>) <a s=7>/\</a>
+        (<a s=41>?</a><v>x</v>. <a s=42>transcendental_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> <v>x</v> <a s=7>/\</a>
+             <a s=43>finite_extension</a>
+              (<a s=44>subfield_generated</a> <v>l'</v> (<v>x</v> <a s=45>INSERT</a> <a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>)),<v>l'</v>)
+              <a s=47>I</a>) <a s=7>/\</a>
+        <a s=44>subfield_generated</a> <v>l'</v>
+         (<a s=46>IMAGE</a> <v>h'</v> (<a s=39>ring_carrier</a> <v>k'</v>) <a s=48>UNION</a> <a s=46>IMAGE</a> <v>j</v> (<a s=39>ring_carrier</a> <v>l</v>)) = <v>l'</v> <a s=7>/\</a>
+        <a s=40>algebraically_closed_field</a> <v>k'</v> <a s=7>/\</a>
+        <a s=49>curve_over</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=7>/\</a> <a s=49>curve_over</a> (<v>k'</v>,<v>l'</v>) <v>h'</v>
+        <a s=5>==&gt;</a> <a s=134>curve_genus</a> (<v>k'</v>,<v>l'</v>) <v>h'</v> = <a s=134>curve_genus</a> (<v>k</v>,<v>l</v>) <v>h</v>`</t>,
+  <a s=14>REPEAT</a> <a s=15>GEN_TAC</a> <a s=16>THEN</a> <a s=19>DISCH_TAC</a> <a s=16>THEN</a>
+  <a s=21>MATCH_MP_TAC</a>(<a s=158>ARITH_RULE</a> <t>`(m:num) <m c=4>&lt;=</m> n <a s=7>/\</a> n <m c=4>&lt;=</m> m <a s=5>==&gt;</a> m = n`</t>) <a s=16>THEN</a>
+  <a s=30>CONJ_TAC</a> <a s=31>THENL</a>
+   [<a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                   <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>]
+      <a s=144>CURVE_BASE_CHANGE_GENUS_LE</a>);
+    <a s=57>MP_TAC</a>(<a s=58>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k':C ring`</t>; <t>`l':D ring`</t>;
+                   <t>`h:A-&gt;B`</t>; <t>`h':C-&gt;D`</t>; <t>`i:A-&gt;C`</t>; <t>`j:B-&gt;D`</t>]
+      <a s=156>CURVE_BASE_CHANGE_GENUS_GE</a>)] <a s=16>THEN</a>
+  <a s=60>ASM_REWRITE_TAC</a>[]);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[542,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[619,"curveplace.ml.html"],[633,"curveresidue.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[575,"curvedivisor.ml.html"],[2954,"../../hol-light/Library/frag.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[570,"curvecurve.ml.html"],[545,"curvebcplaces.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3026,"../../hol-light/class.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3053,"../../hol-light/meson.ml.html"],[3030,"../../hol-light/equal.ml.html"],[529,"curveadeles.ml.html"],[589,"curvegenus.ml.html"],[3045,"../../hol-light/int.ml.html"],[3065,"../../hol-light/realax.ml.html"],[2573,"ratfuncplaces.ml.html"],[3070,"../../hol-light/smt.ml.html"],[536,"curvebcalgclosed.ml.html"],[544,"curvebcnewplaces.ml.html"],[2772,"../Library/modules.ml.html"],[607,"curvelspace.ml.html"],[3017,"../../hol-light/arith.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[646,"curveweil.ml.html"],[623,"curvepoles.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,29,0],[2,907,115],[3,244,70],[4,57,68],[3,159,69],[5,43,37],[3,98,68],[6,39,680],[7,30,1464],[7,17266,1518],[8,32,52],[9,218,58],[9,19,53],[2,183,16],[2,518,65],[2,134,8],[10,666,55],[11,91,14],[2,432,57],[2,466,61],[2,582,73],[7,17311,1300],[9,232,33],[9,279,38],[9,238,34],[8,103,7],[8,135,11],[8,107,8],[6,63,4],[2,538,67],[2,134,9],[10,732,73],[2,177,14],[2,472,62],[2,392,50],[10,738,76],[1,55,1],[12,1586,695],[13,45,2673],[12,8752,714],[3,326,71],[12,4822,705],[12,4209,701],[12,294,694],[6,81,684],[6,145,698],[14,22,18],[6,91,686],[15,32,20],[4,68,69],[3,429,74],[2,639,79],[2,218,25],[2,629,76],[2,249,32],[2,705,92],[2,446,58],[3,294,36],[16,2372,21],[10,675,59],[2,642,80],[2,244,31],[17,28,7],[10,644,46],[18,302,39],[18,418,57],[2,474,64],[2,285,40],[17,24,5],[19,501,17],[20,541,57],[2,192,19],[2,688,89],[3,124,13],[3,136,14],[21,981,71],[2,620,75],[2,291,41],[3,249,31],[2,350,46],[22,333,39],[1,137,2],[5,263,8],[2,458,60],[15,31,0],[7,21836,1442],[2,273,38],[1,206,3],[23,61,46],[12,4683,703],[2,671,85],[15,1093,18],[2,337,45],[12,4903,283],[24,1444,17],[2,762,100],[12,12068,541],[2,473,63],[23,2492,41],[9,25,55],[25,87,568],[26,397,242],[9,245,35],[27,2414,76],[7,17307,1299],[1,289,4],[3,481,75],[28,1873,61],[11,181,27],[2,404,53],[29,2080,25],[30,1678,12],[2,407,54],[22,66,7],[17,22,4],[8,175,15],[18,165,18],[3,263,32],[2,366,47],[21,979,70],[1,447,5],[31,4398,608],[31,813,595],[31,490,592],[32,32,25],[31,7187,617],[25,105,570],[33,49,270],[34,2659,1253],[25,122,571],[26,1764,255],[33,842,281],[34,2662,1254],[35,73,71],[9,16,52],[12,11806,718],[36,48,0],[36,72,2],[35,4923,67],[25,701,332],[25,2327,496],[15,984,13],[28,1875,62],[1,515,6],[25,75,564],[33,274,273],[37,44795,2797],[3,152,16],[30,2481,27],[20,410,41],[22,24,1],[20,492,52],[25,526,247],[22,373,43],[25,516,237],[1,573,7],[1,626,8],[25,2159,492]];window.HOLDOC_SETS=[[101,102],[127,128,129],[130,131,132,133],[140,141],[145,146,147]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

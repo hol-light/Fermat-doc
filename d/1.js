@@ -1,0 +1,1 @@
+HOLDOC.defs(1,[["theorem","NUMSEG_LT_SUC_INSERT","|- !n. {k:num | k < SUC n} = n INSERT {k | k < n}","ANT/algmisc_lemmas.ml:9"],["theorem","REAL_POW_EQ_EXPONENT_LT1","|- !x:real m n. &0 < x /\\ x < &1 /\\ x pow m = x pow n ==> m = n","ANT/algmisc_lemmas.ml:13"]]);

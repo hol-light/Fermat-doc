@@ -1,0 +1,1 @@
+HOLDOC.defs(2702,[["theorem","FINITE_LOCAL_ALGEBRA_ADICALLY_COMPLETE","|- !(l:L ring) (t:B ring) k m.\n        noetherian_ring l /\\ maximal_ideal l m /\\ adically_complete l m /\\\n        finite_algebra (l,t) k /\\ local_ring t\n        ==> adically_complete t {x | x IN ring_carrier t /\\ ~ring_unit t x}","FLT/twringcomplete.ml:28"]]);

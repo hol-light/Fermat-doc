@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/mg_tatevelu_sums.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/mg_tatevelu_sums.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/mg_tatevelu_sums.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (7)</summary><ul class="outline"><li class="k-value"><a href="#L41" title="mg_tatevelu_sums_saved_interface">mg_tatevelu_sums_saved_interface</a></li>
+<li class="k-value"><a href="#L42" title="mg_tatevelu_sums_saved_tie">mg_tatevelu_sums_saved_tie</a></li>
+<li class="k-theorem"><a href="#L53" title="EC_CURVE_EQ_OF_TWO_POINTS">EC_CURVE_EQ_OF_TWO_POINTS</a></li>
+<li class="k-theorem"><a href="#L82" title="MODULAR_TATEBASE_FORM">MODULAR_TATEBASE_FORM</a></li>
+<li class="k-theorem"><a href="#L107" title="MODULAR_TORICPOINT_IN_CARRIER">MODULAR_TORICPOINT_IN_CARRIER</a></li>
+<li class="k-theorem"><a href="#L125" title="MODULAR_TORICPOINT_FST_EQ">MODULAR_TORICPOINT_FST_EQ</a></li>
+<li class="k-theorem"><a href="#L138" title="RING_ORBIT_POW_NE">RING_ORBIT_POW_NE</a></li></ul></details>
+<details open><summary>Loads (3)</summary><ul><li><a href="mg_tate_torsion.ml.html">FLT/mg_tate_torsion.ml</a></li><li><a href="modcurve_toricorbit.ml.html">FLT/modcurve_toricorbit.ml</a></li><li><a href="../Elliptic/veluq.ml.html">Elliptic/veluq.ml</a></li></ul></details>
+<details><summary>Loaded by (3)</summary><ul><li><a href="mg_tatevelu_orbit.ml.html">FLT/mg_tatevelu_orbit.ml</a></li><li><a href="mg_x0moduli_model.ml.html">FLT/mg_x0moduli_model.ml</a></li><li><a href="mg_x0node_glue_bfin.ml.html">FLT/mg_x0node_glue_bfin.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="160"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Velu's maps at the toric points of the Tate curve as sums over an orbit.  *)</c>
+<c>(*                                                                           *)</c>
+<c>(* For a field k, an element w of odd order l = 2 n + 1 &gt;= 3 and the Tate    *)</c>
+<c>(* curve E = modular_tatebase k m over the Laurent series, the points        *)</c>
+<c>(* T(w^i) = modular_toricpoint k m (w^i), i = 1..n, are a half system of     *)</c>
+<c>(* the subgroup of order l of the toric points. For a toric point T(c)       *)</c>
+<c>(* with c^l &lt;&gt; 1 Velu's coordinates ec_velu_xs, ec_velu_ys at that set are   *)</c>
+<c>(*                                                                           *)</c>
+<c>(*   sum over j &lt; l of T(c w^j)  -  sum over 1 &lt;= j &lt; l of T(w^j)            *)</c>
+<c>(*                                                                           *)</c>
+<c>(* in the first and in the second coordinate, as soon as T(c) + T(w^j) =     *)</c>
+<c>(* T(c w^j) on E (MODULAR_TATEBASE_VELU_TORIC_OF_ADD). That holds over       *)</c>
+<c>(* every field when c and w are powers of one element                        *)</c>
+<c>(* (MODULAR_TATEBASE_VELU_TORIC_POW, from MODULAR_TATEPT_CHORD_ADD) and in   *)</c>
+<c>(* characteristic 0 for every c (MODULAR_TATEBASE_VELU_TORIC_CHAR_ZERO,      *)</c>
+<c>(* from MODULAR_TATEBASE_TORICPOINT_ADD; at level 1 it is                    *)</c>
+<c>(* MODULAR_VELU_TORICPOINT_EQ_SUM_RANGE_SUB_SUM_ICO).                        *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Section 1: a sum over 1 &lt;= j &lt; 2 n + 1 as a sum of pairs j, 2 n + 1 - j   *)</c>
+<c>(* (RING_SUM_HALF_PAIRS, RING_SUM_ORBIT_PAIRS); Velu's coordinates at a      *)</c>
+<c>(* point off the summing set as the point plus the pair sums of its          *)</c>
+<c>(* translates, over every field (EC_VELU_XS_YS_SUM_PAIRS, by VLA_ORBIT_XY    *)</c>
+<c>(* termwise); two Weierstrass curves with the same a1, a2, a3 that share     *)</c>
+<c>(* two points with different x are equal (EC_CURVE_EQ_OF_TWO_POINTS).        *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Section 2: the Tate curve. Its normal form (MODULAR_TATEBASE_FORM), the   *)</c>
+<c>(* first coordinates of two toric points (MODULAR_TORICPOINT_FST_EQ), the    *)</c>
+<c>(* negative of a toric point of a root of unity, the core and its two        *)</c>
+<c>(* instances.                                                                *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Numeral priority: num, pinned after the needs lines; the interface is     *)</c>
+<c>(* restored at the end.                                                      *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 5 of the 14 theorems of this file are kept.   *)</c>
+
+<a s=0>needs</a> <a href="mg_tate_torsion.ml.html"><g>"FLT/mg_tate_torsion.ml"</g></a>;;
+<a s=0>needs</a> <a href="modcurve_toricorbit.ml.html"><g>"FLT/modcurve_toricorbit.ml"</g></a>;;
+<a s=0>needs</a> <a href="../Elliptic/veluq.ml.html"><g>"Elliptic/veluq.ml"</g></a>;;
+
+<k>let</k> <d s=1>mg_tatevelu_sums_saved_interface</d> = !<a s=2>the_interface</a>;;
+<k>let</k> <d s=3>mg_tatevelu_sums_saved_tie</d> = !<a s=4>type_invention_error</a>;;
+<a s=5>prioritize_num</a>();;
+<a s=4>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Section 1. General lemmas.                                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* Two Weierstrass curves with the same a1, a2, a3 that share two points     *)</c>
+<c>(* with different first coordinates are equal.                               *)</c>
+
+<k>let</k> <d s=6>EC_CURVE_EQ_OF_TWO_POINTS</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a><v>f</v> <v>a1</v> <v>a2</v> <v>a3</v> <v>a4</v> <v>a6</v> <v>b4</v> <v>b6</v> <v>x1</v> <v>y1</v> <v>x2</v> <v>y2</v>:A.
+        <a s=9>field</a> <v>f</v> <a s=10>/\</a>
+        <v>a1</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>f</v> <a s=10>/\</a> <v>a2</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>f</v> <a s=10>/\</a> <v>a3</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>f</v> <a s=10>/\</a>
+        <v>a4</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>f</v> <a s=10>/\</a> <v>a6</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>f</v> <a s=10>/\</a>
+        <v>b4</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>f</v> <a s=10>/\</a> <v>b6</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>f</v> <a s=10>/\</a>
+        <a s=13>ec_curve</a>(<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (SOME(<v>x1</v>,<v>y1</v>)) <a s=10>/\</a>
+        <a s=13>ec_curve</a>(<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>b4</v>,<v>b6</v>) (SOME(<v>x1</v>,<v>y1</v>)) <a s=10>/\</a>
+        <a s=13>ec_curve</a>(<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>a4</v>,<v>a6</v>) (SOME(<v>x2</v>,<v>y2</v>)) <a s=10>/\</a>
+        <a s=13>ec_curve</a>(<v>f</v>,<v>a1</v>,<v>a2</v>,<v>a3</v>,<v>b4</v>,<v>b6</v>) (SOME(<v>x2</v>,<v>y2</v>)) <a s=10>/\</a>
+        <a s=14>~</a>(<v>x1</v> = <v>x2</v>)
+        <a s=15>==&gt;</a> <v>a4</v> = <v>b4</v> <a s=10>/\</a> <v>a6</v> = <v>b6</v>`</t>,
+  <a s=16>REPEAT</a> <a s=17>GEN_TAC</a> <a s=18>THEN</a> <a s=19>REWRITE_TAC</a>[<a s=20>ec_curve</a>] <a s=18>THEN</a> <a s=21>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=22>SUBGOAL_THEN</a>
+   <t>`<a s=23>ring_mul</a> f (<a s=24>ring_sub</a> f a4 b4) (<a s=24>ring_sub</a> f x1 x2):A = <a s=25>ring_0</a> f`</t>
+  <a s=26>MP_TAC</a> <a s=27>THENL</a> [<a s=28>RING_TAC</a>; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=30>ASM_SIMP_TAC</a>[<a s=31>INTEGRAL_DOMAIN_MUL_EQ_0</a>; <a s=32>FIELD_IMP_INTEGRAL_DOMAIN</a>;
+               <a s=33>RING_SUB</a>; <a s=34>RING_SUB_EQ_0</a>] <a s=18>THEN</a>
+  <a s=35>DISCH_TAC</a> <a s=18>THEN</a>
+  <a s=22>SUBGOAL_THEN</a> <t>`a4:A = b4`</t> <a s=36>SUBST_ALL_TAC</a> <a s=27>THENL</a>
+   [<a s=37>ASM_MESON_TAC</a>[]; <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=19>REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=28>RING_TAC</a>);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Section 2: the toric points of the Tate curve.                            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* The Tate curve at level p has a1 = 1 and a2 = a3 = 0.                     *)</c>
+
+<k>let</k> <d s=38>MODULAR_TATEBASE_FORM</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>k</v>:A ring) <v>p</v>.
+     <a s=9>field</a> <v>k</v> <a s=10>/\</a> <a s=14>~</a>(<v>p</v> = 0)
+     <a s=15>==&gt;</a> <a s=39>?</a><v>a4</v> <v>a6</v>.
+           <v>a4</v> <a s=11>IN</a> <a s=12>ring_carrier</a>(<a s=40>laurent_field</a> <v>k</v>) <a s=10>/\</a>
+           <v>a6</v> <a s=11>IN</a> <a s=12>ring_carrier</a>(<a s=40>laurent_field</a> <v>k</v>) <a s=10>/\</a>
+           <a s=41>modular_tatebase</a> <v>k</v> <v>p</v> =
+           (<a s=40>laurent_field</a> <v>k</v>,<a s=42>ring_1</a>(<a s=40>laurent_field</a> <v>k</v>),<a s=25>ring_0</a>(<a s=40>laurent_field</a> <v>k</v>),
+            <a s=25>ring_0</a>(<a s=40>laurent_field</a> <v>k</v>),<v>a4</v>,<v>a6</v>)`</t>,
+  <a s=16>REPEAT</a> <a s=21>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=26>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:A ring`</t>; <t>`p:num`</t>] <a s=44>RING_HOMOMORPHISM_LAURENT_QEXPAND</a>) <a s=18>THEN</a>
+  <a s=45>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=35>DISCH_TAC</a> <a s=18>THEN</a>
+  <a s=46>MAP_EVERY</a> <a s=47>EXISTS_TAC</a>
+   [<t>`<a s=48>laurent_qexpand</a> k p (<a s=49>laurent_ofint</a> (k:A ring) <a s=50>modular_tatea4</a>)`</t>;
+    <t>`<a s=48>laurent_qexpand</a> k p (<a s=49>laurent_ofint</a> (k:A ring) <a s=51>modular_tatea6</a>)`</t>] <a s=18>THEN</a>
+  <a s=19>REWRITE_TAC</a>[<a s=52>modular_tatebase</a>; <a s=53>PAIR_EQ</a>] <a s=18>THEN</a>
+  <a s=54>FIRST_ASSUM</a>(<k>fun</k> th -&gt;
+    <a s=19>REWRITE_TAC</a>[<a s=55>MATCH_MP</a> <a s=56>RING_HOMOMORPHISM_0</a> <a href="#L98">th</a>;
+                <a s=55>MATCH_MP</a> <a s=57>RING_HOMOMORPHISM_1</a> <a href="#L98">th</a>]) <a s=18>THEN</a>
+  <a s=58>CONJ_TAC</a> <a s=18>THEN</a> <a s=59>MATCH_MP_TAC</a> <a s=60>RING_HOMOMORPHISM_IN_CARRIER</a> <a s=18>THEN</a>
+  <a s=47>EXISTS_TAC</a> <t>`<a s=40>laurent_field</a>(k:A ring)`</t> <a s=18>THEN</a>
+  <a s=30>ASM_SIMP_TAC</a>[<a s=61>LAURENT_OFINT_CARRIER</a>]);;
+
+<c>(* The coordinates of a toric point are Laurent series.                      *)</c>
+
+<k>let</k> <d s=62>MODULAR_TORICPOINT_IN_CARRIER</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>k</v>:A ring) <v>p</v> <v>c</v>.
+     <a s=9>field</a> <v>k</v> <a s=10>/\</a> <v>c</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>k</v>
+     <a s=15>==&gt;</a> <a s=63>FST</a>(<a s=64>modular_toricpoint</a> <v>k</v> <v>p</v> <v>c</v>) <a s=11>IN</a> <a s=12>ring_carrier</a>(<a s=40>laurent_field</a> <v>k</v>) <a s=10>/\</a>
+         <a s=65>SND</a>(<a s=64>modular_toricpoint</a> <v>k</v> <v>p</v> <v>c</v>) <a s=11>IN</a> <a s=12>ring_carrier</a>(<a s=40>laurent_field</a> <v>k</v>)`</t>,
+  <a s=16>REPEAT</a> <a s=17>GEN_TAC</a> <a s=18>THEN</a> <a s=21>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=26>MP_TAC</a>(<a s=43>ISPECL</a> [<t>`k:A ring`</t>; <t>`p:num`</t>; <t>`c:A`</t>; <t>`0`</t>] <a s=66>MODULAR_TATEPS_LAURENT</a>) <a s=18>THEN</a>
+  <a s=19>REWRITE_TAC</a>[] <a s=18>THEN</a> <a s=67>DISCH_THEN</a>(<a s=68>SUBST1_TAC</a> <a s=69>o</a> <a s=70>SYM</a>) <a s=18>THEN</a> <a s=19>REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=54>FIRST_ASSUM</a>(<a s=26>MP_TAC</a> <a s=69>o</a> <a s=71>CONJUNCT2</a> <a s=69>o</a> <a s=55>MATCH_MP</a> <a s=72>LAURENT_FIELD</a>) <a s=18>THEN</a>
+  <a s=19>REWRITE_TAC</a>[<a s=73>ring_monomorphism</a>] <a s=18>THEN</a>
+  <a s=67>DISCH_THEN</a>(<a s=74>ASSUME_TAC</a> <a s=69>o</a> <a s=75>CONJUNCT1</a>) <a s=18>THEN</a>
+  <a s=58>CONJ_TAC</a> <a s=18>THEN</a> <a s=59>MATCH_MP_TAC</a> <a s=60>RING_HOMOMORPHISM_IN_CARRIER</a> <a s=18>THEN</a>
+  <a s=47>EXISTS_TAC</a> <t>`<a s=76>powser_ring</a> (k:A ring) (:1)`</t> <a s=18>THEN</a>
+  <a s=30>ASM_SIMP_TAC</a>[<a s=77>MODULAR_TATEPS_IN_CARRIER</a>]);;
+
+<c>(* Two toric points with the same first coordinate: the parameters are       *)</c>
+<c>(* equal or inverse to each other.                                           *)</c>
+
+<k>let</k> <d s=78>MODULAR_TORICPOINT_FST_EQ</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>k</v>:A ring) <v>p</v> <v>c</v> <v>d</v>.
+     <a s=9>field</a> <v>k</v> <a s=10>/\</a> <v>c</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>k</v> <a s=10>/\</a> <v>d</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>k</v> <a s=10>/\</a>
+     <a s=14>~</a>(<v>c</v> = <a s=42>ring_1</a> <v>k</v>) <a s=10>/\</a> <a s=14>~</a>(<v>d</v> = <a s=42>ring_1</a> <v>k</v>) <a s=10>/\</a>
+     <a s=63>FST</a>(<a s=64>modular_toricpoint</a> <v>k</v> <v>p</v> <v>c</v>) = <a s=63>FST</a>(<a s=64>modular_toricpoint</a> <v>k</v> <v>p</v> <v>d</v>)
+     <a s=15>==&gt;</a> <v>c</v> = <v>d</v> <a s=79>\/</a> <a s=23>ring_mul</a> <v>k</v> <v>c</v> <v>d</v> = <a s=42>ring_1</a> <v>k</v>`</t>,
+  <a s=16>REPEAT</a> <a s=21>STRIP_TAC</a> <a s=18>THEN</a> <a s=59>MATCH_MP_TAC</a> <a s=80>MODULAR_TORIC_CONST_INJ</a> <a s=18>THEN</a>
+  <a s=45>ASM_REWRITE_TAC</a>[] <a s=18>THEN</a>
+  <a s=81>FIRST_X_ASSUM</a>(<a s=26>MP_TAC</a> <a s=69>o</a> <a s=82>AP_TERM</a> <t>`<a s=83>laurent_coeff</a> (k:A ring) (<m c=0>&amp;</m>0)`</t>) <a s=18>THEN</a>
+  <a s=30>ASM_SIMP_TAC</a>[<a s=86>MODULAR_TORICPOINT_FST_COEFF_ZERO</a>]);;
+
+<c>(* If w^l = 1 and c^l &lt;&gt; 1, then c w^j is not 1 and c is not w^j.            *)</c>
+
+<k>let</k> <d s=87>RING_ORBIT_POW_NE</d> = <a s=7>prove</a>
+ (<t>`<a s=8>!</a>(<v>r</v>:A ring) <v>w</v> <v>c</v> <v>l</v> <v>j</v>.
+     <v>w</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>r</v> <a s=10>/\</a> <v>c</v> <a s=11>IN</a> <a s=12>ring_carrier</a> <v>r</v> <a s=10>/\</a>
+     <a s=88>ring_pow</a> <v>r</v> <v>w</v> <v>l</v> = <a s=42>ring_1</a> <v>r</v> <a s=10>/\</a> <a s=14>~</a>(<a s=88>ring_pow</a> <v>r</v> <v>c</v> <v>l</v> = <a s=42>ring_1</a> <v>r</v>)
+     <a s=15>==&gt;</a> <a s=14>~</a>(<a s=23>ring_mul</a> <v>r</v> <v>c</v> (<a s=88>ring_pow</a> <v>r</v> <v>w</v> <v>j</v>) = <a s=42>ring_1</a> <v>r</v>) <a s=10>/\</a>
+         <a s=14>~</a>(<v>c</v> = <a s=88>ring_pow</a> <v>r</v> <v>w</v> <v>j</v>)`</t>,
+  <a s=16>REPEAT</a> <a s=17>GEN_TAC</a> <a s=18>THEN</a> <a s=21>STRIP_TAC</a> <a s=18>THEN</a>
+  <a s=22>SUBGOAL_THEN</a> <t>`<a s=88>ring_pow</a> r (<a s=88>ring_pow</a> r w j) l:A = <a s=42>ring_1</a> r`</t> <a s=74>ASSUME_TAC</a> <a s=27>THENL</a>
+   [<a s=30>ASM_SIMP_TAC</a>[<a s=89>RING_POW_POW</a>] <a s=18>THEN</a> <a s=90>ONCE_REWRITE_TAC</a>[<a s=91>MULT_SYM</a>] <a s=18>THEN</a>
+    <a s=30>ASM_SIMP_TAC</a>[<a s=92>RING_POW_MUL</a>; <a s=93>RING_POW_ONE</a>];
+    <a s=29>ALL_TAC</a>] <a s=18>THEN</a>
+  <a s=58>CONJ_TAC</a> <a s=27>THENL</a>
+   [<a s=67>DISCH_THEN</a>(<a s=26>MP_TAC</a> <a s=69>o</a> <a s=82>AP_TERM</a> <t>`\<v>x</v>:A. <a s=88>ring_pow</a> r <v>x</v> l`</t>) <a s=18>THEN</a>
+    <a s=19>REWRITE_TAC</a>[<a s=93>RING_POW_ONE</a>] <a s=18>THEN</a>
+    <a s=30>ASM_SIMP_TAC</a>[<a s=94>RING_MUL_POW</a>; <a s=95>RING_POW</a>; <a s=96>RING_MUL_RID</a>];
+    <a s=67>DISCH_THEN</a> <a s=36>SUBST_ALL_TAC</a> <a s=18>THEN</a> <a s=37>ASM_MESON_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The interface and the type invention flag of the caller again.            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<a s=2>the_interface</a> := <a s=1>mg_tatevelu_sums_saved_interface</a>;;
+<a s=4>type_invention_error</a> := <a s=3>mg_tatevelu_sums_saved_tie</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[1830,""],[3061,"../../hol-light/printer.ml.html"],[3060,"../../hol-light/preterm.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3068,"../../hol-light/sets.ml.html"],[72,"../Elliptic/ecgroup.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3053,"../../hol-light/meson.ml.html"],[973,"laurentfield.ml.html"],[2471,"modcurve_tateslots.ml.html"],[2396,"modcurve_phi.ml.html"],[2373,"modcurve_laurent.ml.html"],[2468,"modcurve_tateformal.ml.html"],[3058,"../../hol-light/pair.ml.html"],[3029,"../../hol-light/drule.ml.html"],[2470,"modcurve_tateorigin.ml.html"],[1825,"mg_tate_torsion.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3045,"../../hol-light/int.ml.html"],[3017,"../../hol-light/arith.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,41,0],[2,99,23],[1,42,1],[3,27,2],[4,48,0],[1,53,2],[5,907,115],[6,244,70],[7,5369,2704],[6,98,68],[8,39,680],[7,45,2673],[9,40,70],[6,429,74],[6,159,69],[5,183,16],[5,518,65],[5,134,8],[10,666,55],[9,39,2],[5,688,89],[5,705,92],[7,65,2678],[7,69,2679],[7,49,2674],[5,446,58],[5,134,9],[7,9916,940],[5,177,14],[10,738,76],[7,5417,584],[7,5723,610],[7,109,14],[7,360,54],[5,432,57],[5,407,54],[11,979,70],[1,82,3],[6,326,71],[12,46,50],[13,197,28],[7,53,2675],[6,294,36],[14,213,2],[10,675,59],[5,192,19],[5,474,64],[15,375,42],[16,113,19],[16,58,15],[16,65,16],[13,196,9],[17,73,16],[5,273,38],[18,501,17],[7,6288,653],[7,6292,654],[5,538,67],[5,582,73],[7,6282,652],[19,1292,11],[1,107,4],[17,68,70],[13,268,29],[17,71,71],[20,93,6],[5,639,79],[5,404,53],[21,28,7],[22,66,7],[6,136,14],[12,302,20],[7,6150,634],[5,249,32],[6,124,13],[7,23888,2775],[20,82,5],[1,125,5],[6,373,72],[20,217,13],[5,698,91],[22,57,5],[12,57,53],[23,87,568],[4,397,242],[13,360,14],[1,138,6],[7,718,2684],[7,768,115],[10,670,57],[24,166,24],[7,759,114],[7,744,112],[7,774,116],[7,721,107],[7,174,25]];window.HOLDOC_SETS=[[84,85]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

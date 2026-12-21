@@ -1,0 +1,1 @@
+HOLDOC.defs(927,[["theorem","IHARA_EXISTS_IDEMPOTENT_SPLITTING_OF_FINITE","|- !(r:A ring) (b:B ring) h m.\n        noetherian_ring r /\\ maximal_ideal r m /\\ adically_complete r m /\\\n        finite_algebra (r,b) h\n        ==> ?n e mb. ihara_idempotent_splitting b n e mb","FLT/iharasplit.ml:34"]]);

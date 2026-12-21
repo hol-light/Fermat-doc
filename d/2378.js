@@ -1,0 +1,1 @@
+HOLDOC.defs(2378,[["value","modcurve_laurentintfrob_saved_interface","","FLT/modcurve_laurentintfrob.ml:204"],["theorem","LAURENT_QEXPAND_T","|- !(k:A ring) (n:num).\n     field k /\\ ~(n = 0)\n     ==> laurent_qexpand k n (laurent_t k) =\n         ring_pow (laurent_field k) (laurent_t k) n","FLT/modcurve_laurentintfrob.ml:212"]]);

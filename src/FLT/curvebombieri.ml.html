@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/curvebombieri.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/curvebombieri.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/curvebombieri.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (1)</summary><ul class="outline"><li class="k-value"><a href="#L134" title="CURVE_FROBENIUS_ENDO_RAMIFICATION_INDEX">CURVE_FROBENIUS_ENDO_RAMIFICATION_INDEX</a></li></ul></details>
+<details open><summary>Loads (8)</summary><ul><li><a href="curveplace.ml.html">FLT/curveplace.ml</a></li><li><a href="curvelspace.ml.html">FLT/curvelspace.ml</a></li><li><a href="curvedegree.ml.html">FLT/curvedegree.ml</a></li><li><a href="curveconstgenus.ml.html">FLT/curveconstgenus.ml</a></li><li><a href="curveconstdiff.ml.html">FLT/curveconstdiff.ml</a></li><li><a href="curveconstfieldext.ml.html">FLT/curveconstfieldext.ml</a></li><li><a href="curvefrobendo.ml.html">FLT/curvefrobendo.ml</a></li><li><a href="../../hol-light/Library/fieldtheory.ml.html">Library/fieldtheory.ml</a></li></ul></details>
+<details><summary>Loaded by (2)</summary><ul><li><a href="curvecharpoly.ml.html">FLT/curvecharpoly.ml</a></li><li><a href="mg_lat_compare.ml.html">FLT/mg_lat_compare.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="293"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* The Bombieri bound for curves over finite fields.                         *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The Bombieri bound in three theorems: CURVE_STEPANOV_FUNCTION_EXISTS,     *)</c>
+<c>(* CURVE_DEGREE_ONE_PLACES_LT and CURVE_PLACES_DIVISOR_SUM_LT_EVEN. Then     *)</c>
+<c>(* TENSOR_RING_FIELD_SEPARABLE, CURVE_FROBENIUS_ENDO_RESTRICT_INJECTIVE and  *)</c>
+<c>(* CURVE_FROBENIUS_ENDO_RAMIFICATION_INDEX. The helpers CURVE_STEPANOV_X     *)</c>
+<c>(* stand before CURVE_STEPANOV_FUNCTION_EXISTS;                              *)</c>
+<c>(* CURVE_FROBENIUS_ENDO_ORD_FIXED and CURVE_FROBENIUS_ENDO_STEPANOV are      *)</c>
+<c>(* steps in the proof of CURVE_FROBENIUS_ENDO_FIXED_PLACES_LT, which has the *)</c>
+<c>(* helpers CURVE_ORD_POW_ADD_1_SUB_1,                                        *)</c>
+<c>(* CURVE_FROBENIUS_ENDO_FIXED_PLACE_RESIDUE and                              *)</c>
+<c>(* CURVE_FROBENIUS_ENDO_FIXED_PLACE_CHAR before it; the helpers              *)</c>
+<c>(* CURVE_BOMBIERI_GAP_BOUND, CURVE_LSPACE_MULTIPLE_PLACE_DIMENSION (with     *)</c>
+<c>(* perfect_field k in place of FINITE k) and CURVE_LSPACE_ZEROS_CARD_LE      *)</c>
+<c>(* stand before CURVE_DEGREE_ONE_PLACES_LT and are shared with               *)</c>
+<c>(* CURVE_FROBENIUS_ENDO_FIXED_PLACES_LT.                                     *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route of CURVE_STEPANOV_FUNCTION_EXISTS: q = #k = q0^2, Q a place of      *)</c>
+<c>(* degree 1 and m &lt; q0. The dimension ell(jQ) of L(jQ) is at most the number *)</c>
+<c>(* of b &lt;= j with some u_b in L(bQ) of order -b at Q (CURVE_STEPANOV_JUMPS,  *)</c>
+<c>(* by CURVE_STEPANOV_CARDLE). Counting (CURVE_STEPANOV_COUNT, with           *)</c>
+<c>(* CURVE_STEPANOV_LSUB, CURVE_STEPANOV_LSUM, CURVE_STEPANOV_LMUL and         *)</c>
+<c>(* CURVE_STEPANOV_LPOWQ) gives c_b in L(nQ), not all 0, with sum_b u_b^q0    *)</c>
+<c>(* c_b = 0 when ell((q0 m + n)Q) &lt; ell(mQ) ell(nQ). Then x = sum_b u_b       *)</c>
+<c>(* c_b^q0 is in L((m + q0 n)Q) and is nonzero, since its terms have distinct *)</c>
+<c>(* orders -b + q0 ord(c_b) at Q (CURVE_STEPANOV_ORDEQ,                       *)</c>
+<c>(* CURVE_STEPANOV_DISTINCT). By Frobenius (CURVE_STEPANOV_FROB), x^q0 =      *)</c>
+<c>(* sum_b u_b^q0 (c_b^q - c_b), and at each other place w of degree 1 every   *)</c>
+<c>(* term has order &gt;= 1 (CURVE_STEPANOV_RESID, CURVE_STEPANOV_TERM), so ord_w *)</c>
+<c>(* x &gt; 0 (CURVE_STEPANOV_ORDSUM).                                            *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route of CURVE_DEGREE_ONE_PLACES_LT: q = #k = q0^2 and (g + 1)^4 &lt; q, so  *)</c>
+<c>(* (g + 1)^2 &lt; q0; fix a place Q of degree 1. The dimensions ell(NQ) step by *)</c>
+<c>(* 0 or 1, jumps add, and ell(NQ) = N + 1 - g for large N, so every gap is   *)</c>
+<c>(* at most 2g - 1 (CURVE_BOMBIERI_GAP_BOUND) and ell(NQ) = N + 1 - g for 2g  *)</c>
+<c>(* &lt;= N + 1 (CURVE_LSPACE_MULTIPLE_PLACE_DIMENSION). With m = q0 - 1 and n = *)</c>
+<c>(* q0 + 2g this gives ell((q0 m + n)Q) &lt; ell(mQ) ell(nQ) (c32_arith,         *)</c>
+<c>(* c32_fin), so CURVE_STEPANOV_FUNCTION_EXISTS gives x &lt;&gt; 0 in L((m + q0     *)</c>
+<c>(* n)Q) with ord_w x &gt; 0 at every other place w of degree 1. As deg div x =  *)</c>
+<c>(* 0 there are at most m + q0 n such w (CURVE_LSPACE_ZEROS_CARD_LE), and 1 + *)</c>
+<c>(* m + q0 n = q0^2 + (2g + 1) q0.                                            *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route of CURVE_PLACES_DIVISOR_SUM_LT_EVEN: r = 2m (r = 0 is excluded by   *)</c>
+<c>(* (g + 1)^4 &lt; q^r). The constant field extension of degree r                *)</c>
+<c>(* (CURVE_CONSTANT_EXTENSION_OF_FINITE) has q^r = (q^m)^2 elements and the   *)</c>
+<c>(* same genus (CURVE_CONSTANT_EXTENSION_GENUS), and its places of degree 1   *)</c>
+<c>(* number the sum over d | r of d times the places of degree d               *)</c>
+<c>(* (CURVE_CONSTANT_EXTENSION_RATIONAL_PLACES_COUNT, with c33_alg: algebraic  *)</c>
+<c>(* elements are constants); then CURVE_DEGREE_ONE_PLACES_LT with q0 = q^m    *)</c>
+<c>(* (c33_gen), and sqrt(q)^r = q^m.                                           *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route of TENSOR_RING_FIELD_SEPARABLE: the tensor ring of l and k' over k  *)</c>
+<c>(* is a domain by separable forms of the constant-extension lemmas of        *)</c>
+<c>(* FLT/curveconstfieldext.ml: c5_indep and c5_indep_fin                      *)</c>
+<c>(* (CURVE_BASE_CHANGE_INDEPENDENT and its finite-constants form),            *)</c>
+<c>(* c5_lift_mono and c5_domain (its local C1_TENSOR_LIFT_MONO and             *)</c>
+<c>(* C1_TENSOR_DOMAIN); c5_embed is a copy of its local C1_TENSOR_EMBED. The   *)</c>
+<c>(* ring is integral over the image of l, as every element of k' is algebraic *)</c>
+<c>(* over k, so it is a field (INTEGRAL_EXTENSION_FIELD).                      *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route of CURVE_FROBENIUS_ENDO_RESTRICT_INJECTIVE: x IN w iff x^q IN w     *)</c>
+<c>(* (CURVE_PLACE_POW_IN), and every x^q is some fr y, so two places with the  *)</c>
+<c>(* same restriction along fr are equal.                                      *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route of CURVE_FROBENIUS_ENDO_RAMIFICATION_INDEX: a nonzero uniformizer u *)</c>
+<c>(* (ord_w u = 1) exists by CURVE_ORD_EQ_1, and c5_ram_core is the case with  *)</c>
+<c>(* u given. The restriction v of w along fr is a place                       *)</c>
+<c>(* (CURVE_PLACE_RESTRICT_NE), and CURVE_RAMIFICATION_INDEX_ORD with          *)</c>
+<c>(* CURVE_RAMIFICATION_INDEX_POS (FLT/curverestrict.ml) give the index e &gt; 0  *)</c>
+<c>(* with ord_w (fr x) = e ord_v x. Every fr y is a q-th power, so q &lt;= e, and *)</c>
+<c>(* u^q = fr x1 for some x1, so e &lt;= q (CURVE_ORD_POW).                       *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route of CURVE_FROBENIUS_ENDO_ORD_FIXED: fr maps nonzero elements to      *)</c>
+<c>(* nonzero elements and keeps the sign of the order at the fixed place v     *)</c>
+<c>(* (c5b_fixunit), so ord_v (fr x) = ord_v x ord_v (fr t) for a uniformizer t *)</c>
+<c>(* at v (c5b_fixmul). As fr t is a q-th power and t^q is some fr y, ord_v    *)</c>
+<c>(* (fr t) = q.                                                               *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route of CURVE_FROBENIUS_ENDO_STEPANOV: the route of                      *)</c>
+<c>(* CURVE_STEPANOV_FUNCTION_EXISTS with fr in place of the q0-th power. The   *)</c>
+<c>(* u_b are as there (CURVE_STEPANOV_JUMPS); c5b_kernel (a nonzero vector in  *)</c>
+<c>(* the kernel of a k-linear map of the spaces L(D), by c5b_kerhom and        *)</c>
+<c>(* c5b_kerex) gives c_b in L(nv), not all 0, with sum_b u_b^q c_b = 0 when   *)</c>
+<c>(* ell((qm + n)v) &lt; ell(mv) ell(nv). Every fr y is a q^2-th power, so        *)</c>
+<c>(* c5b_root gives r_b with r_b^q = fr c_b, in L(qnv) (c5b_rootl) and with    *)</c>
+<c>(* ord_v r_b = q ord_v c_b (CURVE_FROBENIUS_ENDO_ORD_FIXED). Then            *)</c>
+<c>(* c5b_assemble (the last steps of CURVE_STEPANOV_FUNCTION_EXISTS, with      *)</c>
+<c>(* c5b_gterm and c5b_fixres at the other places w fixed by fr) gives x =     *)</c>
+<c>(* sum_b u_b r_b, nonzero in L((m + qn)v), with ord_w x &gt; 0 at every other   *)</c>
+<c>(* place w fixed by fr; c5b_fixunit there is a copy of the local lemma of    *)</c>
+<c>(* CURVE_FROBENIUS_ENDO_ORD_FIXED.                                           *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route of CURVE_FROBENIUS_ENDO_FIXED_PLACE_CHAR (no Lucas): with r =       *)</c>
+<c>(* ring_char l, Q = r^e m with ~(r divides m) and r prime if e &gt; 0           *)</c>
+<c>(* (c5c_powfact); for a uniformizer t at the fixed place v, (t + 1)^Q = (s + *)</c>
+<c>(* 1)^m with s = t^(r^e). CURVE_FROBENIUS_ENDO_FIXED_PLACE_RESIDUE (x = t +  *)</c>
+<c>(* 1, of order 0 at v) gives a constant c with (t + 1)^Q = h c or ord_v((t + *)</c>
+<c>(* 1)^Q - h c) &gt;= Q, while CURVE_ORD_POW_ADD_1_SUB_1 (by the binomial        *)</c>
+<c>(* expansion c5c_binom) gives ord_v((s + 1)^m - 1) = ord_v s = r^e when m is *)</c>
+<c>(* nonzero in l; so m = 1 and Q = r^e.                                       *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Route of CURVE_FROBENIUS_ENDO_FIXED_PLACES_LT: with no place fixed by fr  *)</c>
+<c>(* the set is empty; else, for a fixed place v, every place has degree 1     *)</c>
+<c>(* (CURVE_PLACE_DEGREE_ALGCLOSED) and L(0) = k (CURVE_CONSTANTS_BASE);       *)</c>
+<c>(* CURVE_FROBENIUS_ENDO_FIXED_PLACE_CHAR with Q = q^2 gives prime(ring_char  *)</c>
+<c>(* l) and q a power of it, and CURVE_FROBENIUS_ENDO_STEPANOV with m = q - 1  *)</c>
+<c>(* and n = q + 2g (the dimensions by CURVE_LSPACE_MULTIPLE_PLACE_DIMENSION,  *)</c>
+<c>(* c5c_arith and c5c_fin) gives x &lt;&gt; 0 in L((m + qn)v) with ord_w x &gt; 0 at   *)</c>
+<c>(* every other fixed place w; there are at most m + qn such w                *)</c>
+<c>(* (CURVE_LSPACE_ZEROS_CARD_LE), as in CURVE_DEGREE_ONE_PLACES_LT.           *)</c>
+<c>(*                                                                           *)</c>
+<c>(* No new constants. The file needs FLT/curveplace.ml, FLT/curvelspace.ml,   *)</c>
+<c>(* FLT/curvedegree.ml, FLT/curveconstgenus.ml, FLT/curveconstdiff.ml,        *)</c>
+<c>(* FLT/curveconstfieldext.ml, FLT/curvefrobendo.ml and                       *)</c>
+<c>(* Library/fieldtheory.ml (already loaded by the others).                    *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 1 of the 29 theorems of this file is kept.    *)</c>
+
+<a s=0>needs</a> <a href="curveplace.ml.html"><g>"FLT/curveplace.ml"</g></a>;;
+<a s=0>needs</a> <a href="curvelspace.ml.html"><g>"FLT/curvelspace.ml"</g></a>;;
+<a s=0>needs</a> <a href="curvedegree.ml.html"><g>"FLT/curvedegree.ml"</g></a>;;
+<a s=0>needs</a> <a href="curveconstgenus.ml.html"><g>"FLT/curveconstgenus.ml"</g></a>;;
+<a s=0>needs</a> <a href="curveconstdiff.ml.html"><g>"FLT/curveconstdiff.ml"</g></a>;;
+<a s=0>needs</a> <a href="curveconstfieldext.ml.html"><g>"FLT/curveconstfieldext.ml"</g></a>;;
+<a s=0>needs</a> <a href="curvefrobendo.ml.html"><g>"FLT/curvefrobendo.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/Library/fieldtheory.ml.html"><g>"Library/fieldtheory.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The q-power Frobenius endomorphism fr and places: restriction along fr    *)</c>
+<c>(* is injective and has ramification index q.                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=1>CURVE_FROBENIUS_ENDO_RAMIFICATION_INDEX</d> =
+  <k>let</k> c5_ram_core = <a s=2>prove</a>
+   (<t>`<a s=3>!</a><v>k</v> <v>l</v> (<v>h</v>:A-&gt;B) <v>fr</v> <v>q</v> <v>w</v>.
+          <a s=4>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a> <a s=6>ring_homomorphism</a> (<v>l</v>,<v>l</v>) <v>fr</v> <a s=5>/\</a>
+          (<a s=3>!</a><v>c</v>. <v>c</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>k</v> <a s=9>==&gt;</a> <v>fr</v> (<v>h</v> <v>c</v>) = <v>h</v> <v>c</v>) <a s=5>/\</a>
+          (<a s=3>!</a><v>x</v>. <v>x</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v>
+               <a s=9>==&gt;</a> <a s=10>?</a><v>y</v>. <v>y</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v> <a s=5>/\</a> <v>fr</v> <v>y</v> = <a s=11>ring_pow</a> <v>l</v> <v>x</v> <v>q</v>) <a s=5>/\</a>
+          (<a s=3>!</a><v>y</v>. <v>y</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v>
+               <a s=9>==&gt;</a> <a s=10>?</a><v>x</v>. <v>x</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v> <a s=5>/\</a> <v>fr</v> <v>y</v> = <a s=11>ring_pow</a> <v>l</v> <v>x</v> <v>q</v>) <a s=5>/\</a>
+          <a s=12>~</a>(<v>q</v> = 0) <a s=5>/\</a> <a s=13>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>w</v> <a s=5>/\</a>
+          (<a s=10>?</a><v>u</v>. <v>u</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v> <a s=5>/\</a> <a s=12>~</a>(<v>u</v> = <a s=14>ring_0</a> <v>l</v>) <a s=5>/\</a> <a s=15>curve_ord</a> <v>l</v> <v>w</v> <v>u</v> = <m c=0>&amp;</m>1)
+          <a s=9>==&gt;</a> <a s=18>ramification_index</a>
+               (<a s=19>subring_generated</a> <v>l</v> {x | x <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v> <a s=5>/\</a> <v>fr</v> x <a s=7>IN</a> <v>w</v>},
+                <a s=19>subring_generated</a> <v>l</v> <v>w</v>) <v>fr</v>
+               {y | y <a s=7>IN</a> <v>w</v> <a s=5>/\</a> (y = <a s=14>ring_0</a> <v>l</v> <a s=20>\/</a> <a s=12>~</a>(<a s=21>ring_inv</a> <v>l</v> y <a s=7>IN</a> <v>w</v>))} = <v>q</v>`</t>,
+    <k>let</k> ar1 = <a s=2>prove</a>
+     (<t>`<a s=3>!</a><v>e</v> <v>q</v> <v>z</v>. <m c=0>&amp;</m><v>e</v>:int = <m c=0>&amp;</m><v>q</v> <m c=1>*</m> <v>z</v> <a s=5>/\</a> 0 <m c=2>&lt;</m> <v>e</v> <a s=9>==&gt;</a> <v>q</v> <m c=3>&lt;=</m> <v>e</v>`</t>,
+      <a s=31>REPEAT</a> <a s=32>GEN_TAC</a> <a s=33>THEN</a>
+      <a s=34>DISJ_CASES_THEN</a> (<a s=35>X_CHOOSE_THEN</a> <t>`n:num`</t> <a s=36>SUBST1_TAC</a>)
+       (<a s=37>SPEC</a> <t>`z:int`</t> <a s=38>INT_IMAGE</a>) <a s=33>THEN</a>
+      <a s=39>REWRITE_TAC</a>[<a s=40>INT_MUL_RNEG</a>; <a s=41>INT_OF_NUM_MUL</a>; <a s=42>INT_OF_NUM_EQ</a>] <a s=43>THENL</a>
+       [<a s=44>STRIP_TAC</a> <a s=33>THEN</a> <a s=45>UNDISCH_TAC</a> <t>`0 <m c=2>&lt;</m> e`</t> <a s=33>THEN</a>
+        <a s=46>ASM_REWRITE_TAC</a>[<a s=47>LT_NZ</a>; <a s=48>MULT_EQ_0</a>; <a s=49>DE_MORGAN_THM</a>] <a s=33>THEN</a> <a s=44>STRIP_TAC</a> <a s=33>THEN</a>
+        <a s=50>GEN_REWRITE_TAC</a> <a s=51>LAND_CONV</a> [<a s=52>ARITH_RULE</a> <t>`q = q <m c=1>*</m> 1`</t>] <a s=33>THEN</a>
+        <a s=39>REWRITE_TAC</a>[<a s=53>LE_MULT_LCANCEL</a>] <a s=33>THEN</a> <a s=54>ASM_ARITH_TAC</a>;
+        <a s=44>STRIP_TAC</a> <a s=33>THEN</a>
+        <a s=55>FIRST_ASSUM</a>(<a s=56>MP_TAC</a> <a s=57>o</a> <a s=58>MATCH_MP</a>
+         (<m c=4>INT_ARITH</m> <t>`<a s=3>!</a><v>e</v> <v>m</v>. <m c=0>&amp;</m><v>e</v>:int = <m c=5>--</m> <m c=0>&amp;</m><v>m</v> <a s=9>==&gt;</a> <m c=0>&amp;</m><v>e</v>:int = <m c=0>&amp;</m>0`</t>)) <a s=33>THEN</a>
+        <a s=39>REWRITE_TAC</a>[<a s=42>INT_OF_NUM_EQ</a>] <a s=33>THEN</a> <a s=54>ASM_ARITH_TAC</a>]) <k>in</k>
+    <a s=31>REPEAT</a> <a s=32>GEN_TAC</a> <a s=33>THEN</a> <a s=44>STRIP_TAC</a> <a s=33>THEN</a>
+    <a s=63>ABBREV_TAC</a>
+     <t>`e = <a s=18>ramification_index</a>
+           (<a s=19>subring_generated</a> l {x | x <a s=7>IN</a> <a s=8>ring_carrier</a> l <a s=5>/\</a> (fr:B-&gt;B) x <a s=7>IN</a> w},
+            <a s=19>subring_generated</a> l w) fr
+           {y | y <a s=7>IN</a> w <a s=5>/\</a> (y = <a s=14>ring_0</a> l <a s=20>\/</a> <a s=12>~</a>(<a s=21>ring_inv</a> l y <a s=7>IN</a> w))}`</t> <a s=33>THEN</a>
+    <a s=55>FIRST_ASSUM</a>(<a s=64>STRIP_ASSUME_TAC</a> <a s=57>o</a> <a s=58>MATCH_MP</a> <a s=65>CURVE_PLACE_IMP</a>) <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a> <t>`<a s=67>field</a> (k:A ring) <a s=5>/\</a> <a s=6>ring_homomorphism</a> (k,l) (h:A-&gt;B)`</t>
+    <a s=64>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=68>ASM_SMT_TAC</a>[<a s=69>field_extension</a>; <a s=70>RING_MONOMORPHISM_IMP_HOMOMORPHISM</a>];
+      <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a> <t>`<a s=72>ring_monomorphism</a> (l,l) (fr:B-&gt;B)`</t> <a s=73>ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=74>MATCH_MP_TAC</a> <a s=75>FIELD_RING_HOMOMORPHISM_MONOMORPHISM</a> <a s=33>THEN</a>
+      <a s=76>ASM_SIMP_TAC</a>[<a s=77>FIELD_IMP_NONTRIVIAL_RING</a>];
+      <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a> <t>`<a s=4>field_extension</a> (l,l) (fr:B-&gt;B)`</t> <a s=73>ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=46>ASM_REWRITE_TAC</a>[<a s=69>field_extension</a>]; <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a> <t>`(fr:B-&gt;B) (<a s=14>ring_0</a> l) = <a s=14>ring_0</a> l`</t> <a s=73>ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=68>ASM_SMT_TAC</a>[<a s=78>RING_HOMOMORPHISM_0</a>; <a s=79>ring_homomorphism</a>]; <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a>
+     <t>`<a s=13>curve_place</a> (k,l) (h:A-&gt;B) {x | x <a s=7>IN</a> <a s=8>ring_carrier</a> l <a s=5>/\</a> (fr:B-&gt;B) x <a s=7>IN</a> w}`</t>
+    <a s=73>ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=56>MP_TAC</a>(<a s=80>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>;
+                     <t>`h:A-&gt;B`</t>; <t>`h:A-&gt;B`</t>; <t>`fr:B-&gt;B`</t>; <t>`w:B-&gt;bool`</t>]
+       <a s=81>CURVE_PLACE_RESTRICT_NE</a>) <a s=33>THEN</a>
+      <a s=82>ANTS_TAC</a> <a s=43>THENL</a> [<a s=71>ALL_TAC</a>; <a s=83>SIMP_TAC</a>[]] <a s=33>THEN</a>
+      <a s=76>ASM_SIMP_TAC</a>[] <a s=33>THEN</a>
+      <a s=66>SUBGOAL_THEN</a> <t>`<a s=10>?</a><v>z</v>:B. <v>z</v> <a s=7>IN</a> <a s=8>ring_carrier</a> l <a s=5>/\</a> <a s=12>~</a>(<v>z</v> <a s=7>IN</a> w)`</t>
+      <a s=64>STRIP_ASSUME_TAC</a> <a s=43>THENL</a>
+       [<a s=56>MP_TAC</a>(<a s=84>ASSUME</a> <t>`(w:B-&gt;bool) <a s=85>SUBSET</a> <a s=8>ring_carrier</a> l`</t>) <a s=33>THEN</a>
+        <a s=45>UNDISCH_TAC</a> <t>`<a s=12>~</a>(w:B-&gt;bool = <a s=8>ring_carrier</a> l)`</t> <a s=33>THEN</a> <a s=86>SET_TAC</a>[];
+        <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+      <a s=66>SUBGOAL_THEN</a> <t>`<a s=10>?</a><v>y</v>:B. <v>y</v> <a s=7>IN</a> <a s=8>ring_carrier</a> l <a s=5>/\</a> fr <v>y</v> = <a s=11>ring_pow</a> l z q`</t>
+      <a s=64>STRIP_ASSUME_TAC</a> <a s=43>THENL</a> [<a s=68>ASM_SMT_TAC</a>[]; <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+      <a s=39>REWRITE_TAC</a>[<a s=87>EXTENSION</a>; <a s=88>IN_ELIM_THM</a>] <a s=33>THEN</a>
+      <a s=89>DISCH_THEN</a>(<a s=56>MP_TAC</a> <a s=57>o</a> <a s=37>SPEC</a> <t>`y:B`</t>) <a s=33>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[] <a s=33>THEN</a>
+      <a s=56>MP_TAC</a>(<a s=80>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`w:B-&gt;bool`</t>; <t>`z:B`</t>;
+                     <t>`q:num`</t>] <a s=90>CURVE_PLACE_POW_IN</a>) <a s=33>THEN</a>
+      <a s=46>ASM_REWRITE_TAC</a>[];
+      <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a> <t>`<a s=13>curve_place</a> (k,l) ((fr:B-&gt;B) <a s=91>o</a> (h:A-&gt;B)) w`</t> <a s=73>ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=56>MP_TAC</a>(<a s=80>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`k:A ring`</t>; <t>`l:B ring`</t>;
+                     <t>`(fr:B-&gt;B) <a s=91>o</a> (h:A-&gt;B)`</t>; <t>`h:A-&gt;B`</t>; <t>`<a s=92>I</a>:B-&gt;B`</t>; <t>`w:B-&gt;bool`</t>]
+       <a s=81>CURVE_PLACE_RESTRICT_NE</a>) <a s=33>THEN</a>
+      <a s=39>REWRITE_TAC</a>[<a s=93>I_THM</a>; <a s=94>o_THM</a>; <a s=95>RING_HOMOMORPHISM_I</a>] <a s=33>THEN</a>
+      <a s=66>SUBGOAL_THEN</a> <t>`{x | x <a s=7>IN</a> <a s=8>ring_carrier</a> l <a s=5>/\</a> x <a s=7>IN</a> w} = (w:B-&gt;bool)`</t>
+      <a s=36>SUBST1_TAC</a> <a s=43>THENL</a>
+       [<a s=56>MP_TAC</a>(<a s=84>ASSUME</a> <t>`(w:B-&gt;bool) <a s=85>SUBSET</a> <a s=8>ring_carrier</a> l`</t>) <a s=33>THEN</a> <a s=86>SET_TAC</a>[];
+        <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+      <a s=89>DISCH_THEN</a> <a s=74>MATCH_MP_TAC</a> <a s=33>THEN</a> <a s=76>ASM_SIMP_TAC</a>[<a s=69>field_extension</a>] <a s=33>THEN</a>
+      <a s=74>MATCH_MP_TAC</a> <a s=75>FIELD_RING_HOMOMORPHISM_MONOMORPHISM</a> <a s=33>THEN</a>
+      <a s=76>ASM_SIMP_TAC</a>[<a s=77>FIELD_IMP_NONTRIVIAL_RING</a>] <a s=33>THEN</a>
+      <a s=74>MATCH_MP_TAC</a> <a s=96>RING_HOMOMORPHISM_COMPOSE</a> <a s=33>THEN</a> <a s=97>EXISTS_TAC</a> <t>`l:B ring`</t> <a s=33>THEN</a>
+      <a s=46>ASM_REWRITE_TAC</a>[];
+      <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a>
+     <t>`<a s=3>!</a><v>y</v>. <v>y</v> <a s=7>IN</a> <a s=8>ring_carrier</a> l
+          <a s=9>==&gt;</a> ((fr:B-&gt;B) <v>y</v> <a s=7>IN</a> w &lt;=&gt; <v>y</v> <a s=7>IN</a>
+            {x | x <a s=7>IN</a> <a s=8>ring_carrier</a> l <a s=5>/\</a> fr x <a s=7>IN</a> w})`</t>
+    <a s=73>ASSUME_TAC</a> <a s=43>THENL</a> [<a s=83>SIMP_TAC</a>[<a s=88>IN_ELIM_THM</a>]; <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+    <a s=56>MP_TAC</a>(<a s=80>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`fr:B-&gt;B`</t>;
+                   <t>`{x | x <a s=7>IN</a> <a s=8>ring_carrier</a> l <a s=5>/\</a> (fr:B-&gt;B) x <a s=7>IN</a> w}`</t>; <t>`w:B-&gt;bool`</t>]
+     <a s=98>CURVE_RAMIFICATION_INDEX_POS</a>) <a s=33>THEN</a>
+    <a s=56>MP_TAC</a>(<a s=80>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`fr:B-&gt;B`</t>;
+                   <t>`{x | x <a s=7>IN</a> <a s=8>ring_carrier</a> l <a s=5>/\</a> (fr:B-&gt;B) x <a s=7>IN</a> w}`</t>; <t>`w:B-&gt;bool`</t>]
+     <a s=99>CURVE_RAMIFICATION_INDEX_ORD</a>) <a s=33>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[] <a s=33>THEN</a>
+    <a s=89>DISCH_THEN</a>(<a s=100>CONJUNCTS_THEN2</a> (<a s=35>X_CHOOSE_THEN</a> <t>`t:B`</t> <a s=64>STRIP_ASSUME_TAC</a>)
+      (<a s=101>LABEL_TAC</a> <g>"min"</g>)) <a s=33>THEN</a>
+    <a s=102>DISCH_TAC</a> <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a> <t>`(e:num) <m c=3>&lt;=</m> q`</t> <a s=73>ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=66>SUBGOAL_THEN</a> <t>`<a s=10>?</a><v>x1</v>:B. <v>x1</v> <a s=7>IN</a> <a s=8>ring_carrier</a> l <a s=5>/\</a> fr <v>x1</v> = <a s=11>ring_pow</a> l u q`</t>
+      <a s=64>STRIP_ASSUME_TAC</a> <a s=43>THENL</a> [<a s=68>ASM_SMT_TAC</a>[]; <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+      <a s=66>SUBGOAL_THEN</a> <t>`<a s=12>~</a>(x1:B = <a s=14>ring_0</a> l)`</t> <a s=73>ASSUME_TAC</a> <a s=43>THENL</a>
+       [<a s=102>DISCH_TAC</a> <a s=33>THEN</a> <a s=45>UNDISCH_TAC</a> <t>`(fr:B-&gt;B) x1 = <a s=11>ring_pow</a> l u q`</t> <a s=33>THEN</a>
+        <a s=46>ASM_REWRITE_TAC</a>[] <a s=33>THEN</a> <a s=103>ONCE_REWRITE_TAC</a>[<a s=104>EQ_SYM_EQ</a>] <a s=33>THEN</a>
+        <a s=76>ASM_SIMP_TAC</a>[<a s=105>FIELD_POW_EQ_0</a>; <a s=106>INTEGRAL_DOMAIN_POW_EQ_0</a>;
+                     <a s=107>FIELD_IMP_INTEGRAL_DOMAIN</a>];
+        <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+      <a s=56>MP_TAC</a>(<a s=80>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`w:B-&gt;bool`</t>; <t>`u:B`</t>;
+                     <t>`q:num`</t>] <a s=108>CURVE_ORD_POW</a>) <a s=33>THEN</a>
+      <a s=46>ASM_REWRITE_TAC</a>[] <a s=33>THEN</a> <a s=102>DISCH_TAC</a> <a s=33>THEN</a>
+      <a s=66>SUBGOAL_THEN</a> <t>`<m c=0>&amp;</m>e <m c=3>&lt;=</m> <a s=15>curve_ord</a> l w ((fr:B-&gt;B) x1)`</t> <a s=56>MP_TAC</a> <a s=43>THENL</a>
+       [<a s=109>USE_THEN</a> <g>"min"</g> <a s=74>MATCH_MP_TAC</a> <a s=33>THEN</a>
+        <a s=46>ASM_REWRITE_TAC</a>[<a s=110>INT_MUL_RID</a>; <a s=111>INT_OF_NUM_LT</a>; <a s=47>LT_NZ</a>];
+        <a s=46>ASM_REWRITE_TAC</a>[<a s=110>INT_MUL_RID</a>; <a s=112>INT_OF_NUM_LE</a>]];
+      <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a> <t>`<a s=10>?</a><v>y</v>:B. <v>y</v> <a s=7>IN</a> <a s=8>ring_carrier</a> l <a s=5>/\</a> (fr:B-&gt;B) t = <a s=11>ring_pow</a> l <v>y</v> q`</t>
+    <a s=64>STRIP_ASSUME_TAC</a> <a s=43>THENL</a> [<a s=68>ASM_SMT_TAC</a>[]; <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a> <t>`<a s=12>~</a>(y:B = <a s=14>ring_0</a> l)`</t> <a s=73>ASSUME_TAC</a> <a s=43>THENL</a>
+     [<a s=102>DISCH_TAC</a> <a s=33>THEN</a> <a s=45>UNDISCH_TAC</a> <t>`(fr:B-&gt;B) t = <a s=11>ring_pow</a> l y q`</t> <a s=33>THEN</a>
+      <a s=46>ASM_REWRITE_TAC</a>[<a s=113>RING_POW_ZERO</a>] <a s=33>THEN</a>
+      <a s=114>FIRST_X_ASSUM</a>(<a s=36>SUBST1_TAC</a> <a s=57>o</a> <a s=115>SYM</a> <a s=57>o</a>
+        <a s=116>check</a> (<k>fun</k> th -&gt; <a s=117>concl</a> <a href="#L256">th</a> = <t>`(fr:B-&gt;B) (<a s=14>ring_0</a> l) = <a s=14>ring_0</a> l`</t>)) <a s=33>THEN</a>
+      <a s=68>ASM_SMT_TAC</a>[<a s=118>ring_monomorphism</a>; <a s=119>RING_0</a>];
+      <a s=71>ALL_TAC</a>] <a s=33>THEN</a>
+    <a s=56>MP_TAC</a>(<a s=80>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`w:B-&gt;bool`</t>; <t>`y:B`</t>;
+                   <t>`q:num`</t>] <a s=108>CURVE_ORD_POW</a>) <a s=33>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[] <a s=33>THEN</a> <a s=102>DISCH_TAC</a> <a s=33>THEN</a>
+    <a s=45>UNDISCH_TAC</a> <t>`<a s=15>curve_ord</a> l w ((fr:B-&gt;B) t) = <m c=0>&amp;</m>e`</t> <a s=33>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[] <a s=33>THEN</a> <a s=102>DISCH_TAC</a> <a s=33>THEN</a>
+    <a s=66>SUBGOAL_THEN</a> <t>`(q:num) <m c=3>&lt;=</m> e`</t> <a s=56>MP_TAC</a> <a s=43>THENL</a>
+     [<a s=74>MATCH_MP_TAC</a> <a href="#L149">ar1</a> <a s=33>THEN</a> <a s=97>EXISTS_TAC</a> <t>`<a s=15>curve_ord</a> l w (y:B)`</t> <a s=33>THEN</a>
+      <a s=46>ASM_REWRITE_TAC</a>[];
+      <a s=45>UNDISCH_TAC</a> <t>`(e:num) <m c=3>&lt;=</m> q`</t> <a s=33>THEN</a> <a s=120>ARITH_TAC</a>]) <k>in</k>
+  <a s=2>prove</a>
+   (<t>`<a s=3>!</a><v>k</v> <v>l</v> (<v>h</v>:A-&gt;B) <v>fr</v> <v>q</v> <v>w</v>.
+          <a s=4>field_extension</a> (<v>k</v>,<v>l</v>) <v>h</v> <a s=5>/\</a> <a s=6>ring_homomorphism</a> (<v>l</v>,<v>l</v>) <v>fr</v> <a s=5>/\</a>
+          (<a s=3>!</a><v>c</v>. <v>c</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>k</v> <a s=9>==&gt;</a> <v>fr</v> (<v>h</v> <v>c</v>) = <v>h</v> <v>c</v>) <a s=5>/\</a>
+          (<a s=3>!</a><v>x</v>. <v>x</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v>
+               <a s=9>==&gt;</a> <a s=10>?</a><v>y</v>. <v>y</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v> <a s=5>/\</a> <v>fr</v> <v>y</v> = <a s=11>ring_pow</a> <v>l</v> <v>x</v> <v>q</v>) <a s=5>/\</a>
+          (<a s=3>!</a><v>y</v>. <v>y</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v>
+               <a s=9>==&gt;</a> <a s=10>?</a><v>x</v>. <v>x</v> <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v> <a s=5>/\</a> <v>fr</v> <v>y</v> = <a s=11>ring_pow</a> <v>l</v> <v>x</v> <v>q</v>) <a s=5>/\</a>
+          <a s=12>~</a>(<v>q</v> = 0) <a s=5>/\</a> <a s=13>curve_place</a> (<v>k</v>,<v>l</v>) <v>h</v> <v>w</v>
+          <a s=9>==&gt;</a> <a s=18>ramification_index</a>
+               (<a s=19>subring_generated</a> <v>l</v> {x | x <a s=7>IN</a> <a s=8>ring_carrier</a> <v>l</v> <a s=5>/\</a> <v>fr</v> x <a s=7>IN</a> <v>w</v>},
+                <a s=19>subring_generated</a> <v>l</v> <v>w</v>) <v>fr</v>
+               {y | y <a s=7>IN</a> <v>w</v> <a s=5>/\</a> (y = <a s=14>ring_0</a> <v>l</v> <a s=20>\/</a> <a s=12>~</a>(<a s=21>ring_inv</a> <v>l</v> y <a s=7>IN</a> <v>w</v>))} = <v>q</v>`</t>,
+    <a s=31>REPEAT</a> <a s=44>STRIP_TAC</a> <a s=33>THEN</a>
+    <a s=56>MP_TAC</a>(<a s=80>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`fr:B-&gt;B`</t>; <t>`q:num`</t>;
+                   <t>`w:B-&gt;bool`</t>] <a href="#L135">c5_ram_core</a>) <a s=33>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[] <a s=33>THEN</a> <a s=89>DISCH_THEN</a> <a s=74>MATCH_MP_TAC</a> <a s=33>THEN</a>
+    <a s=56>MP_TAC</a>(<a s=80>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`w:B-&gt;bool`</t>]
+      <a s=121>CURVE_ORD_EQ_1</a>) <a s=33>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[] <a s=33>THEN</a> <a s=89>DISCH_THEN</a>(<a s=35>X_CHOOSE_THEN</a> <t>`u:B`</t> <a s=64>STRIP_ASSUME_TAC</a>) <a s=33>THEN</a>
+    <a s=97>EXISTS_TAC</a> <t>`u:B`</t> <a s=33>THEN</a> <a s=46>ASM_REWRITE_TAC</a>[] <a s=33>THEN</a> <a s=102>DISCH_TAC</a> <a s=33>THEN</a>
+    <a s=114>FIRST_X_ASSUM</a> <a s=122>SUBST_ALL_TAC</a> <a s=33>THEN</a>
+    <a s=56>MP_TAC</a>(<a s=80>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:B ring`</t>; <t>`h:A-&gt;B`</t>; <t>`w:B-&gt;bool`</t>;
+                   <t>`<a s=14>ring_0</a> l:B`</t>; <t>`2`</t>] <a s=108>CURVE_ORD_POW</a>) <a s=33>THEN</a>
+    <a s=46>ASM_REWRITE_TAC</a>[<a s=113>RING_POW_ZERO</a>; <a s=123>ARITH_EQ</a>; <a s=119>RING_0</a>] <a s=33>THEN</a>
+    <m c=6>INT_ARITH_TAC</m>);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[552,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3068,"../../hol-light/sets.ml.html"],[619,"curveplace.ml.html"],[3045,"../../hol-light/int.ml.html"],[3065,"../../hol-light/realax.ml.html"],[2912,"../../hol-light/ANT/prime_split.ml.html"],[3017,"../../hol-light/arith.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3026,"../../hol-light/class.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3029,"../../hol-light/drule.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[3070,"../../hol-light/smt.ml.html"],[636,"curverestrict.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[582,"curvefrobendo.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[3022,"../../hol-light/calc_num.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,134,0],[2,907,115],[3,244,70],[4,1586,695],[3,98,68],[5,6139,2705],[6,39,680],[5,45,2673],[3,159,69],[3,326,71],[5,718,2684],[3,429,74],[7,57,68],[5,49,2674],[7,68,69],[8,87,568],[9,397,242],[10,75,27],[5,3193,2697],[3,373,72],[5,2221,2694],[8,130,572],[11,146,271],[12,54,373],[8,78,565],[9,1767,256],[11,278,274],[8,75,564],[11,274,273],[13,44795,2797],[2,183,16],[2,518,65],[2,134,8],[2,636,78],[2,642,80],[2,404,53],[3,249,31],[8,213,34],[14,666,55],[8,491,212],[8,521,242],[8,513,234],[2,134,9],[2,688,89],[2,458,60],[14,675,59],[11,459,78],[11,188,29],[15,185,20],[14,662,53],[16,145,23],[8,2159,492],[11,590,97],[8,2192,494],[2,273,38],[2,446,58],[17,28,7],[18,501,17],[8,670,331],[8,2200,495],[8,95,569],[19,2656,1252],[14,748,79],[2,671,85],[7,78,2],[2,705,92],[5,5369,2704],[20,1875,62],[4,1585,124],[5,6551,678],[2,177,14],[5,6151,2706],[2,249,32],[2,582,73],[5,15957,1309],[14,738,76],[5,5379,577],[5,6288,653],[5,6138,633],[3,294,36],[21,34,0],[2,762,100],[14,732,73],[22,541,57],[6,117,692],[6,334,54],[6,45,1],[6,63,4],[2,639,79],[23,172,4],[24,19,17],[24,22,18],[24,36,4],[24,24,2],[5,6578,683],[5,6622,694],[2,474,64],[21,507,11],[21,528,12],[2,620,75],[2,244,31],[2,432,57],[14,670,57],[25,29,3],[5,5754,615],[5,5424,585],[5,5723,610],[7,185,11],[2,285,40],[8,490,211],[8,517,238],[8,516,237],[5,727,108],[2,698,91],[16,66,7],[17,95,20],[22,492,52],[5,6150,634],[5,92,10],[8,2190,493],[7,365,23],[2,407,54],[26,161,15],[8,701,332],[8,2327,496]];window.HOLDOC_SETS=[[16,17],[22,23,24],[25,26,27],[28,29,30],[59,60],[61,62],[124,125]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

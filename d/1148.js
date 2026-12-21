@@ -1,0 +1,1 @@
+HOLDOC.defs(1148,[["value","mf_intstructtwo_saved_interface","","FLT/mf_intstructtwo.ml:26"],["theorem","GAMMA0_INTEGRAL_STRUCTURE_TWO","|- !N. ~(N = 0) /\\ gamma0_genus_formula_le_dim_s2 N\n       ==> gamma0_integral_structure N 2","FLT/mf_intstructtwo.ml:33"]]);

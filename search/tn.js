@@ -1,0 +1,1 @@
+HOLDOC.shard("tn",[["TNA_PMULT_TAC","TNA_PMULT_TAC","value","src/Elliptic/tate.ml.html#L859","Elliptic/tate.ml"],["TNA_PMULT_TAC1","TNA_PMULT_TAC1","value","src/Elliptic/tate.ml.html#L844","Elliptic/tate.ml"],["TNC_EVEN_ODD_CASES","TNC_EVEN_ODD_CASES","theorem","src/Elliptic/kodaira.ml.html#L1693","Elliptic/kodaira.ml"]]);

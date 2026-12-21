@@ -1,0 +1,1 @@
+HOLDOC.defs(930,[["value","CODIM_INDUCED_EQ_FACTORIZATION_DISCR_MUL_ABS_NORM_OF_TAME","","FLT/inducedtame.ml:58"]]);

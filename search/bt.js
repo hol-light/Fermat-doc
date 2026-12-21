@@ -1,0 +1,1 @@
+HOLDOC.shard("bt",[["BTL_PCURVE_A13_EQ","BTL_PCURVE_A13_EQ","theorem","src/Elliptic/ecaddlocal.ml.html#L63","Elliptic/ecaddlocal.ml"],["bty","bty","value","hol-light/fusion.ml.html#L650","HOL Light: fusion.ml"]]);

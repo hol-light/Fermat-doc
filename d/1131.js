@@ -1,0 +1,1 @@
+HOLDOC.defs(1131,[["value","GAMMA0_HECKE_ALGEBRA_MAXIMAL_IDEAL_INTEGRAL_EIGENFORM","","FLT/mf_heckeeigenint.ml:33"]]);

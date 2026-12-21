@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/mg_line_cong.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/mg_line_cong.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/mg_line_cong.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (19)</summary><ul class="outline"><li class="k-value"><a href="#L49" title="mg_line_cong_saved_tie">mg_line_cong_saved_tie</a></li>
+<li class="k-value"><a href="#L56" title="mg_line_cong_saved_interface">mg_line_cong_saved_interface</a></li>
+<li class="k-value"><a href="#L64" title="MG_LINE_CONG_DIV_TAC">MG_LINE_CONG_DIV_TAC</a></li>
+<li class="k-value"><a href="#L81" title="MG_LINE_CONG_CARRIER_TAC">MG_LINE_CONG_CARRIER_TAC</a></li>
+<li class="k-theorem"><a href="#L96" title="MG_LINE_CONG_MUL_EQ_0">MG_LINE_CONG_MUL_EQ_0</a></li>
+<li class="k-theorem"><a href="#L107" title="RING_MATRIX_VECTOR_MUL_DET_2">RING_MATRIX_VECTOR_MUL_DET_2</a></li>
+<li class="k-theorem"><a href="#L139" title="RING_DIVIDES_UNIT_LMUL_CANCEL">RING_DIVIDES_UNIT_LMUL_CANCEL</a></li>
+<li class="k-value"><a href="#L162" title="MG_LINE_CONG_ID1">MG_LINE_CONG_ID1</a></li>
+<li class="k-theorem"><a href="#L200" title="RING_DET_2_EIGEN_CONGRUENCE">RING_DET_2_EIGEN_CONGRUENCE</a></li>
+<li class="k-value"><a href="#L232" title="MG_LINE_CONG_ID2">MG_LINE_CONG_ID2</a></li>
+<li class="k-theorem"><a href="#L260" title="RING_DET_2_FROBENIUS_CONGRUENCE">RING_DET_2_FROBENIUS_CONGRUENCE</a></li>
+<li class="k-theorem"><a href="#L295" title="DVR_VECTOR_2_PRIMITIVE">DVR_VECTOR_2_PRIMITIVE</a></li>
+<li class="k-value"><a href="#L333" title="mg_line_cong_labels">mg_line_cong_labels</a></li>
+<li class="k-value"><a href="#L338" title="mg_line_cong_uses">mg_line_cong_uses</a></li>
+<li class="k-value"><a href="#L344" title="MG_LINE_CONG_RING_TAC">MG_LINE_CONG_RING_TAC</a></li>
+<li class="k-theorem"><a href="#L352" title="ADICALLY_COMPLETE_DIVIDES_POW_EQ_0">ADICALLY_COMPLETE_DIVIDES_POW_EQ_0</a></li>
+<li class="k-theorem"><a href="#L378" title="RING_MATRIX_DET_FIXES_ALL_2">RING_MATRIX_DET_FIXES_ALL_2</a></li>
+<li class="k-theorem"><a href="#L407" title="RING_VECTOR_DISPLACEMENTS_CONJUGATE_STABLE">RING_VECTOR_DISPLACEMENTS_CONJUGATE_STABLE</a></li>
+<li class="k-theorem"><a href="#L455" title="RING_VECTOR_LINE_OF_EIGEN_CONGRUENCES_2">RING_VECTOR_LINE_OF_EIGEN_CONGRUENCES_2</a></li></ul></details>
+<details open><summary>Loads (2)</summary><ul><li><a href="flatordline.ml.html">FLT/flatordline.ml</a></li><li><a href="../../hol-light/ANT/dedekind_struct.ml.html">ANT/dedekind_struct.ml</a></li></ul></details>
+<details><summary>Loaded by (2)</summary><ul><li><a href="mg_ip_g3line_base.ml.html">FLT/mg_ip_g3line_base.ml</a></li><li><a href="mg_line_exact.ml.html">FLT/mg_line_exact.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="838"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* A LINE IN THE PLANE OVER A DISCRETE VALUATION RING FROM CONGRUENCES.      *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Let r be a discrete valuation ring and nn a set of vectors of r^2. For    *)</c>
+<c>(* vectors y, z write D(y,z) = y1 z2 - y2 z1. The file proves, by            *)</c>
+<c>(* polynomial identities and divisibility alone:                             *)</c>
+<c>(*  - RING_MATRIX_VECTOR_MUL_DET_2: D(m y, m z) = det(m) D(y,z).             *)</c>
+<c>(*  - RING_DET_2_EIGEN_CONGRUENCE: if d divides det(m) - e and the           *)</c>
+<c>(*    components of tc (m y - e y) and of tc (m z - e z), then d divides     *)</c>
+<c>(*    (e - e e) tc tc D(y,z): two vectors that a matrix multiplies by e      *)</c>
+<c>(*    modulo d, where the determinant is e modulo d and e - e e is a unit,   *)</c>
+<c>(*    are dependent modulo d.                                                *)</c>
+<c>(*  - RING_DET_2_FROBENIUS_CONGRUENCE: if d divides det(m) - e and the       *)</c>
+<c>(*    components of tc (ep m y - e y), then d divides                        *)</c>
+<c>(*    e tc (ep D(y,x) - D(y, m x)) for every x: on the quotient by the line  *)</c>
+<c>(*    of y the matrix m is the scalar ep modulo d.                           *)</c>
+<c>(*  - DVR_VECTOR_2_PRIMITIVE: a vector other than 0 is a multiple a w, a     *)</c>
+<c>(*    not 0, of a vector w with a coordinate outside the maximal ideal.      *)</c>
+<c>(*  - RING_MATRIX_DET_FIXES_ALL_2: a matrix that fixes every vector has      *)</c>
+<c>(*    determinant 1. RING_VECTOR_DISPLACEMENTS_CONJUGATE_STABLE: if the      *)</c>
+<c>(*    matrices rho d, d in dg, normalize those of ig, they map the vectors   *)</c>
+<c>(*    rho s x - x, s in ig, to such vectors.                                 *)</c>
+<c>(*  - ADICALLY_COMPLETE_DIVIDES_POW_EQ_0: in a ring that is complete for an  *)</c>
+<c>(*    ideal j only 0 is divisible by all the powers of an element of j.      *)</c>
+<c>(*  - RING_VECTOR_LINE_OF_EIGEN_CONGRUENCES_2: let dv n be elements such     *)</c>
+<c>(*    that only 0 is divisible by all of them, and ta, tb not 0. Suppose     *)</c>
+<c>(*    that nn holds a vector other than 0; that for every n some matrix m    *)</c>
+<c>(*    and some e with e - e e a unit have det(m) = e modulo dv n and         *)</c>
+<c>(*    ta (m y - e y) = 0 modulo dv n for all y in nn; that the matrices      *)</c>
+<c>(*    rho g, g in dg, map nn into itself; and that for g in fg the           *)</c>
+<c>(*    determinant of rho g is a unit and for every n some e has det(rho g)   *)</c>
+<c>(*    = e and tb (ep rho g y - e y) = 0 modulo dv n on nn. Then there is a   *)</c>
+<c>(*    matrix P with invertible determinant such                              *)</c>
+<c>(*    that nn lies in the line of the first column of P, the matrices rho g, *)</c>
+<c>(*    g in dg, map that line into itself, and rho g - ep maps the plane into *)</c>
+<c>(*    it for g in fg.                                                        *)</c>
+<c>(* In the application r is a complete discrete valuation ring of residue     *)</c>
+<c>(* characteristic p, dv n = p^n, nn the vectors s x - x for s in an inertia  *)</c>
+<c>(* group, m the matrix of an inertia element that squares the p^n-th roots   *)</c>
+<c>(* of unity (e = 2), dg a decomposition group and fg its Frobenius elements. *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The file needs FLT/flatordline.ml (for RING_VECTOR_UNIMODULAR_            *)</c>
+<c>(* COLUMN_2; it brings FLT/galrepcond.ml with IN_RING_VECTOR_LINE_           *)</c>
+<c>(* COLUMN_2 and Library/matrix_groups.ml) and ANT/dedekind_struct.ml         *)</c>
+<c>(* (DVR_DIVIDES_TOTAL). Its text is read with num on top, then real, then    *)</c>
+<c>(* int; the interface and type_invention_error are restored at the end.      *)</c>
+<c>(* ========================================================================= *)</c>
+
+<k>let</k> <d s=0>mg_line_cong_saved_tie</d> = !<a s=1>type_invention_error</a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="flatordline.ml.html"><g>"FLT/flatordline.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="../../hol-light/ANT/dedekind_struct.ml.html"><g>"ANT/dedekind_struct.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>true</k>;;
+
+<k>let</k> <d s=3>mg_line_cong_saved_interface</d> = !<a s=4>the_interface</a>;;
+<a s=5>prioritize_int</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=7>prioritize_num</a>();;
+
+<c>(* Divisibility of a sum, a difference or a product from the divisibility    *)</c>
+<c>(* facts among the assumptions.                                              *)</c>
+
+<k>let</k> <k>rec</k> <d s=8>MG_LINE_CONG_DIV_TAC</d> : tactic = <k>fun</k> gl -&gt;
+  <k>let</k> carr_tac =
+    <a s=9>ASM_SIMP_TAC</a>[<a s=10>RING_ADD</a>; <a s=11>RING_SUB</a>; <a s=12>RING_MUL</a>; <a s=13>RING_NEG</a>; <a s=14>RING_0</a>; <a s=15>RING_1</a>] <a s=16>THEN</a>
+    <a s=17>NO_TAC</a> <k>in</k>
+  (<a s=18>FIRST_ASSUM</a> <a s=19>ACCEPT_TAC</a> <a s=20>ORELSE</a>
+   (<a s=21>MATCH_MP_TAC</a> <a s=22>RING_DIVIDES_ADD</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=16>THEN</a> <a s=8>MG_LINE_CONG_DIV_TAC</a>)
+   <a s=20>ORELSE</a>
+   (<a s=21>MATCH_MP_TAC</a> <a s=24>RING_DIVIDES_SUB</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=16>THEN</a> <a s=8>MG_LINE_CONG_DIV_TAC</a>)
+   <a s=20>ORELSE</a>
+   (<a s=21>MATCH_MP_TAC</a> <a s=25>RING_DIVIDES_RMUL</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+     [<a s=8>MG_LINE_CONG_DIV_TAC</a>; <a href="#L65">carr_tac</a>]) <a s=20>ORELSE</a>
+   (<a s=21>MATCH_MP_TAC</a> <a s=27>RING_DIVIDES_LMUL</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+     [<a href="#L65">carr_tac</a>; <a s=8>MG_LINE_CONG_DIV_TAC</a>])) <a href="#L64">gl</a>;;
+
+<c>(* Membership of a compound element in the carrier of the ring, from the     *)</c>
+<c>(* memberships among the assumptions.                                        *)</c>
+
+<k>let</k> <k>rec</k> <d s=28>MG_LINE_CONG_CARRIER_TAC</d> : tactic = <k>fun</k> gl -&gt;
+  (<a s=18>FIRST_ASSUM</a> <a s=19>ACCEPT_TAC</a> <a s=20>ORELSE</a>
+   <a s=29>MATCH_ACCEPT_TAC</a> <a s=30>RING_MATRIX_DET</a> <a s=20>ORELSE</a>
+   <a s=29>MATCH_ACCEPT_TAC</a> <a s=14>RING_0</a> <a s=20>ORELSE</a> <a s=29>MATCH_ACCEPT_TAC</a> <a s=15>RING_1</a> <a s=20>ORELSE</a>
+   (<a s=21>MATCH_MP_TAC</a> <a s=12>RING_MUL</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=16>THEN</a> <a s=28>MG_LINE_CONG_CARRIER_TAC</a>)
+   <a s=20>ORELSE</a>
+   (<a s=21>MATCH_MP_TAC</a> <a s=11>RING_SUB</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=16>THEN</a> <a s=28>MG_LINE_CONG_CARRIER_TAC</a>)
+   <a s=20>ORELSE</a>
+   (<a s=21>MATCH_MP_TAC</a> <a s=10>RING_ADD</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=16>THEN</a> <a s=28>MG_LINE_CONG_CARRIER_TAC</a>)
+   <a s=20>ORELSE</a>
+   (<a s=21>MATCH_MP_TAC</a> <a s=13>RING_NEG</a> <a s=16>THEN</a> <a s=28>MG_LINE_CONG_CARRIER_TAC</a>)) <a href="#L81">gl</a>;;
+
+<c>(* In an integral domain a factor other than 0 can be cancelled from a       *)</c>
+<c>(* product that is 0.                                                        *)</c>
+
+<k>let</k> <d s=31>MG_LINE_CONG_MUL_EQ_0</d> = <a s=32>prove</a>
+ (<t>`<a s=33>!</a>(<v>r</v>:A ring) <v>a</v> <v>b</v>.
+        <a s=34>integral_domain</a> <v>r</v> <a s=35>/\</a> <v>a</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <a s=38>~</a>(<v>a</v> = <a s=39>ring_0</a> <v>r</v>) <a s=35>/\</a>
+        <v>b</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <a s=40>ring_mul</a> <v>r</v> <v>a</v> <v>b</v> = <a s=39>ring_0</a> <v>r</v>
+        <a s=41>==&gt;</a> <v>b</v> = <a s=39>ring_0</a> <v>r</v>`</t>,
+  <a s=42>MESON_TAC</a>[<a s=43>INTEGRAL_DOMAIN_MUL_EQ_0</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The determinant form of two vectors under a matrix.                       *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=44>RING_MATRIX_VECTOR_MUL_DET_2</d> = <a s=32>prove</a>
+ (<t>`<a s=33>!</a>(<v>r</v>:A ring) (<v>m</v>:A^2^2) (<v>y</v>:A^2) (<v>z</v>:A^2).
+        <a s=45>ring_matrix</a> <v>r</v> <v>m</v> <a s=35>/\</a> <a s=46>ring_vector</a> <v>r</v> <v>y</v> <a s=35>/\</a> <a s=46>ring_vector</a> <v>r</v> <v>z</v>
+        <a s=41>==&gt;</a> <a s=47>ring_sub</a> <v>r</v>
+              (<a s=40>ring_mul</a> <v>r</v> ((<a s=48>ring_matrix_vector_mul</a> <v>r</v> <v>m</v> <v>y</v>)<a s=49>$</a>1)
+                          ((<a s=48>ring_matrix_vector_mul</a> <v>r</v> <v>m</v> <v>z</v>)<a s=49>$</a>2))
+              (<a s=40>ring_mul</a> <v>r</v> ((<a s=48>ring_matrix_vector_mul</a> <v>r</v> <v>m</v> <v>y</v>)<a s=49>$</a>2)
+                          ((<a s=48>ring_matrix_vector_mul</a> <v>r</v> <v>m</v> <v>z</v>)<a s=49>$</a>1)) =
+            <a s=40>ring_mul</a> <v>r</v> (<a s=50>ring_matrix_det</a> <v>r</v> <v>m</v>)
+              (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> (<v>y</v><a s=49>$</a>1) (<v>z</v><a s=49>$</a>2)) (<a s=40>ring_mul</a> <v>r</v> (<v>y</v><a s=49>$</a>2) (<v>z</v><a s=49>$</a>1)))`</t>,
+  <a s=51>REPEAT</a> <a s=52>GEN_TAC</a> <a s=16>THEN</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a>
+  <a s=9>ASM_SIMP_TAC</a>[<a s=54>RING_MATRIX_VECTOR_MUL_COMPONENTS_2</a>] <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`(m:A^2^2)<a s=49>$</a>1<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a> m<a s=49>$</a>1<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+    m<a s=49>$</a>2<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a> m<a s=49>$</a>2<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+    (y:A^2)<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a> y<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+    (z:A^2)<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a> z<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r`</t>
+  <a s=56>STRIP_ASSUME_TAC</a> <a s=26>THENL</a>
+   [<a s=57>UNDISCH_TAC</a> <t>`<a s=46>ring_vector</a> r (z:A^2)`</t> <a s=16>THEN</a>
+    <a s=57>UNDISCH_TAC</a> <t>`<a s=46>ring_vector</a> r (y:A^2)`</t> <a s=16>THEN</a>
+    <a s=57>UNDISCH_TAC</a> <t>`<a s=45>ring_matrix</a> r (m:A^2^2)`</t> <a s=16>THEN</a>
+    <a s=58>REWRITE_TAC</a>[<a s=59>ring_matrix</a>; <a s=60>ring_vector</a>; <a s=61>DIMINDEX_2</a>; <a s=62>FORALL_1_2</a>;
+                <a s=63>FORALL_1_2_2</a>] <a s=16>THEN</a>
+    <a s=51>REPEAT</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a> <a s=64>ASM_REWRITE_TAC</a>[];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=9>ASM_SIMP_TAC</a>[<a s=66>ring_matrix_det</a>; <a s=61>DIMINDEX_2</a>; <a s=67>RING_DET_NUMSEG_2</a>] <a s=16>THEN</a>
+  <a s=68>RING_TAC</a>);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A unit factor can be dropped from a multiple.                             *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=69>RING_DIVIDES_UNIT_LMUL_CANCEL</d> = <a s=32>prove</a>
+ (<t>`<a s=33>!</a>(<v>r</v>:A ring) <v>d</v> <v>u</v> <v>x</v>.
+        <a s=70>ring_unit</a> <v>r</v> <v>u</v> <a s=35>/\</a> <v>x</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <a s=71>ring_divides</a> <v>r</v> <v>d</v> (<a s=40>ring_mul</a> <v>r</v> <v>u</v> <v>x</v>)
+        <a s=41>==&gt;</a> <a s=71>ring_divides</a> <v>r</v> <v>d</v> <v>x</v>`</t>,
+  <a s=51>REPEAT</a> <a s=52>GEN_TAC</a> <a s=16>THEN</a> <a s=58>REWRITE_TAC</a>[<a s=72>ring_unit</a>] <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a>(<a s=74>CONJUNCTS_THEN2</a>
+   (<a s=74>CONJUNCTS_THEN2</a> <a s=75>ASSUME_TAC</a> (<a s=76>X_CHOOSE_THEN</a> <t>`w:A`</t> <a s=56>STRIP_ASSUME_TAC</a>))
+   <a s=56>STRIP_ASSUME_TAC</a>) <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a> <t>`x:A = <a s=40>ring_mul</a> r w (<a s=40>ring_mul</a> r u x)`</t> <a s=77>SUBST1_TAC</a> <a s=26>THENL</a>
+   [<a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`u:A`</t>; <t>`w:A`</t>; <t>`x:A`</t>] (<a s=80>RING_RULE</a>
+     <t>`<a s=33>!</a>(<v>r</v>:A ring) <v>u</v> <v>w</v> <v>x</v>.
+          <v>u</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>w</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+          <v>x</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <a s=40>ring_mul</a> <v>r</v> <v>u</v> <v>w</v> = <a s=81>ring_1</a> <v>r</v>
+          <a s=41>==&gt;</a> <v>x</v> = <a s=40>ring_mul</a> <v>r</v> <v>w</v> (<a s=40>ring_mul</a> <v>r</v> <v>u</v> <v>x</v>)`</t>)) <a s=16>THEN</a>
+    <a s=64>ASM_REWRITE_TAC</a>[];
+    <a s=21>MATCH_MP_TAC</a> <a s=27>RING_DIVIDES_LMUL</a> <a s=16>THEN</a> <a s=64>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Two vectors that a matrix multiplies by e modulo d. The matrix enters     *)</c>
+<c>(* through the images yy, zz of the vectors y, z and its determinant dt.     *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=82>MG_LINE_CONG_ID1</d> = <a s=80>RING_RULE</a>
+ <t>`<a s=33>!</a>(<v>r</v>:A ring) <v>tc</v> <v>e</v> <v>dt</v> <v>y1</v> <v>y2</v> <v>z1</v> <v>z2</v> <v>yy1</v> <v>yy2</v> <v>zz1</v> <v>zz2</v>.
+        <v>tc</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>e</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>dt</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>y1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>y2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>z1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>z2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>yy1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>yy2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>zz1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>zz2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>yy1</v> <v>zz2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>yy2</v> <v>zz1</v>) =
+        <a s=40>ring_mul</a> <v>r</v> <v>dt</v> (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>z2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>z1</v>))
+        <a s=41>==&gt;</a> <a s=40>ring_mul</a> <v>r</v> (<a s=47>ring_sub</a> <v>r</v> <v>e</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>e</v>))
+              (<a s=40>ring_mul</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> <v>tc</v>)
+                (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>z2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>z1</v>))) =
+            <a s=47>ring_sub</a> <v>r</v>
+             (<a s=83>ring_add</a> <v>r</v>
+               (<a s=47>ring_sub</a> <v>r</v>
+                 (<a s=40>ring_mul</a> <v>r</v>
+                   (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>yy1</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>y1</v>)))
+                   (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>zz2</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>z2</v>))))
+                 (<a s=40>ring_mul</a> <v>r</v>
+                   (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>yy2</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>y2</v>)))
+                   (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>zz1</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>z1</v>)))))
+               (<a s=40>ring_mul</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> <v>e</v>)
+                 (<a s=83>ring_add</a> <v>r</v>
+                   (<a s=47>ring_sub</a> <v>r</v>
+                     (<a s=40>ring_mul</a> <v>r</v>
+                       (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>yy1</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>y1</v>))) <v>z2</v>)
+                     (<a s=40>ring_mul</a> <v>r</v>
+                       (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>yy2</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>y2</v>))) <v>z1</v>))
+                   (<a s=47>ring_sub</a> <v>r</v>
+                     (<a s=40>ring_mul</a> <v>r</v> <v>y1</v>
+                       (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>zz2</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>z2</v>))))
+                     (<a s=40>ring_mul</a> <v>r</v> <v>y2</v>
+                       (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>zz1</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>z1</v>))))))))
+             (<a s=40>ring_mul</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> <v>tc</v>)
+               (<a s=40>ring_mul</a> <v>r</v> (<a s=47>ring_sub</a> <v>r</v> <v>dt</v> <v>e</v>)
+                 (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>z2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>z1</v>))))`</t>;;
+
+<k>let</k> <d s=84>RING_DET_2_EIGEN_CONGRUENCE</d> = <a s=32>prove</a>
+ (<t>`<a s=33>!</a>(<v>r</v>:A ring) <v>d</v> <v>tc</v> <v>e</v> <v>dt</v> <v>y1</v> <v>y2</v> <v>z1</v> <v>z2</v> <v>yy1</v> <v>yy2</v> <v>zz1</v> <v>zz2</v>.
+        <v>tc</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>e</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>dt</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>y1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>y2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>z1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>z2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>yy1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>yy2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>zz1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>zz2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>yy1</v> <v>zz2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>yy2</v> <v>zz1</v>) =
+        <a s=40>ring_mul</a> <v>r</v> <v>dt</v> (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>z2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>z1</v>)) <a s=35>/\</a>
+        <a s=71>ring_divides</a> <v>r</v> <v>d</v> (<a s=47>ring_sub</a> <v>r</v> <v>dt</v> <v>e</v>) <a s=35>/\</a>
+        <a s=71>ring_divides</a> <v>r</v> <v>d</v> (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>yy1</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>y1</v>))) <a s=35>/\</a>
+        <a s=71>ring_divides</a> <v>r</v> <v>d</v> (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>yy2</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>y2</v>))) <a s=35>/\</a>
+        <a s=71>ring_divides</a> <v>r</v> <v>d</v> (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>zz1</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>z1</v>))) <a s=35>/\</a>
+        <a s=71>ring_divides</a> <v>r</v> <v>d</v> (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> <v>zz2</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>z2</v>)))
+        <a s=41>==&gt;</a> <a s=71>ring_divides</a> <v>r</v> <v>d</v>
+             (<a s=40>ring_mul</a> <v>r</v> (<a s=47>ring_sub</a> <v>r</v> <v>e</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>e</v>))
+               (<a s=40>ring_mul</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> <v>tc</v>)
+                 (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>z2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>z1</v>))))`</t>,
+  <a s=51>REPEAT</a> <a s=52>GEN_TAC</a> <a s=16>THEN</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a>
+  <a s=78>MP_TAC</a>(<a s=79>ISPECL</a>
+   [<t>`r:A ring`</t>; <t>`tc:A`</t>; <t>`e:A`</t>; <t>`dt:A`</t>; <t>`y1:A`</t>; <t>`y2:A`</t>; <t>`z1:A`</t>; <t>`z2:A`</t>;
+    <t>`yy1:A`</t>; <t>`yy2:A`</t>; <t>`zz1:A`</t>; <t>`zz2:A`</t>] <a s=82>MG_LINE_CONG_ID1</a>) <a s=16>THEN</a>
+  <a s=64>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=73>DISCH_THEN</a> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a>
+  <a s=8>MG_LINE_CONG_DIV_TAC</a>);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A vector that ep times a matrix multiplies by e modulo d: modulo d, and   *)</c>
+<c>(* up to the factor e tc, the matrix is the scalar ep on the quotient by the *)</c>
+<c>(* line of the vector.                                                       *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=85>MG_LINE_CONG_ID2</d> = <a s=80>RING_RULE</a>
+ <t>`<a s=33>!</a>(<v>r</v>:A ring) <v>tc</v> <v>e</v> <v>ep</v> <v>dt</v> <v>y1</v> <v>y2</v> <v>x1</v> <v>x2</v> <v>yy1</v> <v>yy2</v> <v>xx1</v> <v>xx2</v>.
+        <v>tc</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>e</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>ep</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>dt</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>y1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>y2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>x1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>x2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>yy1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>yy2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>xx1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>xx2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>yy1</v> <v>xx2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>yy2</v> <v>xx1</v>) =
+        <a s=40>ring_mul</a> <v>r</v> <v>dt</v> (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>x2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>x1</v>))
+        <a s=41>==&gt;</a> <a s=40>ring_mul</a> <v>r</v> <v>e</v>
+              (<a s=40>ring_mul</a> <v>r</v> <v>tc</v>
+                (<a s=47>ring_sub</a> <v>r</v>
+                  (<a s=40>ring_mul</a> <v>r</v> <v>ep</v>
+                    (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>x2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>x1</v>)))
+                  (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>xx2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>xx1</v>)))) =
+            <a s=47>ring_sub</a> <v>r</v>
+             (<a s=47>ring_sub</a> <v>r</v>
+               (<a s=40>ring_mul</a> <v>r</v>
+                 (<a s=40>ring_mul</a> <v>r</v> <v>tc</v>
+                   (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>ep</v> <v>yy1</v>) (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>y1</v>))) <v>xx2</v>)
+               (<a s=40>ring_mul</a> <v>r</v>
+                 (<a s=40>ring_mul</a> <v>r</v> <v>tc</v>
+                   (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>ep</v> <v>yy2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>y2</v>))) <v>xx1</v>))
+             (<a s=40>ring_mul</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>ep</v> <v>tc</v>)
+               (<a s=40>ring_mul</a> <v>r</v> (<a s=47>ring_sub</a> <v>r</v> <v>dt</v> <v>e</v>)
+                 (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>x2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>x1</v>))))`</t>;;
+
+<k>let</k> <d s=86>RING_DET_2_FROBENIUS_CONGRUENCE</d> = <a s=32>prove</a>
+ (<t>`<a s=33>!</a>(<v>r</v>:A ring) <v>d</v> <v>tc</v> <v>e</v> <v>ep</v> <v>dt</v> <v>y1</v> <v>y2</v> <v>x1</v> <v>x2</v> <v>yy1</v> <v>yy2</v> <v>xx1</v> <v>xx2</v>.
+        <v>tc</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>e</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>ep</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>dt</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>y1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>y2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>x1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>x2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>yy1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>yy2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <v>xx1</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <v>xx2</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        <a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>yy1</v> <v>xx2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>yy2</v> <v>xx1</v>) =
+        <a s=40>ring_mul</a> <v>r</v> <v>dt</v> (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>x2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>x1</v>)) <a s=35>/\</a>
+        <a s=71>ring_divides</a> <v>r</v> <v>d</v> (<a s=47>ring_sub</a> <v>r</v> <v>dt</v> <v>e</v>) <a s=35>/\</a>
+        <a s=71>ring_divides</a> <v>r</v> <v>d</v>
+         (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>ep</v> <v>yy1</v>) (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>y1</v>))) <a s=35>/\</a>
+        <a s=71>ring_divides</a> <v>r</v> <v>d</v>
+         (<a s=40>ring_mul</a> <v>r</v> <v>tc</v> (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>ep</v> <v>yy2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>y2</v>)))
+        <a s=41>==&gt;</a> <a s=71>ring_divides</a> <v>r</v> <v>d</v>
+             (<a s=40>ring_mul</a> <v>r</v> <v>e</v>
+               (<a s=40>ring_mul</a> <v>r</v> <v>tc</v>
+                 (<a s=47>ring_sub</a> <v>r</v>
+                   (<a s=40>ring_mul</a> <v>r</v> <v>ep</v>
+                     (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>x2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>x1</v>)))
+                   (<a s=47>ring_sub</a> <v>r</v> (<a s=40>ring_mul</a> <v>r</v> <v>y1</v> <v>xx2</v>) (<a s=40>ring_mul</a> <v>r</v> <v>y2</v> <v>xx1</v>)))))`</t>,
+  <a s=51>REPEAT</a> <a s=52>GEN_TAC</a> <a s=16>THEN</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a>
+  <a s=78>MP_TAC</a>(<a s=79>ISPECL</a>
+   [<t>`r:A ring`</t>; <t>`tc:A`</t>; <t>`e:A`</t>; <t>`ep:A`</t>; <t>`dt:A`</t>; <t>`y1:A`</t>; <t>`y2:A`</t>; <t>`x1:A`</t>;
+    <t>`x2:A`</t>; <t>`yy1:A`</t>; <t>`yy2:A`</t>; <t>`xx1:A`</t>; <t>`xx2:A`</t>] <a s=85>MG_LINE_CONG_ID2</a>) <a s=16>THEN</a>
+  <a s=64>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a> <a s=73>DISCH_THEN</a> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a>
+  <a s=8>MG_LINE_CONG_DIV_TAC</a>);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Over a discrete valuation ring a vector other than 0 is a multiple, by an *)</c>
+<c>(* element other than 0, of a vector with a coordinate outside the maximal   *)</c>
+<c>(* ideal.                                                                    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=87>DVR_VECTOR_2_PRIMITIVE</d> = <a s=32>prove</a>
+ (<t>`<a s=33>!</a>(<v>r</v>:A ring) <v>j</v> (<v>y</v>:A^2).
+        <a s=88>DVR</a> <v>r</v> <a s=35>/\</a> <a s=89>maximal_ideal</a> <v>r</v> <v>j</v> <a s=35>/\</a> <a s=46>ring_vector</a> <v>r</v> <v>y</v> <a s=35>/\</a>
+        <a s=38>~</a>(<v>y</v> = <a s=90>lambda</a> <v>i</v>. <a s=39>ring_0</a> <v>r</v>)
+        <a s=41>==&gt;</a> <a s=91>?</a><v>a</v> (<v>w</v>:A^2).
+              <v>a</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <a s=38>~</a>(<v>a</v> = <a s=39>ring_0</a> <v>r</v>) <a s=35>/\</a> <a s=46>ring_vector</a> <v>r</v> <v>w</v> <a s=35>/\</a>
+              <a s=38>~</a>(<v>w</v><a s=49>$</a>1 <a s=36>IN</a> <v>j</v> <a s=35>/\</a> <v>w</v><a s=49>$</a>2 <a s=36>IN</a> <v>j</v>) <a s=35>/\</a>
+              <v>y</v> = <a s=90>lambda</a> <v>i</v>. <a s=40>ring_mul</a> <v>r</v> <v>a</v> (<v>w</v><a s=49>$</a><v>i</v>)`</t>,
+  <a s=51>REPEAT</a> <a s=52>GEN_TAC</a> <a s=16>THEN</a>
+  <a s=58>REWRITE_TAC</a>[<a s=60>ring_vector</a>; <a s=92>CART_EQ</a>; <a s=61>DIMINDEX_2</a>; <a s=62>FORALL_1_2</a>] <a s=16>THEN</a>
+  <a s=93>SIMP_TAC</a>[<a s=94>LAMBDA_BETA</a>; <a s=61>DIMINDEX_2</a>; <a s=95>ARITH</a>] <a s=16>THEN</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a>
+  <a s=18>FIRST_ASSUM</a>(<a s=56>STRIP_ASSUME_TAC</a> <a s=96>o</a> <a s=97>GEN_REWRITE_RULE</a> <a s=98>I</a> [<a s=99>DVR</a>]) <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a> <t>`<a s=38>~</a>((<a s=81>ring_1</a> r:A) <a s=36>IN</a> j)`</t> <a s=75>ASSUME_TAC</a> <a s=26>THENL</a>
+   [<a s=57>UNDISCH_TAC</a> <t>`<a s=89>maximal_ideal</a> r (j:A-&gt;bool)`</t> <a s=16>THEN</a>
+    <a s=9>ASM_SIMP_TAC</a>[<a s=100>LOCAL_RING_MAXIMAL_IDEAL_NONUNITS</a>] <a s=16>THEN</a>
+    <a s=73>DISCH_THEN</a> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a>
+    <a s=58>REWRITE_TAC</a>[<a s=101>IN_ELIM_THM</a>; <a s=102>RING_UNIT_1</a>];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`(y:A^2)<a s=49>$</a>1`</t>; <t>`(y:A^2)<a s=49>$</a>2`</t>] <a s=103>DVR_DIVIDES_TOTAL</a>) <a s=16>THEN</a>
+  <a s=64>ASM_REWRITE_TAC</a>[<a s=104>ring_divides</a>] <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a>(<a s=105>DISJ_CASES_THEN</a> (<a s=76>X_CHOOSE_THEN</a> <t>`c:A`</t> <a s=56>STRIP_ASSUME_TAC</a>)) <a s=26>THENL</a>
+   [<a s=106>MAP_EVERY</a> <a s=107>EXISTS_TAC</a>
+     [<t>`(y:A^2)<a s=49>$</a>1`</t>; <t>`(<a s=90>lambda</a> <v>i</v>. if <v>i</v> = 1 then <a s=81>ring_1</a> r else c):A^2`</t>] <a s=16>THEN</a>
+    <a s=93>SIMP_TAC</a>[<a s=94>LAMBDA_BETA</a>; <a s=61>DIMINDEX_2</a>; <a s=95>ARITH</a>] <a s=16>THEN</a>
+    <a s=9>ASM_SIMP_TAC</a>[<a s=15>RING_1</a>; <a s=108>RING_MUL_RID</a>] <a s=16>THEN</a>
+    <a s=109>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=57>UNDISCH_TAC</a> <t>`<a s=38>~</a>((y:A^2)<a s=49>$</a>1 = <a s=39>ring_0</a> r <a s=35>/\</a> y<a s=49>$</a>2 = <a s=39>ring_0</a> r)`</t> <a s=16>THEN</a>
+    <a s=9>ASM_SIMP_TAC</a>[<a s=110>RING_MUL_LZERO</a>];
+    <a s=106>MAP_EVERY</a> <a s=107>EXISTS_TAC</a>
+     [<t>`(y:A^2)<a s=49>$</a>2`</t>; <t>`(<a s=90>lambda</a> <v>i</v>. if <v>i</v> = 1 then c else <a s=81>ring_1</a> r):A^2`</t>] <a s=16>THEN</a>
+    <a s=93>SIMP_TAC</a>[<a s=94>LAMBDA_BETA</a>; <a s=61>DIMINDEX_2</a>; <a s=95>ARITH</a>] <a s=16>THEN</a>
+    <a s=9>ASM_SIMP_TAC</a>[<a s=15>RING_1</a>; <a s=108>RING_MUL_RID</a>] <a s=16>THEN</a>
+    <a s=109>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=57>UNDISCH_TAC</a> <t>`<a s=38>~</a>((y:A^2)<a s=49>$</a>1 = <a s=39>ring_0</a> r <a s=35>/\</a> y<a s=49>$</a>2 = <a s=39>ring_0</a> r)`</t> <a s=16>THEN</a>
+    <a s=9>ASM_SIMP_TAC</a>[<a s=110>RING_MUL_LZERO</a>]]);;
+
+<c>(* The conjuncts of a theorem as assumptions with the given labels.          *)</c>
+
+<k>let</k> <d s=111>mg_line_cong_labels</d> (labs:string list) : thm_tactic =
+  <k>fun</k> th -&gt; <a s=106>MAP_EVERY</a> (<k>fun</k> (n,c) -&gt; <a s=112>LABEL_TAC</a> <a href="#L334">n</a> <a href="#L334">c</a>) (<a s=113>zip</a> <a href="#L333">labs</a> (<a s=114>CONJUNCTS</a> <a href="#L334">th</a>));;
+
+<c>(* The assumptions with the given labels, handed to a tactic as a list.      *)</c>
+
+<k>let</k> <d s=115>mg_line_cong_uses</d> (labs:string list) (ttac:thm list -&gt; tactic) : tactic =
+  <k>fun</k> (asl,w) -&gt; <a href="#L338">ttac</a> (<a s=116>map</a> (<k>fun</k> l -&gt; <a s=117>assoc</a> <a href="#L339">l</a> <a href="#L339">asl</a>) <a href="#L338">labs</a>) (<a href="#L339">asl</a>,<a href="#L339">w</a>);;
+
+<c>(* RING_TAC for an identity: the equations among the assumptions are         *)</c>
+<c>(* dropped first.                                                            *)</c>
+
+<k>let</k> <d s=118>MG_LINE_CONG_RING_TAC</d> : tactic =
+  <a s=51>REPEAT</a>(<a s=119>FIRST_X_ASSUM</a>(<a s=120>K</a> <a s=65>ALL_TAC</a> <a s=96>o</a> <a s=121>check</a> (<a s=122>is_eq</a> <a s=96>o</a> <a s=123>concl</a>))) <a s=16>THEN</a> <a s=68>RING_TAC</a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* In a ring that is complete for an ideal j only 0 is divisible by all the  *)</c>
+<c>(* powers of an element of j.                                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=124>ADICALLY_COMPLETE_DIVIDES_POW_EQ_0</d> = <a s=32>prove</a>
+ (<t>`<a s=33>!</a>(<v>r</v>:A ring) <v>j</v> <v>t</v> <v>a</v>.
+        <a s=125>ring_ideal</a> <v>r</v> <v>j</v> <a s=35>/\</a> <a s=126>adically_complete</a> <v>r</v> <v>j</v> <a s=35>/\</a> <v>t</v> <a s=36>IN</a> <v>j</v> <a s=35>/\</a>
+        <v>a</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        (<a s=33>!</a><v>n</v>. <a s=71>ring_divides</a> <v>r</v> (<a s=127>ring_pow</a> <v>r</v> <v>t</v> <v>n</v>) <v>a</v>)
+        <a s=41>==&gt;</a> <v>a</v> = <a s=39>ring_0</a> <v>r</v>`</t>,
+  <a s=51>REPEAT</a> <a s=52>GEN_TAC</a> <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a>(<a s=111>mg_line_cong_labels</a> [<g>"jid"</g>; <g>"cpl"</g>; <g>"tj"</g>; <g>"ac"</g>; <g>"dvs"</g>]) <a s=16>THEN</a>
+  <a s=128>USE_THEN</a> <g>"jid"</g> (<k>fun</k> ji -&gt; <a s=128>USE_THEN</a> <g>"cpl"</g> (<a s=78>MP_TAC</a> <a s=96>o</a> <a s=129>CONJUNCT1</a> <a s=96>o</a>
+    <a s=97>GEN_REWRITE_RULE</a> <a s=98>I</a> [<a s=130>MATCH_MP</a> <a s=131>ADICALLY_COMPLETE</a> <a href="#L360">ji</a>])) <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a>
+  <a s=128>USE_THEN</a> <g>"ac"</g> (<k>fun</k> th -&gt; <a s=58>REWRITE_TAC</a>[<a href="#L363">th</a>]) <a s=16>THEN</a>
+  <a s=132>X_GEN_TAC</a> <t>`n:num`</t> <a s=16>THEN</a>
+  <a s=128>USE_THEN</a> <g>"dvs"</g> (<a s=78>MP_TAC</a> <a s=96>o</a> <a s=133>SPEC</a> <t>`n:num`</t>) <a s=16>THEN</a>
+  <a s=58>REWRITE_TAC</a>[<a s=104>ring_divides</a>] <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a>(<a s=76>X_CHOOSE_THEN</a> <t>`q:A`</t>
+   (<a s=74>CONJUNCTS_THEN2</a> <a s=75>ASSUME_TAC</a> <a s=77>SUBST1_TAC</a>) <a s=96>o</a> <a s=134>CONJUNCT2</a> <a s=96>o</a> <a s=134>CONJUNCT2</a>) <a s=16>THEN</a>
+  <a s=21>MATCH_MP_TAC</a> <a s=135>IN_RING_IDEAL_RMUL</a> <a s=16>THEN</a>
+  <a s=64>ASM_REWRITE_TAC</a>[<a s=136>RING_IDEAL_IDEAL_POW</a>] <a s=16>THEN</a>
+  <a s=21>MATCH_MP_TAC</a> <a s=137>RING_POW_IN_IDEAL_POW</a> <a s=16>THEN</a>
+  <a s=128>USE_THEN</a> <g>"jid"</g> (<k>fun</k> t1 -&gt; <a s=128>USE_THEN</a> <g>"tj"</g> (<k>fun</k> t2 -&gt; <a s=58>REWRITE_TAC</a>[<a href="#L372">t1</a>; <a href="#L372">t2</a>])));;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A matrix that fixes every vector has determinant 1.                       *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=138>RING_MATRIX_DET_FIXES_ALL_2</d> = <a s=32>prove</a>
+ (<t>`<a s=33>!</a>(<v>r</v>:A ring) (<v>m</v>:A^2^2).
+        <a s=45>ring_matrix</a> <v>r</v> <v>m</v> <a s=35>/\</a>
+        (<a s=33>!</a><v>x</v>. <a s=46>ring_vector</a> <v>r</v> <v>x</v> <a s=41>==&gt;</a> <a s=48>ring_matrix_vector_mul</a> <v>r</v> <v>m</v> <v>x</v> = <v>x</v>)
+        <a s=41>==&gt;</a> <a s=50>ring_matrix_det</a> <v>r</v> <v>m</v> = <a s=81>ring_1</a> <v>r</v>`</t>,
+  <a s=51>REPEAT</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a>
+  <a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`m:A^2^2`</t>;
+                 <t>`(<a s=90>lambda</a> <v>i</v>. if <v>i</v> = 1 then <a s=81>ring_1</a> r else <a s=39>ring_0</a> r):A^2`</t>;
+                 <t>`(<a s=90>lambda</a> <v>i</v>. if <v>i</v> = 1 then <a s=39>ring_0</a> r else <a s=81>ring_1</a> r):A^2`</t>]
+    <a s=44>RING_MATRIX_VECTOR_MUL_DET_2</a>) <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`<a s=46>ring_vector</a> r ((<a s=90>lambda</a> <v>i</v>. if <v>i</v> = 1 then <a s=81>ring_1</a> r else <a s=39>ring_0</a> r):A^2) <a s=35>/\</a>
+    <a s=46>ring_vector</a> r ((<a s=90>lambda</a> <v>i</v>. if <v>i</v> = 1 then <a s=39>ring_0</a> r else <a s=81>ring_1</a> r):A^2)`</t>
+  <a s=56>STRIP_ASSUME_TAC</a> <a s=26>THENL</a>
+   [<a s=58>REWRITE_TAC</a>[<a s=60>ring_vector</a>; <a s=61>DIMINDEX_2</a>; <a s=62>FORALL_1_2</a>] <a s=16>THEN</a>
+    <a s=93>SIMP_TAC</a>[<a s=94>LAMBDA_BETA</a>; <a s=61>DIMINDEX_2</a>; <a s=95>ARITH</a>] <a s=16>THEN</a>
+    <a s=58>REWRITE_TAC</a>[<a s=14>RING_0</a>; <a s=15>RING_1</a>];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=9>ASM_SIMP_TAC</a>[] <a s=16>THEN</a>
+  <a s=93>SIMP_TAC</a>[<a s=94>LAMBDA_BETA</a>; <a s=61>DIMINDEX_2</a>; <a s=95>ARITH</a>] <a s=16>THEN</a>
+  <a s=93>SIMP_TAC</a>[<a s=139>RING_MUL_LID</a>; <a s=108>RING_MUL_RID</a>; <a s=110>RING_MUL_LZERO</a>; <a s=140>RING_MUL_RZERO</a>;
+           <a s=14>RING_0</a>; <a s=15>RING_1</a>; <a s=141>RING_SUB_RZERO</a>; <a s=30>RING_MATRIX_DET</a>] <a s=16>THEN</a>
+  <a s=42>MESON_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The displacements s x - x for s in a set ig are mapped to displacements   *)</c>
+<c>(* by the matrices of a set dg that normalizes ig through rho.               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=142>RING_VECTOR_DISPLACEMENTS_CONJUGATE_STABLE</d> = <a s=32>prove</a>
+ (<t>`<a s=33>!</a>(<v>r</v>:A ring) (<v>rho</v>:H-&gt;A^N^N) (<v>ig</v>:H-&gt;bool) (<v>dg</v>:H-&gt;bool).
+        (<a s=33>!</a><v>s</v>. <v>s</v> <a s=36>IN</a> <v>ig</v> <a s=143>\/</a> <v>s</v> <a s=36>IN</a> <v>dg</v> <a s=41>==&gt;</a> <a s=45>ring_matrix</a> <v>r</v> (<v>rho</v> <v>s</v>)) <a s=35>/\</a>
+        (<a s=33>!</a><v>d</v> <v>s</v>. <v>d</v> <a s=36>IN</a> <v>dg</v> <a s=35>/\</a> <v>s</v> <a s=36>IN</a> <v>ig</v>
+               <a s=41>==&gt;</a> <a s=91>?</a><v>s'</v>. <v>s'</v> <a s=36>IN</a> <v>ig</v> <a s=35>/\</a>
+                        <a s=144>ring_matrix_mul</a> <v>r</v> (<v>rho</v> <v>d</v>) (<v>rho</v> <v>s</v>) =
+                        <a s=144>ring_matrix_mul</a> <v>r</v> (<v>rho</v> <v>s'</v>) (<v>rho</v> <v>d</v>))
+        <a s=41>==&gt;</a> <a s=33>!</a><v>d</v> <v>y</v>. <v>d</v> <a s=36>IN</a> <v>dg</v> <a s=35>/\</a>
+                  <v>y</v> <a s=36>IN</a> {(<a s=90>lambda</a> <v>i</v>. <a s=47>ring_sub</a> <v>r</v>
+                          ((<a s=48>ring_matrix_vector_mul</a> <v>r</v> (<v>rho</v> s) x)<a s=49>$</a><v>i</v>)
+                          (x<a s=49>$</a><v>i</v>)):A^N |
+                        s,x | s <a s=36>IN</a> <v>ig</v> <a s=35>/\</a> <a s=46>ring_vector</a> <v>r</v> x}
+                  <a s=41>==&gt;</a> <a s=48>ring_matrix_vector_mul</a> <v>r</v> (<v>rho</v> <v>d</v>) <v>y</v> <a s=36>IN</a>
+                      {(<a s=90>lambda</a> <v>i</v>. <a s=47>ring_sub</a> <v>r</v>
+                          ((<a s=48>ring_matrix_vector_mul</a> <v>r</v> (<v>rho</v> s) x)<a s=49>$</a><v>i</v>)
+                          (x<a s=49>$</a><v>i</v>)):A^N |
+                       s,x | s <a s=36>IN</a> <v>ig</v> <a s=35>/\</a> <a s=46>ring_vector</a> <v>r</v> x}`</t>,
+  <a s=51>REPEAT</a> <a s=52>GEN_TAC</a> <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a>(<a s=74>CONJUNCTS_THEN2</a> (<a s=112>LABEL_TAC</a> <g>"mat"</g>) (<a s=112>LABEL_TAC</a> <g>"cj"</g>)) <a s=16>THEN</a>
+  <a s=106>MAP_EVERY</a> <a s=132>X_GEN_TAC</a> [<t>`d:H`</t>; <t>`y:A^N`</t>] <a s=16>THEN</a> <a s=58>REWRITE_TAC</a>[<a s=101>IN_ELIM_THM</a>] <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a>(<a s=74>CONJUNCTS_THEN2</a> <a s=75>ASSUME_TAC</a>
+   (<a s=76>X_CHOOSE_THEN</a> <t>`s:H`</t> (<a s=76>X_CHOOSE_THEN</a> <t>`x:A^N`</t>
+     (<a s=74>CONJUNCTS_THEN2</a> <a s=56>STRIP_ASSUME_TAC</a> <a s=77>SUBST1_TAC</a>)))) <a s=16>THEN</a>
+  <a s=145>REMOVE_THEN</a> <g>"cj"</g> (<a s=78>MP_TAC</a> <a s=96>o</a> <a s=146>SPECL</a> [<t>`d:H`</t>; <t>`s:H`</t>]) <a s=16>THEN</a>
+  <a s=64>ASM_REWRITE_TAC</a>[] <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a>(<a s=76>X_CHOOSE_THEN</a> <t>`s':H`</t> <a s=56>STRIP_ASSUME_TAC</a>) <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`<a s=45>ring_matrix</a> r ((rho:H-&gt;A^N^N) d) <a s=35>/\</a> <a s=45>ring_matrix</a> r (rho s) <a s=35>/\</a>
+    <a s=45>ring_matrix</a> r (rho s')`</t>
+  <a s=56>STRIP_ASSUME_TAC</a> <a s=26>THENL</a>
+   [<a s=51>REPEAT</a> <a s=23>CONJ_TAC</a> <a s=16>THEN</a> <a s=128>USE_THEN</a> <g>"mat"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a>
+    <a s=64>ASM_REWRITE_TAC</a>[];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=106>MAP_EVERY</a> <a s=107>EXISTS_TAC</a>
+   [<t>`s':H`</t>; <t>`<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^N^N) d) (x:A^N)`</t>] <a s=16>THEN</a>
+  <a s=64>ASM_REWRITE_TAC</a>[<a s=147>RING_VECTOR_MATRIX_VECTOR_MUL</a>] <a s=16>THEN</a>
+  <a s=9>ASM_SIMP_TAC</a>[<a s=148>RING_MATRIX_VECTOR_MUL_SUB</a>; <a s=147>RING_VECTOR_MATRIX_VECTOR_MUL</a>] <a s=16>THEN</a>
+  <a s=9>ASM_SIMP_TAC</a>[<a s=149>GSYM</a> <a s=150>RING_MATRIX_VECTOR_MUL_ASSOC</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* THE LINE. The elements dv n separate 0; nn is a set of vectors with a     *)</c>
+<c>(* member other than 0; modulo every dv n some matrix with determinant e, e  *)</c>
+<c>(* - e e a unit, multiplies the members of nn (times ta) by e; the matrices  *)</c>
+<c>(* rho s, s in dg, map nn to itself; for s in fg the determinant of rho s is *)</c>
+<c>(* a unit, and modulo every dv n it is an element e such that ep times rho s *)</c>
+<c>(* multiplies the members of nn (times tb) by e.                             *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=151>RING_VECTOR_LINE_OF_EIGEN_CONGRUENCES_2</d> = <a s=32>prove</a>
+ (<t>`<a s=33>!</a>(<v>r</v>:A ring) <v>j</v> (<v>dv</v>:num-&gt;A) <v>ta</v> <v>tb</v> <v>ep</v> (<v>nn</v>:A^2-&gt;bool) (<v>rho</v>:H-&gt;A^2^2)
+    (<v>dg</v>:H-&gt;bool) (<v>fg</v>:H-&gt;bool).
+        <a s=88>DVR</a> <v>r</v> <a s=35>/\</a> <a s=89>maximal_ideal</a> <v>r</v> <v>j</v> <a s=35>/\</a>
+        (<a s=33>!</a><v>a</v>. <v>a</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> (<a s=33>!</a><v>n</v>. <a s=71>ring_divides</a> <v>r</v> (<v>dv</v> <v>n</v>) <v>a</v>)
+             <a s=41>==&gt;</a> <v>a</v> = <a s=39>ring_0</a> <v>r</v>) <a s=35>/\</a>
+        <v>ta</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <a s=38>~</a>(<v>ta</v> = <a s=39>ring_0</a> <v>r</v>) <a s=35>/\</a>
+        <v>tb</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a> <a s=38>~</a>(<v>tb</v> = <a s=39>ring_0</a> <v>r</v>) <a s=35>/\</a>
+        <v>ep</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+        (<a s=33>!</a><v>y</v>. <v>y</v> <a s=36>IN</a> <v>nn</v> <a s=41>==&gt;</a> <a s=46>ring_vector</a> <v>r</v> <v>y</v>) <a s=35>/\</a>
+        (<a s=91>?</a><v>y</v>. <v>y</v> <a s=36>IN</a> <v>nn</v> <a s=35>/\</a> <a s=38>~</a>(<v>y</v> = <a s=90>lambda</a> <v>i</v>. <a s=39>ring_0</a> <v>r</v>)) <a s=35>/\</a>
+        (<a s=33>!</a><v>s</v>. <v>s</v> <a s=36>IN</a> <v>dg</v> <a s=143>\/</a> <v>s</v> <a s=36>IN</a> <v>fg</v> <a s=41>==&gt;</a> <a s=45>ring_matrix</a> <v>r</v> (<v>rho</v> <v>s</v>)) <a s=35>/\</a>
+        (<a s=33>!</a><v>s</v> <v>y</v>. <v>s</v> <a s=36>IN</a> <v>dg</v> <a s=35>/\</a> <v>y</v> <a s=36>IN</a> <v>nn</v>
+               <a s=41>==&gt;</a> <a s=48>ring_matrix_vector_mul</a> <v>r</v> (<v>rho</v> <v>s</v>) <v>y</v> <a s=36>IN</a> <v>nn</v>) <a s=35>/\</a>
+        (<a s=33>!</a><v>n</v>. <a s=91>?</a>(<v>m</v>:A^2^2) <v>e</v>.
+               <a s=45>ring_matrix</a> <v>r</v> <v>m</v> <a s=35>/\</a> <v>e</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+               <a s=70>ring_unit</a> <v>r</v> (<a s=47>ring_sub</a> <v>r</v> <v>e</v> (<a s=40>ring_mul</a> <v>r</v> <v>e</v> <v>e</v>)) <a s=35>/\</a>
+               <a s=71>ring_divides</a> <v>r</v> (<v>dv</v> <v>n</v>) (<a s=47>ring_sub</a> <v>r</v> (<a s=50>ring_matrix_det</a> <v>r</v> <v>m</v>) <v>e</v>) <a s=35>/\</a>
+               <a s=33>!</a><v>y</v> <v>i</v>. <v>y</v> <a s=36>IN</a> <v>nn</v> <a s=35>/\</a> 1 <m c=0>&lt;=</m> <v>i</v> <a s=35>/\</a> <v>i</v> <m c=0>&lt;=</m> 2
+                     <a s=41>==&gt;</a> <a s=71>ring_divides</a> <v>r</v> (<v>dv</v> <v>n</v>)
+                          (<a s=40>ring_mul</a> <v>r</v> <v>ta</v>
+                            (<a s=47>ring_sub</a> <v>r</v> ((<a s=48>ring_matrix_vector_mul</a> <v>r</v> <v>m</v> <v>y</v>)<a s=49>$</a><v>i</v>)
+                                        (<a s=40>ring_mul</a> <v>r</v> <v>e</v> (<v>y</v><a s=49>$</a><v>i</v>))))) <a s=35>/\</a>
+        (<a s=33>!</a><v>s</v>. <v>s</v> <a s=36>IN</a> <v>fg</v> <a s=41>==&gt;</a> <a s=70>ring_unit</a> <v>r</v> (<a s=50>ring_matrix_det</a> <v>r</v> (<v>rho</v> <v>s</v>))) <a s=35>/\</a>
+        (<a s=33>!</a><v>s</v> <v>n</v>. <v>s</v> <a s=36>IN</a> <v>fg</v>
+               <a s=41>==&gt;</a> <a s=91>?</a><v>e</v>. <v>e</v> <a s=36>IN</a> <a s=37>ring_carrier</a> <v>r</v> <a s=35>/\</a>
+                       <a s=71>ring_divides</a> <v>r</v> (<v>dv</v> <v>n</v>)
+                        (<a s=47>ring_sub</a> <v>r</v> (<a s=50>ring_matrix_det</a> <v>r</v> (<v>rho</v> <v>s</v>)) <v>e</v>) <a s=35>/\</a>
+                       <a s=33>!</a><v>y</v> <v>i</v>. <v>y</v> <a s=36>IN</a> <v>nn</v> <a s=35>/\</a> 1 <m c=0>&lt;=</m> <v>i</v> <a s=35>/\</a> <v>i</v> <m c=0>&lt;=</m> 2
+                             <a s=41>==&gt;</a> <a s=71>ring_divides</a> <v>r</v> (<v>dv</v> <v>n</v>)
+                                  (<a s=40>ring_mul</a> <v>r</v> <v>tb</v>
+                                    (<a s=47>ring_sub</a> <v>r</v>
+                                      (<a s=40>ring_mul</a> <v>r</v> <v>ep</v>
+                                        ((<a s=48>ring_matrix_vector_mul</a> <v>r</v> (<v>rho</v> <v>s</v>) <v>y</v>)<a s=49>$</a>
+                                         <v>i</v>))
+                                      (<a s=40>ring_mul</a> <v>r</v> <v>e</v> (<v>y</v><a s=49>$</a><v>i</v>)))))
+        <a s=41>==&gt;</a> <a s=91>?</a><v>P</v>:A^2^2.
+              <a s=45>ring_matrix</a> <v>r</v> <v>P</v> <a s=35>/\</a> <a s=70>ring_unit</a> <v>r</v> (<a s=50>ring_matrix_det</a> <v>r</v> <v>P</v>) <a s=35>/\</a>
+              (<a s=33>!</a><v>y</v>. <v>y</v> <a s=36>IN</a> <v>nn</v> <a s=41>==&gt;</a> <v>y</v> <a s=36>IN</a> <a s=155>ring_vector_line</a> <v>r</v> (<a s=90>lambda</a> <v>i</v>. <v>P</v><a s=49>$</a><v>i</v><a s=49>$</a>1)) <a s=35>/\</a>
+              (<a s=33>!</a><v>s</v>. <v>s</v> <a s=36>IN</a> <v>dg</v>
+                   <a s=41>==&gt;</a> <a s=48>ring_matrix_vector_mul</a> <v>r</v> (<v>rho</v> <v>s</v>) (<a s=90>lambda</a> <v>i</v>. <v>P</v><a s=49>$</a><v>i</v><a s=49>$</a>1) <a s=36>IN</a>
+                       <a s=155>ring_vector_line</a> <v>r</v> (<a s=90>lambda</a> <v>i</v>. <v>P</v><a s=49>$</a><v>i</v><a s=49>$</a>1)) <a s=35>/\</a>
+              (<a s=33>!</a><v>s</v> <v>x</v>. <v>s</v> <a s=36>IN</a> <v>fg</v> <a s=35>/\</a> <a s=46>ring_vector</a> <v>r</v> <v>x</v>
+                     <a s=41>==&gt;</a> ((<a s=90>lambda</a> <v>i</v>. <a s=47>ring_sub</a> <v>r</v>
+                             ((<a s=48>ring_matrix_vector_mul</a> <v>r</v> (<v>rho</v> <v>s</v>) <v>x</v>)<a s=49>$</a><v>i</v>)
+                             (<a s=40>ring_mul</a> <v>r</v> <v>ep</v> (<v>x</v><a s=49>$</a><v>i</v>))):A^2) <a s=36>IN</a>
+                         <a s=155>ring_vector_line</a> <v>r</v> (<a s=90>lambda</a> <v>i</v>. <v>P</v><a s=49>$</a><v>i</v><a s=49>$</a>1))`</t>,
+  <a s=51>REPEAT</a> <a s=52>GEN_TAC</a> <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a>(<a s=111>mg_line_cong_labels</a>
+   [<g>"dvr"</g>; <g>"max"</g>; <g>"sep"</g>; <g>"tac"</g>; <g>"tanz"</g>; <g>"tbc"</g>; <g>"tbnz"</g>; <g>"epc"</g>; <g>"nnv"</g>; <g>"nne"</g>;
+    <g>"mat"</g>; <g>"stab"</g>; <g>"cga"</g>; <g>"gl"</g>; <g>"cgb"</g>]) <a s=16>THEN</a>
+  <a s=128>USE_THEN</a> <g>"dvr"</g> (<a s=56>STRIP_ASSUME_TAC</a> <a s=96>o</a> <a s=97>GEN_REWRITE_RULE</a> <a s=98>I</a> [<a s=99>DVR</a>]) <a s=16>THEN</a>
+  <a s=18>FIRST_ASSUM</a>(<a s=112>LABEL_TAC</a> <g>"dom"</g> <a s=96>o</a> <a s=130>MATCH_MP</a> <a s=156>PID_IMP_INTEGRAL_DOMAIN</a>) <a s=16>THEN</a>
+  <c>(* two members of nn are dependent *)</c>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`<a s=33>!</a>(<v>y</v>:A^2) (<v>z</v>:A^2).
+        <v>y</v> <a s=36>IN</a> nn <a s=35>/\</a> <v>z</v> <a s=36>IN</a> nn
+        <a s=41>==&gt;</a> <a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r (<v>y</v><a s=49>$</a>1) (<v>z</v><a s=49>$</a>2)) (<a s=40>ring_mul</a> r (<v>y</v><a s=49>$</a>2) (<v>z</v><a s=49>$</a>1)) =
+            <a s=39>ring_0</a> r`</t>
+  (<a s=112>LABEL_TAC</a> <g>"rk"</g>) <a s=26>THENL</a>
+   [<a s=51>REPEAT</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a> <t>`<a s=46>ring_vector</a> r (y:A^2) <a s=35>/\</a> <a s=46>ring_vector</a> r (z:A^2)`</t>
+    <a s=56>STRIP_ASSUME_TAC</a> <a s=26>THENL</a>
+     [<a s=23>CONJ_TAC</a> <a s=16>THEN</a> <a s=128>USE_THEN</a> <g>"nnv"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a>
+      <a s=18>FIRST_ASSUM</a> <a s=19>ACCEPT_TAC</a>;
+      <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a>
+     <t>`(y:A^2)<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a> y<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+      (z:A^2)<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a> z<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r`</t>
+    <a s=56>STRIP_ASSUME_TAC</a> <a s=26>THENL</a>
+     [<a s=57>UNDISCH_TAC</a> <t>`<a s=46>ring_vector</a> r (z:A^2)`</t> <a s=16>THEN</a>
+      <a s=57>UNDISCH_TAC</a> <t>`<a s=46>ring_vector</a> r (y:A^2)`</t> <a s=16>THEN</a>
+      <a s=58>REWRITE_TAC</a>[<a s=60>ring_vector</a>; <a s=61>DIMINDEX_2</a>; <a s=62>FORALL_1_2</a>] <a s=16>THEN</a>
+      <a s=51>REPEAT</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a> <a s=64>ASM_REWRITE_TAC</a>[];
+      <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a>
+     <t>`<a s=40>ring_mul</a> r (<a s=40>ring_mul</a> r ta ta)
+        (<a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r ((y:A^2)<a s=49>$</a>1) ((z:A^2)<a s=49>$</a>2))
+                    (<a s=40>ring_mul</a> r (y<a s=49>$</a>2) (z<a s=49>$</a>1))) = <a s=39>ring_0</a> r`</t>
+    <a s=78>MP_TAC</a> <a s=26>THENL</a>
+     [<a s=65>ALL_TAC</a>;
+      <a s=9>ASM_SIMP_TAC</a>[<a s=43>INTEGRAL_DOMAIN_MUL_EQ_0</a>; <a s=12>RING_MUL</a>; <a s=11>RING_SUB</a>]] <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"sep"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+     [<a s=9>ASM_SIMP_TAC</a>[<a s=12>RING_MUL</a>; <a s=11>RING_SUB</a>]; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=132>X_GEN_TAC</a> <t>`n:num`</t> <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"cga"</g> (<a s=78>MP_TAC</a> <a s=96>o</a> <a s=133>SPEC</a> <t>`n:num`</t>) <a s=16>THEN</a>
+    <a s=73>DISCH_THEN</a>(<a s=76>X_CHOOSE_THEN</a> <t>`m:A^2^2`</t> (<a s=76>X_CHOOSE_THEN</a> <t>`e:A`</t>
+     (<a s=111>mg_line_cong_labels</a> [<g>"mm"</g>; <g>"ec"</g>; <g>"eu"</g>; <g>"de"</g>; <g>"cg"</g>]))) <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a> <a s=69>RING_DIVIDES_UNIT_LMUL_CANCEL</a> <a s=16>THEN</a>
+    <a s=107>EXISTS_TAC</a> <t>`<a s=47>ring_sub</a> r e (<a s=40>ring_mul</a> r e e):A`</t> <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"eu"</g> (<k>fun</k> th -&gt; <a s=58>REWRITE_TAC</a>[<a href="#L545">th</a>]) <a s=16>THEN</a>
+    <a s=23>CONJ_TAC</a> <a s=26>THENL</a> [<a s=9>ASM_SIMP_TAC</a>[<a s=12>RING_MUL</a>; <a s=11>RING_SUB</a>]; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a> <a s=84>RING_DET_2_EIGEN_CONGRUENCE</a> <a s=16>THEN</a>
+    <a s=106>MAP_EVERY</a> <a s=107>EXISTS_TAC</a>
+     [<t>`<a s=50>ring_matrix_det</a> r (m:A^2^2)`</t>;
+      <t>`(<a s=48>ring_matrix_vector_mul</a> r (m:A^2^2) (y:A^2))<a s=49>$</a>1`</t>;
+      <t>`(<a s=48>ring_matrix_vector_mul</a> r (m:A^2^2) (y:A^2))<a s=49>$</a>2`</t>;
+      <t>`(<a s=48>ring_matrix_vector_mul</a> r (m:A^2^2) (z:A^2))<a s=49>$</a>1`</t>;
+      <t>`(<a s=48>ring_matrix_vector_mul</a> r (m:A^2^2) (z:A^2))<a s=49>$</a>2`</t>] <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a>
+     <t>`(<a s=48>ring_matrix_vector_mul</a> r (m:A^2^2) (y:A^2))<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+      (<a s=48>ring_matrix_vector_mul</a> r m y)<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+      (<a s=48>ring_matrix_vector_mul</a> r m (z:A^2))<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+      (<a s=48>ring_matrix_vector_mul</a> r m z)<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r`</t>
+    <a s=56>STRIP_ASSUME_TAC</a> <a s=26>THENL</a>
+     [<a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`m:A^2^2`</t>; <t>`y:A^2`</t>]
+        <a s=147>RING_VECTOR_MATRIX_VECTOR_MUL</a>) <a s=16>THEN</a>
+      <a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`m:A^2^2`</t>; <t>`z:A^2`</t>]
+        <a s=147>RING_VECTOR_MATRIX_VECTOR_MUL</a>) <a s=16>THEN</a>
+      <a s=58>REWRITE_TAC</a>[<a s=60>ring_vector</a>; <a s=61>DIMINDEX_2</a>; <a s=62>FORALL_1_2</a>] <a s=16>THEN</a>
+      <a s=51>REPEAT</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a> <a s=64>ASM_REWRITE_TAC</a>[];
+      <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`m:A^2^2`</t>; <t>`y:A^2`</t>; <t>`z:A^2`</t>]
+      <a s=44>RING_MATRIX_VECTOR_MUL_DET_2</a>) <a s=16>THEN</a>
+    <a s=157>ANTS_TAC</a> <a s=26>THENL</a>
+     [<a s=128>USE_THEN</a> <g>"mm"</g> (<k>fun</k> th -&gt; <a s=64>ASM_REWRITE_TAC</a>[<a href="#L570">th</a>]); <a s=109>DISCH_TAC</a>] <a s=16>THEN</a>
+    <a s=145>REMOVE_THEN</a> <g>"cg"</g> (<k>fun</k> th -&gt;
+      <a s=78>MP_TAC</a>(<a s=146>SPECL</a> [<t>`y:A^2`</t>; <t>`1`</t>] <a href="#L571">th</a>) <a s=16>THEN</a> <a s=78>MP_TAC</a>(<a s=146>SPECL</a> [<t>`y:A^2`</t>; <t>`2`</t>] <a href="#L571">th</a>) <a s=16>THEN</a>
+      <a s=78>MP_TAC</a>(<a s=146>SPECL</a> [<t>`z:A^2`</t>; <t>`1`</t>] <a href="#L571">th</a>) <a s=16>THEN</a>
+      <a s=78>MP_TAC</a>(<a s=146>SPECL</a> [<t>`z:A^2`</t>; <t>`2`</t>] <a href="#L571">th</a>)) <a s=16>THEN</a>
+    <a s=64>ASM_REWRITE_TAC</a>[<a s=95>ARITH</a>] <a s=16>THEN</a> <a s=51>REPEAT</a> <a s=109>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=64>ASM_REWRITE_TAC</a>[<a s=30>RING_MATRIX_DET</a>];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <c>(* a member y0 other than 0, its primitive part w, the matrix P *)</c>
+  <a s=128>USE_THEN</a> <g>"nne"</g> (<a s=76>X_CHOOSE_THEN</a> <t>`y0:A^2`</t>
+   (<a s=74>CONJUNCTS_THEN2</a> (<a s=112>LABEL_TAC</a> <g>"y0n"</g>) (<a s=112>LABEL_TAC</a> <g>"y0z"</g>))) <a s=16>THEN</a>
+  <a s=128>USE_THEN</a> <g>"nnv"</g> (<k>fun</k> th -&gt;
+    <a s=128>USE_THEN</a> <g>"y0n"</g> (<a s=112>LABEL_TAC</a> <g>"y0v"</g> <a s=96>o</a> <a s=130>MATCH_MP</a> <a href="#L581">th</a>)) <a s=16>THEN</a>
+  <a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`j:A-&gt;bool`</t>; <t>`y0:A^2`</t>]
+    <a s=87>DVR_VECTOR_2_PRIMITIVE</a>) <a s=16>THEN</a>
+  <a s=157>ANTS_TAC</a> <a s=26>THENL</a>
+   [<a s=128>USE_THEN</a> <g>"dvr"</g> (<k>fun</k> t1 -&gt; <a s=128>USE_THEN</a> <g>"max"</g> (<k>fun</k> t2 -&gt; <a s=128>USE_THEN</a> <g>"y0v"</g>
+     (<k>fun</k> t3 -&gt; <a s=128>USE_THEN</a> <g>"y0z"</g> (<k>fun</k> t4 -&gt; <a s=58>REWRITE_TAC</a>[<a href="#L586">t1</a>; <a href="#L586">t2</a>; <a href="#L587">t3</a>; <a href="#L587">t4</a>]))));
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a>(<a s=76>X_CHOOSE_THEN</a> <t>`a:A`</t> (<a s=76>X_CHOOSE_THEN</a> <t>`w:A^2`</t>
+   (<a s=111>mg_line_cong_labels</a> [<g>"ac"</g>; <g>"anz"</g>; <g>"wv"</g>; <g>"wj"</g>; <g>"yaw"</g>]))) <a s=16>THEN</a>
+  <a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`j:A-&gt;bool`</t>; <t>`w:A^2`</t>]
+    <a s=158>RING_VECTOR_UNIMODULAR_COLUMN_2</a>) <a s=16>THEN</a>
+  <a s=157>ANTS_TAC</a> <a s=26>THENL</a>
+   [<a s=128>USE_THEN</a> <g>"max"</g> (<k>fun</k> t2 -&gt; <a s=128>USE_THEN</a> <g>"wv"</g> (<k>fun</k> t3 -&gt; <a s=128>USE_THEN</a> <g>"wj"</g>
+     (<k>fun</k> t4 -&gt; <a s=64>ASM_REWRITE_TAC</a>[<a href="#L594">t2</a>; <a href="#L594">t3</a>; <a href="#L595">t4</a>])));
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a>(<a s=76>X_CHOOSE_THEN</a> <t>`P:A^2^2`</t>
+   (<a s=111>mg_line_cong_labels</a> [<g>"pm"</g>; <g>"pu"</g>; <g>"pw"</g>])) <a s=16>THEN</a>
+  <a s=107>EXISTS_TAC</a> <t>`P:A^2^2`</t> <a s=16>THEN</a>
+  <a s=128>USE_THEN</a> <g>"pm"</g> (<k>fun</k> t1 -&gt; <a s=128>USE_THEN</a> <g>"pu"</g> (<k>fun</k> t2 -&gt; <a s=58>REWRITE_TAC</a>[<a href="#L600">t1</a>; <a href="#L600">t2</a>])) <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`(w:A^2)<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a> w<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+    (y0:A^2)<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a> y0<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r`</t>
+  <a s=56>STRIP_ASSUME_TAC</a> <a s=26>THENL</a>
+   [<a s=128>USE_THEN</a> <g>"wv"</g> <a s=78>MP_TAC</a> <a s=16>THEN</a> <a s=128>USE_THEN</a> <g>"y0v"</g> <a s=78>MP_TAC</a> <a s=16>THEN</a>
+    <a s=58>REWRITE_TAC</a>[<a s=60>ring_vector</a>; <a s=61>DIMINDEX_2</a>; <a s=62>FORALL_1_2</a>] <a s=16>THEN</a>
+    <a s=51>REPEAT</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a> <a s=64>ASM_REWRITE_TAC</a>[];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <c>(* membership in the line of w *)</c>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`<a s=33>!</a><v>v</v>:A^2. <a s=46>ring_vector</a> r <v>v</v>
+            <a s=41>==&gt;</a> (<v>v</v> <a s=36>IN</a> <a s=155>ring_vector_line</a> r (w:A^2) &lt;=&gt;
+                 <a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r (w<a s=49>$</a>1) (<v>v</v><a s=49>$</a>2))
+                            (<a s=40>ring_mul</a> r (w<a s=49>$</a>2) (<v>v</v><a s=49>$</a>1)) = <a s=39>ring_0</a> r)`</t>
+  (<a s=112>LABEL_TAC</a> <g>"lin"</g>) <a s=26>THENL</a>
+   [<a s=132>X_GEN_TAC</a> <t>`v:A^2`</t> <a s=16>THEN</a> <a s=109>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`P:A^2^2`</t>; <t>`v:A^2`</t>]
+      <a s=159>IN_RING_VECTOR_LINE_COLUMN_2</a>) <a s=16>THEN</a>
+    <a s=157>ANTS_TAC</a> <a s=26>THENL</a>
+     [<a s=128>USE_THEN</a> <g>"pm"</g> (<k>fun</k> t1 -&gt; <a s=128>USE_THEN</a> <g>"pu"</g> (<k>fun</k> t2 -&gt;
+        <a s=64>ASM_REWRITE_TAC</a>[<a href="#L620">t1</a>; <a href="#L620">t2</a>]));
+      <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"pw"</g> (<k>fun</k> th -&gt; <a s=58>REWRITE_TAC</a>[<a href="#L623">th</a>]) <a s=16>THEN</a>
+    <a s=73>DISCH_THEN</a> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"pw"</g> (<a s=77>SUBST1_TAC</a> <a s=96>o</a> <a s=160>SYM</a>) <a s=16>THEN</a>
+    <a s=93>SIMP_TAC</a>[<a s=94>LAMBDA_BETA</a>; <a s=61>DIMINDEX_2</a>; <a s=95>ARITH</a>];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=128>USE_THEN</a> <g>"pw"</g> (<k>fun</k> th -&gt; <a s=58>REWRITE_TAC</a>[<a href="#L628">th</a>]) <a s=16>THEN</a>
+  <a s=145>REMOVE_THEN</a> <g>"pw"</g> (<a s=120>K</a> <a s=65>ALL_TAC</a>) <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`(y0:A^2)<a s=49>$</a>1 = <a s=40>ring_mul</a> r a ((w:A^2)<a s=49>$</a>1) <a s=35>/\</a> y0<a s=49>$</a>2 = <a s=40>ring_mul</a> r a (w<a s=49>$</a>2)`</t>
+  (<a s=74>CONJUNCTS_THEN2</a> (<a s=112>LABEL_TAC</a> <g>"y01"</g>) (<a s=112>LABEL_TAC</a> <g>"y02"</g>)) <a s=26>THENL</a>
+   [<a s=128>USE_THEN</a> <g>"yaw"</g> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a> <a s=93>SIMP_TAC</a>[<a s=94>LAMBDA_BETA</a>; <a s=61>DIMINDEX_2</a>; <a s=95>ARITH</a>];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <c>(* a vector dependent on y0 lies in the line *)</c>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`<a s=33>!</a><v>v</v>:A^2. <a s=46>ring_vector</a> r <v>v</v> <a s=35>/\</a>
+            <a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r ((y0:A^2)<a s=49>$</a>1) (<v>v</v><a s=49>$</a>2))
+                       (<a s=40>ring_mul</a> r (y0<a s=49>$</a>2) (<v>v</v><a s=49>$</a>1)) = <a s=39>ring_0</a> r
+            <a s=41>==&gt;</a> <v>v</v> <a s=36>IN</a> <a s=155>ring_vector_line</a> r (w:A^2)`</t>
+  (<a s=112>LABEL_TAC</a> <g>"can"</g>) <a s=26>THENL</a>
+   [<a s=132>X_GEN_TAC</a> <t>`v:A^2`</t> <a s=16>THEN</a>
+    <a s=73>DISCH_THEN</a>(<a s=74>CONJUNCTS_THEN2</a> (<a s=112>LABEL_TAC</a> <g>"vr"</g>) <a s=78>MP_TAC</a>) <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"lin"</g> (<k>fun</k> th -&gt; <a s=128>USE_THEN</a> <g>"vr"</g> (<k>fun</k> t -&gt;
+      <a s=58>REWRITE_TAC</a>[<a s=130>MATCH_MP</a> <a href="#L644">th</a> <a href="#L644">t</a>])) <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"y01"</g> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a> <a s=128>USE_THEN</a> <g>"y02"</g> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a> <t>`(v:A^2)<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a> v<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r`</t>
+    <a s=56>STRIP_ASSUME_TAC</a> <a s=26>THENL</a>
+     [<a s=128>USE_THEN</a> <g>"vr"</g> <a s=78>MP_TAC</a> <a s=16>THEN</a>
+      <a s=58>REWRITE_TAC</a>[<a s=60>ring_vector</a>; <a s=61>DIMINDEX_2</a>; <a s=62>FORALL_1_2</a>];
+      <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a>
+     <t>`<a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r (<a s=40>ring_mul</a> r a ((w:A^2)<a s=49>$</a>1)) ((v:A^2)<a s=49>$</a>2))
+                 (<a s=40>ring_mul</a> r (<a s=40>ring_mul</a> r a (w<a s=49>$</a>2)) (v<a s=49>$</a>1)) =
+      <a s=40>ring_mul</a> r a
+       (<a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r (w<a s=49>$</a>1) (v<a s=49>$</a>2)) (<a s=40>ring_mul</a> r (w<a s=49>$</a>2) (v<a s=49>$</a>1)))`</t>
+    <a s=77>SUBST1_TAC</a> <a s=26>THENL</a> [<a s=118>MG_LINE_CONG_RING_TAC</a>; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=9>ASM_SIMP_TAC</a>[<a s=43>INTEGRAL_DOMAIN_MUL_EQ_0</a>; <a s=12>RING_MUL</a>; <a s=11>RING_SUB</a>];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <c>(* the matrices of dg map the line to itself *)</c>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`<a s=33>!</a><v>s</v>:H. <v>s</v> <a s=36>IN</a> dg
+          <a s=41>==&gt;</a> <a s=48>ring_matrix_vector_mul</a> r (rho <v>s</v>) (w:A^2) <a s=36>IN</a>
+              <a s=155>ring_vector_line</a> r w`</t>
+  (<a s=112>LABEL_TAC</a> <g>"cl2"</g>) <a s=26>THENL</a>
+   [<a s=132>X_GEN_TAC</a> <t>`s:H`</t> <a s=16>THEN</a> <a s=109>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a> <t>`<a s=45>ring_matrix</a> r ((rho:H-&gt;A^2^2) s)`</t> <a s=75>ASSUME_TAC</a> <a s=26>THENL</a>
+     [<a s=128>USE_THEN</a> <g>"mat"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=64>ASM_REWRITE_TAC</a>[]; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"can"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a>
+    <a s=58>REWRITE_TAC</a>[<a s=147>RING_VECTOR_MATRIX_VECTOR_MUL</a>] <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"rk"</g> (<a s=78>MP_TAC</a> <a s=96>o</a> <a s=146>SPECL</a>
+     [<t>`y0:A^2`</t>; <t>`<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) (y0:A^2)`</t>]) <a s=16>THEN</a>
+    <a s=157>ANTS_TAC</a> <a s=26>THENL</a>
+     [<a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+       [<a s=128>USE_THEN</a> <g>"y0n"</g> <a s=19>ACCEPT_TAC</a>;
+        <a s=128>USE_THEN</a> <g>"stab"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+         [<a s=18>FIRST_ASSUM</a> <a s=19>ACCEPT_TAC</a>; <a s=128>USE_THEN</a> <g>"y0n"</g> <a s=19>ACCEPT_TAC</a>]];
+      <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a>
+     <t>`<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) (y0:A^2) =
+      <a s=90>lambda</a> <v>i</v>. <a s=40>ring_mul</a> r a
+                 ((<a s=48>ring_matrix_vector_mul</a> r (rho s) (w:A^2))<a s=49>$</a><v>i</v>)`</t>
+    <a s=77>SUBST1_TAC</a> <a s=26>THENL</a>
+     [<a s=128>USE_THEN</a> <g>"yaw"</g> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a>
+      <a s=21>MATCH_MP_TAC</a> <a s=161>RING_MATRIX_VECTOR_MUL_LMUL</a> <a s=16>THEN</a>
+      <a s=128>USE_THEN</a> <g>"ac"</g> (<k>fun</k> t1 -&gt; <a s=128>USE_THEN</a> <g>"wv"</g> (<k>fun</k> t2 -&gt;
+        <a s=64>ASM_REWRITE_TAC</a>[<a href="#L686">t1</a>; <a href="#L686">t2</a>]));
+      <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=93>SIMP_TAC</a>[<a s=94>LAMBDA_BETA</a>; <a s=61>DIMINDEX_2</a>; <a s=95>ARITH</a>] <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"y01"</g> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a> <a s=128>USE_THEN</a> <g>"y02"</g> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a>
+     <t>`(<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) (w:A^2))<a s=49>$</a>1 <a s=36>IN</a>
+      <a s=37>ring_carrier</a> r <a s=35>/\</a>
+      (<a s=48>ring_matrix_vector_mul</a> r (rho s) w)<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r`</t>
+    <a s=56>STRIP_ASSUME_TAC</a> <a s=26>THENL</a>
+     [<a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`(rho:H-&gt;A^2^2) s`</t>; <t>`w:A^2`</t>]
+        <a s=147>RING_VECTOR_MATRIX_VECTOR_MUL</a>) <a s=16>THEN</a>
+      <a s=58>REWRITE_TAC</a>[<a s=60>ring_vector</a>; <a s=61>DIMINDEX_2</a>; <a s=62>FORALL_1_2</a>];
+      <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=162>ABBREV_TAC</a>
+     <t>`q1 = (<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) (w:A^2))<a s=49>$</a>1`</t> <a s=16>THEN</a>
+    <a s=162>ABBREV_TAC</a>
+     <t>`q2 = (<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) (w:A^2))<a s=49>$</a>2`</t> <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a>
+     <t>`<a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r (<a s=40>ring_mul</a> r a ((w:A^2)<a s=49>$</a>1)) (<a s=40>ring_mul</a> r a q2))
+                 (<a s=40>ring_mul</a> r (<a s=40>ring_mul</a> r a (w<a s=49>$</a>2)) (<a s=40>ring_mul</a> r a q1)) =
+      <a s=40>ring_mul</a> r (<a s=40>ring_mul</a> r a a)
+       (<a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r (w<a s=49>$</a>1) q2) (<a s=40>ring_mul</a> r (w<a s=49>$</a>2) q1)) <a s=35>/\</a>
+      <a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r (<a s=40>ring_mul</a> r a (w<a s=49>$</a>1)) q2)
+                 (<a s=40>ring_mul</a> r (<a s=40>ring_mul</a> r a (w<a s=49>$</a>2)) q1) =
+      <a s=40>ring_mul</a> r a
+       (<a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r (w<a s=49>$</a>1) q2) (<a s=40>ring_mul</a> r (w<a s=49>$</a>2) q1))`</t>
+    (<a s=74>CONJUNCTS_THEN2</a> <a s=77>SUBST1_TAC</a> <a s=77>SUBST1_TAC</a>) <a s=26>THENL</a>
+     [<a s=23>CONJ_TAC</a> <a s=16>THEN</a> <a s=118>MG_LINE_CONG_RING_TAC</a>; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=9>ASM_SIMP_TAC</a>[<a s=43>INTEGRAL_DOMAIN_MUL_EQ_0</a>; <a s=12>RING_MUL</a>; <a s=11>RING_SUB</a>];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=145>REMOVE_THEN</a> <g>"yaw"</g> (<a s=120>K</a> <a s=65>ALL_TAC</a>) <a s=16>THEN</a>
+  <a s=145>REMOVE_THEN</a> <g>"y01"</g> (<a s=120>K</a> <a s=65>ALL_TAC</a>) <a s=16>THEN</a>
+  <a s=145>REMOVE_THEN</a> <g>"y02"</g> (<a s=120>K</a> <a s=65>ALL_TAC</a>) <a s=16>THEN</a>
+  <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+   [<a s=132>X_GEN_TAC</a> <t>`y:A^2`</t> <a s=16>THEN</a> <a s=109>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"can"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+     [<a s=128>USE_THEN</a> <g>"nnv"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=18>FIRST_ASSUM</a> <a s=19>ACCEPT_TAC</a>;
+      <a s=128>USE_THEN</a> <g>"rk"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+       [<a s=128>USE_THEN</a> <g>"y0n"</g> <a s=19>ACCEPT_TAC</a>; <a s=18>FIRST_ASSUM</a> <a s=19>ACCEPT_TAC</a>]];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=23>CONJ_TAC</a> <a s=26>THENL</a> [<a s=128>USE_THEN</a> <g>"cl2"</g> <a s=19>ACCEPT_TAC</a>; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <c>(* on the quotient by the line the matrices of fg are the scalar ep *)</c>
+  <a s=106>MAP_EVERY</a> <a s=132>X_GEN_TAC</a> [<t>`s:H`</t>; <t>`x:A^2`</t>] <a s=16>THEN</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a> <t>`<a s=45>ring_matrix</a> r ((rho:H-&gt;A^2^2) s)`</t> <a s=75>ASSUME_TAC</a> <a s=26>THENL</a>
+   [<a s=128>USE_THEN</a> <g>"mat"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=64>ASM_REWRITE_TAC</a>[]; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`(x:A^2)<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a> x<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+    (<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) x)<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+    (<a s=48>ring_matrix_vector_mul</a> r (rho s) x)<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+    (<a s=48>ring_matrix_vector_mul</a> r (rho s) (y0:A^2))<a s=49>$</a>1 <a s=36>IN</a> <a s=37>ring_carrier</a> r <a s=35>/\</a>
+    (<a s=48>ring_matrix_vector_mul</a> r (rho s) y0)<a s=49>$</a>2 <a s=36>IN</a> <a s=37>ring_carrier</a> r`</t>
+  <a s=56>STRIP_ASSUME_TAC</a> <a s=26>THENL</a>
+   [<a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`(rho:H-&gt;A^2^2) s`</t>; <t>`x:A^2`</t>]
+      <a s=147>RING_VECTOR_MATRIX_VECTOR_MUL</a>) <a s=16>THEN</a>
+    <a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`(rho:H-&gt;A^2^2) s`</t>; <t>`y0:A^2`</t>]
+      <a s=147>RING_VECTOR_MATRIX_VECTOR_MUL</a>) <a s=16>THEN</a>
+    <a s=57>UNDISCH_TAC</a> <t>`<a s=46>ring_vector</a> r (x:A^2)`</t> <a s=16>THEN</a>
+    <a s=58>REWRITE_TAC</a>[<a s=60>ring_vector</a>; <a s=61>DIMINDEX_2</a>; <a s=62>FORALL_1_2</a>] <a s=16>THEN</a>
+    <a s=51>REPEAT</a> <a s=53>STRIP_TAC</a> <a s=16>THEN</a> <a s=64>ASM_REWRITE_TAC</a>[];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=128>USE_THEN</a> <g>"can"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+   [<a s=58>REWRITE_TAC</a>[<a s=60>ring_vector</a>; <a s=61>DIMINDEX_2</a>; <a s=62>FORALL_1_2</a>] <a s=16>THEN</a>
+    <a s=93>SIMP_TAC</a>[<a s=94>LAMBDA_BETA</a>; <a s=61>DIMINDEX_2</a>; <a s=95>ARITH</a>] <a s=16>THEN</a>
+    <a s=9>ASM_SIMP_TAC</a>[<a s=11>RING_SUB</a>; <a s=12>RING_MUL</a>];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=93>SIMP_TAC</a>[<a s=94>LAMBDA_BETA</a>; <a s=61>DIMINDEX_2</a>; <a s=95>ARITH</a>] <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`<a s=47>ring_sub</a> r
+     (<a s=40>ring_mul</a> r ep
+       (<a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r ((y0:A^2)<a s=49>$</a>1) ((x:A^2)<a s=49>$</a>2))
+                   (<a s=40>ring_mul</a> r (y0<a s=49>$</a>2) (x<a s=49>$</a>1))))
+     (<a s=47>ring_sub</a> r
+       (<a s=40>ring_mul</a> r (y0<a s=49>$</a>1)
+         ((<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) x)<a s=49>$</a>2))
+       (<a s=40>ring_mul</a> r (y0<a s=49>$</a>2) ((<a s=48>ring_matrix_vector_mul</a> r (rho s) x)<a s=49>$</a>1))) =
+    <a s=39>ring_0</a> r`</t>
+  <a s=78>MP_TAC</a> <a s=26>THENL</a>
+   [<a s=21>MATCH_MP_TAC</a> <a s=31>MG_LINE_CONG_MUL_EQ_0</a> <a s=16>THEN</a> <a s=107>EXISTS_TAC</a> <t>`tb:A`</t> <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"dom"</g> (<k>fun</k> t1 -&gt; <a s=128>USE_THEN</a> <g>"tbc"</g> (<k>fun</k> t2 -&gt; <a s=128>USE_THEN</a> <g>"tbnz"</g>
+     (<k>fun</k> t3 -&gt; <a s=58>REWRITE_TAC</a>[<a href="#L765">t1</a>; <a href="#L765">t2</a>; <a href="#L766">t3</a>]))) <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a>(<m c=1>TAUT</m> <t>`p <a s=35>/\</a> (p <a s=41>==&gt;</a> q) <a s=41>==&gt;</a> p <a s=35>/\</a> q`</t>) <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+     [<a s=28>MG_LINE_CONG_CARRIER_TAC</a>; <a s=109>DISCH_TAC</a>] <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"sep"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a>(<m c=1>TAUT</m> <t>`p <a s=35>/\</a> (p <a s=41>==&gt;</a> q) <a s=41>==&gt;</a> p <a s=35>/\</a> q`</t>) <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+     [<a s=28>MG_LINE_CONG_CARRIER_TAC</a>; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=162>ABBREV_TAC</a>
+     <t>`xq = <a s=40>ring_mul</a> r tb
+       (<a s=47>ring_sub</a> r
+         (<a s=40>ring_mul</a> r ep
+           (<a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r ((y0:A^2)<a s=49>$</a>1) ((x:A^2)<a s=49>$</a>2))
+                       (<a s=40>ring_mul</a> r (y0<a s=49>$</a>2) (x<a s=49>$</a>1))))
+         (<a s=47>ring_sub</a> r
+           (<a s=40>ring_mul</a> r (y0<a s=49>$</a>1)
+             ((<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) x)<a s=49>$</a>2))
+           (<a s=40>ring_mul</a> r (y0<a s=49>$</a>2) ((<a s=48>ring_matrix_vector_mul</a> r (rho s) x)<a s=49>$</a>1))))`</t> <a s=16>THEN</a>
+    <a s=109>DISCH_TAC</a> <a s=16>THEN</a> <a s=132>X_GEN_TAC</a> <t>`n:num`</t> <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"cgb"</g> (<a s=78>MP_TAC</a> <a s=96>o</a> <a s=146>SPECL</a> [<t>`s:H`</t>; <t>`n:num`</t>]) <a s=16>THEN</a>
+    <a s=157>ANTS_TAC</a> <a s=26>THENL</a> [<a s=18>FIRST_ASSUM</a> <a s=19>ACCEPT_TAC</a>; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=73>DISCH_THEN</a>(<a s=76>X_CHOOSE_THEN</a> <t>`e:A`</t>
+     (<a s=111>mg_line_cong_labels</a> [<g>"ec"</g>; <g>"de"</g>; <g>"cg"</g>])) <a s=16>THEN</a>
+    <a s=75>ASSUME_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`(rho:H-&gt;A^2^2) s`</t>] <a s=30>RING_MATRIX_DET</a>) <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a> <a s=69>RING_DIVIDES_UNIT_LMUL_CANCEL</a> <a s=16>THEN</a>
+    <a s=107>EXISTS_TAC</a> <t>`<a s=50>ring_matrix_det</a> r ((rho:H-&gt;A^2^2) s)`</t> <a s=16>THEN</a>
+    <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+     [<a s=128>USE_THEN</a> <g>"gl"</g> <a s=21>MATCH_MP_TAC</a> <a s=16>THEN</a> <a s=18>FIRST_ASSUM</a> <a s=19>ACCEPT_TAC</a>; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=23>CONJ_TAC</a> <a s=26>THENL</a> [<a s=18>FIRST_ASSUM</a> <a s=19>ACCEPT_TAC</a>; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=55>SUBGOAL_THEN</a>
+     <t>`<a s=40>ring_mul</a> r (<a s=50>ring_matrix_det</a> r ((rho:H-&gt;A^2^2) s)) xq =
+      <a s=83>ring_add</a> r (<a s=40>ring_mul</a> r e xq)
+                 (<a s=40>ring_mul</a> r (<a s=47>ring_sub</a> r (<a s=50>ring_matrix_det</a> r (rho s)) e) xq)`</t>
+    <a s=77>SUBST1_TAC</a> <a s=26>THENL</a> [<a s=118>MG_LINE_CONG_RING_TAC</a>; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a> <a s=22>RING_DIVIDES_ADD</a> <a s=16>THEN</a> <a s=23>CONJ_TAC</a> <a s=26>THENL</a>
+     [<a s=65>ALL_TAC</a>;
+      <a s=21>MATCH_MP_TAC</a> <a s=25>RING_DIVIDES_RMUL</a> <a s=16>THEN</a>
+      <a s=128>USE_THEN</a> <g>"de"</g> (<k>fun</k> th -&gt; <a s=64>ASM_REWRITE_TAC</a>[<a href="#L801">th</a>])] <a s=16>THEN</a>
+    <a s=165>EXPAND_TAC</a> <g>"xq"</g> <a s=16>THEN</a>
+    <a s=21>MATCH_MP_TAC</a> <a s=86>RING_DET_2_FROBENIUS_CONGRUENCE</a> <a s=16>THEN</a>
+    <a s=106>MAP_EVERY</a> <a s=107>EXISTS_TAC</a>
+     [<t>`<a s=50>ring_matrix_det</a> r ((rho:H-&gt;A^2^2) s)`</t>;
+      <t>`(<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) (y0:A^2))<a s=49>$</a>1`</t>;
+      <t>`(<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) (y0:A^2))<a s=49>$</a>2`</t>] <a s=16>THEN</a>
+    <a s=78>MP_TAC</a>(<a s=79>ISPECL</a> [<t>`r:A ring`</t>; <t>`(rho:H-&gt;A^2^2) s`</t>; <t>`y0:A^2`</t>; <t>`x:A^2`</t>]
+      <a s=44>RING_MATRIX_VECTOR_MUL_DET_2</a>) <a s=16>THEN</a>
+    <a s=157>ANTS_TAC</a> <a s=26>THENL</a>
+     [<a s=128>USE_THEN</a> <g>"y0v"</g> (<k>fun</k> th -&gt; <a s=64>ASM_REWRITE_TAC</a>[<a href="#L811">th</a>]); <a s=109>DISCH_TAC</a>] <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"cg"</g> (<k>fun</k> th -&gt;
+      <a s=78>MP_TAC</a>(<a s=146>SPECL</a> [<t>`y0:A^2`</t>; <t>`1`</t>] <a href="#L812">th</a>) <a s=16>THEN</a>
+      <a s=78>MP_TAC</a>(<a s=146>SPECL</a> [<t>`y0:A^2`</t>; <t>`2`</t>] <a href="#L812">th</a>)) <a s=16>THEN</a>
+    <a s=128>USE_THEN</a> <g>"y0n"</g> (<k>fun</k> th -&gt; <a s=58>REWRITE_TAC</a>[<a href="#L815">th</a>; <a s=95>ARITH</a>]) <a s=16>THEN</a>
+    <a s=109>DISCH_TAC</a> <a s=16>THEN</a> <a s=109>DISCH_TAC</a> <a s=16>THEN</a>
+    <a s=64>ASM_REWRITE_TAC</a>[<a s=30>RING_MATRIX_DET</a>];
+    <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=55>SUBGOAL_THEN</a>
+   <t>`<a s=47>ring_sub</a> r
+     (<a s=40>ring_mul</a> r ((y0:A^2)<a s=49>$</a>1)
+       (<a s=47>ring_sub</a> r ((<a s=48>ring_matrix_vector_mul</a> r ((rho:H-&gt;A^2^2) s) x)<a s=49>$</a>2)
+                   (<a s=40>ring_mul</a> r ep ((x:A^2)<a s=49>$</a>2))))
+     (<a s=40>ring_mul</a> r (y0<a s=49>$</a>2)
+       (<a s=47>ring_sub</a> r ((<a s=48>ring_matrix_vector_mul</a> r (rho s) x)<a s=49>$</a>1)
+                   (<a s=40>ring_mul</a> r ep (x<a s=49>$</a>1)))) =
+    <a s=166>ring_neg</a> r
+     (<a s=47>ring_sub</a> r
+       (<a s=40>ring_mul</a> r ep
+         (<a s=47>ring_sub</a> r (<a s=40>ring_mul</a> r (y0<a s=49>$</a>1) (x<a s=49>$</a>2)) (<a s=40>ring_mul</a> r (y0<a s=49>$</a>2) (x<a s=49>$</a>1))))
+       (<a s=47>ring_sub</a> r
+         (<a s=40>ring_mul</a> r (y0<a s=49>$</a>1) ((<a s=48>ring_matrix_vector_mul</a> r (rho s) x)<a s=49>$</a>2))
+         (<a s=40>ring_mul</a> r (y0<a s=49>$</a>2) ((<a s=48>ring_matrix_vector_mul</a> r (rho s) x)<a s=49>$</a>1))))`</t>
+  <a s=77>SUBST1_TAC</a> <a s=26>THENL</a> [<a s=118>MG_LINE_CONG_RING_TAC</a>; <a s=65>ALL_TAC</a>] <a s=16>THEN</a>
+  <a s=73>DISCH_THEN</a> <a s=77>SUBST1_TAC</a> <a s=16>THEN</a> <a s=58>REWRITE_TAC</a>[<a s=167>RING_NEG_0</a>]);;
+
+<a s=4>the_interface</a> := <a s=3>mg_line_cong_saved_interface</a>;;
+<a s=1>type_invention_error</a> := <a s=0>mg_line_cong_saved_tie</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1683,""],[3060,"../../hol-light/preterm.ml.html"],[3040,"../../hol-light/hol_loader.ml.html"],[3061,"../../hol-light/printer.ml.html"],[3045,"../../hol-light/int.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3069,"../../hol-light/simp.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[3020,"../../hol-light/bool.ml.html"],[3068,"../../hol-light/sets.ml.html"],[3053,"../../hol-light/meson.ml.html"],[3025,"../../hol-light/cart.ml.html"],[2871,"../../hol-light/ANT/dedekind_struct.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[24,"../Algebra/completion.ml.html"],[3029,"../../hol-light/drule.ml.html"],[2891,"../../hol-light/ANT/ideal_arith.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3017,"../../hol-light/arith.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[782,"flatordline.ml.html"],[808,"galrepcond.ml.html"],[3026,"../../hol-light/class.ml.html"]];window.HOLDOC_SYMBOLS=[[0,49,0],[1,27,2],[2,115,12],[0,56,1],[3,99,23],[4,68,8],[5,1757,225],[5,48,0],[0,64,2],[6,738,76],[7,104,13],[7,109,14],[7,114,15],[7,100,12],[7,92,10],[7,96,11],[8,134,8],[8,174,13],[8,273,38],[8,337,45],[8,167,11],[8,582,73],[7,2634,283],[8,538,67],[7,2641,284],[7,2670,288],[8,134,9],[7,2676,289],[0,81,3],[8,574,72],[9,115,8],[0,96,4],[8,907,115],[10,244,70],[7,5361,2703],[10,98,68],[11,39,680],[7,45,2673],[10,429,74],[7,49,2674],[7,65,2678],[10,159,69],[12,981,71],[7,5417,584],[0,107,5],[9,76,361],[9,2788,383],[7,69,2679],[9,2837,386],[13,116,107],[9,90,364],[8,183,16],[8,518,65],[8,688,89],[9,7855,321],[8,705,92],[8,671,85],[8,458,60],[6,666,55],[9,75,0],[9,2787,162],[13,442,69],[9,578,43],[9,592,45],[6,675,59],[8,177,14],[9,89,3],[9,600,46],[7,9916,940],[0,139,6],[7,2208,2691],[7,2190,2687],[7,2207,220],[8,639,79],[8,620,75],[8,249,32],[8,642,80],[8,404,53],[8,446,58],[10,294,36],[7,9689,939],[7,53,2675],[0,162,7],[7,61,2677],[0,200,8],[0,232,9],[0,260,10],[0,295,11],[14,52,33],[7,14449,2734],[13,127,108],[10,326,71],[13,118,20],[6,732,73],[13,130,22],[15,196,17],[16,28,7],[6,640,44],[16,20,3],[14,51,0],[7,21110,1550],[11,63,4],[7,2449,255],[14,804,29],[7,2189,216],[8,636,78],[8,192,19],[8,474,64],[7,174,25],[8,432,57],[7,309,46],[0,333,12],[8,244,31],[16,312,58],[10,152,16],[0,338,13],[16,48,12],[16,298,56],[0,344,14],[8,698,91],[16,22,4],[16,95,20],[17,652,71],[17,492,52],[0,352,15],[7,3847,2698],[18,1729,130],[7,718,2684],[8,285,40],[10,124,13],[19,501,17],[18,1733,49],[8,472,62],[10,249,31],[10,136,14],[7,3904,443],[20,945,52],[20,976,56],[0,378,16],[7,169,24],[7,315,47],[7,356,53],[0,407,17],[10,373,72],[9,81,362],[8,291,41],[10,263,32],[9,2847,170],[9,3266,192],[21,373,43],[9,2870,172],[0,455,18],[4,75,564],[22,274,273],[23,44795,2797],[9,5191,389],[7,14538,1211],[8,762,100],[24,71,1],[25,89,3],[21,66,7],[9,3281,193],[6,748,79],[26,171,19],[26,371,52],[6,766,80],[7,57,2676],[7,299,44]];window.HOLDOC_SETS=[[152,153,154],[163,164]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

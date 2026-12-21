@@ -1,0 +1,1 @@
+HOLDOC.defs(1160,[["theorem","MODULAR_FORM_LEVEL_ONE_SUBGROUP","|- !k G f. G SUBSET group_carrier modular_group /\\\n  modular_form k (group_carrier modular_group) f ==> modular_form k G f","FLT/mf_levelonesmall.ml:21"],["value","LEVEL_ONE_INTEGRAL_QEXP_CONST_1","","FLT/mf_levelonesmall.ml:33"]]);

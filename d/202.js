@@ -1,0 +1,1 @@
+HOLDOC.defs(202,[["theorem","PADIC_INTEGER_RING_HOMOMORPHISM_EXISTS_COMPLETE","|- !p (S:A ring) J.\n        prime p /\\ ring_ideal S J /\\ adically_complete S J /\\\n        ring_of_num S p IN J\n        ==> ?h. ring_homomorphism(padic_integer_ring p,S) h","FLT/adicresidue.ml:23"]]);

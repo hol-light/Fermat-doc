@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/ltdihedralform.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/ltdihedralform.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/ltdihedralform.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (9)</summary><ul class="outline"><li class="k-value"><a href="#L96" title="ltdihedralform_saved_tie">ltdihedralform_saved_tie</a></li>
+<li class="k-value"><a href="#L109" title="ltdihedralform_saved_interface">ltdihedralform_saved_interface</a></li>
+<li class="k-theorem"><a href="#L124" title="SMOOTH_CUSP_REALIZATION_AT_AGREE">SMOOTH_CUSP_REALIZATION_AT_AGREE</a></li>
+<li class="k-theorem"><a href="#L151" title="ARITH_BOUNDED_GENUINE_CUSP_REALIZABLE_AGREE">ARITH_BOUNDED_GENUINE_CUSP_REALIZABLE_AGREE</a></li>
+<li class="k-theorem"><a href="#L183" title="RING_OF_INTEGERS_PRIME_IDEAL_ABOVE_INTER">RING_OF_INTEGERS_PRIME_IDEAL_ABOVE_INTER</a></li>
+<li class="k-theorem"><a href="#L209" title="LTDF_EIGENVALUES_AGREE">LTDF_EIGENVALUES_AGREE</a></li>
+<li class="k-theorem"><a href="#L303" title="LTDF_HECKE_CHARACTER">LTDF_HECKE_CHARACTER</a></li>
+<li class="k-theorem"><a href="#L451" title="LTDF_SEED_REALIZABLE">LTDF_SEED_REALIZABLE</a></li>
+<li class="k-theorem"><a href="#L538" title="LT_DIHEDRAL_FORM">LT_DIHEDRAL_FORM</a></li></ul></details>
+<details open><summary>Loads (5)</summary><ul><li><a href="ltdihedralgalois.ml.html">FLT/ltdihedralgalois.ml</a></li><li><a href="heckecharartin.ml.html">FLT/heckecharartin.ml</a></li><li><a href="ltcuberoots.ml.html">FLT/ltcuberoots.ml</a></li><li><a href="cuspspectral.ml.html">FLT/cuspspectral.ml</a></li><li><a href="thetadihedral.ml.html">FLT/thetadihedral.ml</a></li></ul></details>
+<details><summary>Loaded by (2)</summary><ul><li><a href="cbd_a1_dihedral.ml.html">FLT/cbd_a1_dihedral.ml</a></li><li><a href="cbd_descent_star.ml.html">FLT/cbd_descent_star.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="587"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Langlands-Tunnell at 3: the lifted seed over K6 is the eigensystem of a   *)</c>
+<c>(* bounded genuine cuspidal realization (the dihedral form over K6), from    *)</c>
+<c>(* the theta theorem and the three files of the Galois side.                 *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Setting (FLT/ltgalois.ml, FLT/ltlift.ml): L is a number field, Galois     *)</c>
+<c>(* over its prime subfield Q0 = subfield_generated L {}, e is a group        *)</c>
+<c>(* isomorphism from galois_group(Q0,L) I onto GL2(F3) =                      *)</c>
+<c>(* general_linear_group(integer_mod_ring 3), and lt_det_dictionary_row L e   *)</c>
+<c>(* holds. H = lt_quat_h L e, K6 = subfield_generated L (fixed_field L H),    *)</c>
+<c>(* and the seed lt_lift_trace_seed L e H = (N0,a0,b0) has the values a0 w,   *)</c>
+<c>(* b0 w in zsqrtd_ring(--(&amp;2)), which lt_iota maps to the complex numbers.   *)</c>
+<c>(*                                                                           *)</c>
+<c>(* LT_DIHEDRAL_FORM: there are N, a, b such that (N,a,b) is a Hecke          *)</c>
+<c>(* eigensystem of K6 with values in zsqrtd_ring(--(&amp;2)), it agrees with the  *)</c>
+<c>(* seed outside a finite set of primes, and eigensystem_map lt_iota (N,a,b)  *)</c>
+<c>(* is arith_bounded_genuine_cusp_realizable at the production pins of every  *)</c>
+<c>(* Siegel union of K6 (FLT/cusprealization.ml, FLT/cuspspectral.ml).         *)</c>
+<c>(* LTDF_SEED_REALIZABLE is the form with the witness: for the seed           *)</c>
+<c>(* (N0,a0,b0) there is an N such that (N,a0,b0) is such an eigensystem and   *)</c>
+<c>(* its image under lt_iota is realizable at these pins; N is the level of    *)</c>
+<c>(* the theta theorem.                                                        *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The theta theorem is DIHEDRAL_THETA_CUSP_REALIZABLE: for number fields k  *)</c>
+<c>(* inside m on one type, m of degree 2 over k, k without real embedding, and *)</c>
+<c>(* a Hecke character chi of m of finite order that is unramified with        *)</c>
+<c>(* different values at the two primes over some split prime, an eigensystem  *)</c>
+<c>(* (N,a,b) over k with a P = chi(P1) + chi(P2), b P = chi(P1) chi(P2) at the *)</c>
+<c>(* split primes and a P = 0, b P = -chi(Q) at the primes with a prime Q of   *)</c>
+<c>(* residue degree 2 over them, outside a finite set, is realizable at these  *)</c>
+<c>(* pins. It is proved in FLT/thetadihedral.ml (from the theta lift of the    *)</c>
+<c>(* datum of the Weil representations) and is used here at the type B.        *)</c>
+<c>(*                                                                           *)</c>
+<c>(* The route.                                                                *)</c>
+<c>(* 1 LT_DIHEDRAL_GALOIS (FLT/ltdihedralgalois.ml): a field M of degree 2     *)</c>
+<c>(*   over K6 inside L, L abelian over M, a character theta of                *)</c>
+<c>(*   galois_group(M,L) I, and the table: outside a finite set of primes w of *)</c>
+<c>(*   K6, lt_iota(a0 w) and lt_iota(b0 w) are the sum and the product of the  *)</c>
+<c>(*   values artin_local_value (M,L) I theta at two different primes of M     *)</c>
+<c>(*   over w; if only one prime P lies over w, its residue degree is 2, a0 w  *)</c>
+<c>(*   is 0 and lt_iota(b0 w) is minus the value at P; and outside every       *)</c>
+<c>(*   finite set there is a w with two primes over it where the values        *)</c>
+<c>(*   differ.                                                                 *)</c>
+<c>(* 2 HECKE_CHARACTER_OF_ABELIAN_GALOIS_CHARACTER_TOWER                       *)</c>
+<c>(*   (FLT/heckecharartin.ml): a Hecke character chi of M of finite order     *)</c>
+<c>(*   that is unramified, with chi(uniformizer_idele M Q) = artin_local_value *)</c>
+<c>(*   (M,L) I theta Q, at the primes Q of M over the primes of K6 outside a   *)</c>
+<c>(*   finite set.                                                             *)</c>
+<c>(*   LTDF_HECKE_CHARACTER puts 1 and 2 together: the table and the split     *)</c>
+<c>(*   prime in terms of chi, with "Q over w" in the form of the theta         *)</c>
+<c>(*   theorem, prime_ideal (ring_of_integers M) Q /\ IMAGE I w SUBSET Q. The  *)</c>
+<c>(*   two files have it as Q INTER ring_carrier(ring_of_integers K6) = w; the *)</c>
+<c>(*   bridge is RING_OF_INTEGERS_PRIME_IDEAL_ABOVE_INTER, the case h = I of   *)</c>
+<c>(*   RING_OF_INTEGERS_PRIME_IDEAL_CONTRACTION (ANT/relative_split.ml).       *)</c>
+<c>(* 3 LT_K6_NO_REAL_EMBEDDING (FLT/ltcuberoots.ml): real_embeddings K6 = {};  *)</c>
+<c>(*   the only use of lt_det_dictionary_row.                                  *)</c>
+<c>(* 4 The theta theorem for k = K6, m = M and chi gives (N,a,b) and a finite  *)</c>
+<c>(*   set.                                                                    *)</c>
+<c>(* 5 LTDF_EIGENVALUES_AGREE: outside the union of the finite sets, a w =     *)</c>
+<c>(*   lt_iota(a0 w) and b w = lt_iota(b0 w). There is a prime Q of M over w   *)</c>
+<c>(*   (NUMBER_FIELD_PRIME_IDEALS_ABOVE, ANT/relative_split.ml); if there is a *)</c>
+<c>(*   second one, both pairs are the sum and the product of the two values of *)</c>
+<c>(*   chi; if not, Q has residue degree 2 by the table, and both pairs are 0  *)</c>
+<c>(*   and minus the value of chi at Q. The lemma is stated for any two pairs  *)</c>
+<c>(*   of complex functions with these tables.                                 *)</c>
+<c>(* 6 ARITH_BOUNDED_GENUINE_CUSP_REALIZABLE_AGREE: realizability at a set of  *)</c>
+<c>(*   pins depends on the level and on the values outside a finite set of     *)</c>
+<c>(*   primes only (the finite set of a realization is enlarged; the clauses   *)</c>
+<c>(*   of smooth_cusp_realization_at that mention a and b speak of the primes  *)</c>
+<c>(*   outside it, and to_raw_central changes b P by a factor that depends on  *)</c>
+<c>(*   P only). So eigensystem_map lt_iota (N,a0,b0) is realizable wherever    *)</c>
+<c>(*   (N,a,b) is. (N,a0,b0) is a Hecke eigensystem with values in             *)</c>
+<c>(*   zsqrtd_ring(--(&amp;2)) since N is a nonzero ideal and the carrier of that  *)</c>
+<c>(*   ring is the whole type (IN_ZSQRTD_RING, FLT/ltlift.ml).                 *)</c>
+<c>(*                                                                           *)</c>
+<c>(* General lemmas (first section): SMOOTH_CUSP_REALIZATION_AT_AGREE,         *)</c>
+<c>(* ARITH_GENUINE_CUSP_REALIZABLE_AGREE and                                   *)</c>
+<c>(* ARITH_BOUNDED_GENUINE_CUSP_REALIZABLE_AGREE;                              *)</c>
+<c>(* RING_OF_INTEGERS_PRIME_IDEAL_ABOVE_INTER (LTDG_PRIME_OVER_INCLUSION of    *)</c>
+<c>(* FLT/ltdihedralgalois.ml is the same statement with p SUBSET P).           *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Loading: the three files of the Galois side in this order (the chain of   *)</c>
+<c>(* FLT/ltcentralchar.ml first, as in FLT/ltdihedralgalois.ml), then          *)</c>
+<c>(* FLT/cuspspectral.ml (siegel_union) and FLT/thetadihedral.ml (the theta    *)</c>
+<c>(* theorem). The file sets its numeral priorities after these lines and      *)</c>
+<c>(* restores the interface at the end.                                        *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 7 of the 8 theorems of this file are kept.    *)</c>
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The needs lines run with type_invention_error off: many files switch it   *)</c>
+<c>(* on for their own text and leave it on, and some library files below do    *)</c>
+<c>(* not load with it. The value on entry is put back.                         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=0>ltdihedralform_saved_tie</d> = !<a s=1>type_invention_error</a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="ltdihedralgalois.ml.html"><g>"FLT/ltdihedralgalois.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="heckecharartin.ml.html"><g>"FLT/heckecharartin.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="ltcuberoots.ml.html"><g>"FLT/ltcuberoots.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="cuspspectral.ml.html"><g>"FLT/cuspspectral.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <k>false</k>;;
+<a s=2>needs</a> <a href="thetadihedral.ml.html"><g>"FLT/thetadihedral.ml"</g></a>;;
+<a s=1>type_invention_error</a> := <a s=0>ltdihedralform_saved_tie</a>;;
+
+<k>let</k> <d s=3>ltdihedralform_saved_interface</d> = !<a s=4>the_interface</a>;;
+<a s=5>prioritize_int</a>();;
+<a s=6>prioritize_complex</a>();;
+<a s=7>prioritize_num</a>();;
+<a s=8>prioritize_real</a>();;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* General lemmas: cuspidal realizations and realizability depend on the     *)</c>
+<c>(* values of the eigensystem outside a finite set of primes only.            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<c>(* A realization (f,xi,s) of (N,a,b) is a realization of (N,a',b') with the  *)</c>
+<c>(* exceptional set s UNION s' if a = a' and b = b' at the nonzero primes     *)</c>
+<c>(* outside s'.                                                               *)</c>
+
+<k>let</k> <d s=9>SMOOTH_CUSP_REALIZATION_AT_AGREE</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>k</v>:A ring) <v>m</v> <v>d</v> <v>z</v> <v>u</v> <v>gen</v> <v>n</v> <v>N</v> <v>a</v> <v>b</v> <v>a'</v> <v>b'</v> <v>f</v> <v>xi</v> <v>s</v> <v>s'</v>.
+        <a s=12>FINITE</a> <v>s'</v> <a s=13>/\</a>
+        (<a s=11>!</a><v>P</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>k</v>) <v>P</v> <a s=13>/\</a> <a s=16>~</a>(<v>P</v> = {<a s=17>ring_0</a> <v>k</v>}) <a s=13>/\</a>
+             <a s=16>~</a>(<v>P</v> <a s=18>IN</a> <v>s'</v>)
+             <a s=19>==&gt;</a> <v>a</v> <v>P</v> = <v>a'</v> <v>P</v> <a s=13>/\</a> <v>b</v> <v>P</v> = <v>b'</v> <v>P</v>) <a s=13>/\</a>
+        <a s=20>smooth_cusp_realization_at</a> <v>k</v> (<v>m</v>,<v>d</v>,<v>z</v>,<v>u</v>,<v>gen</v>,<v>n</v>) (<v>N</v>,<v>a</v>,<v>b</v>) (<v>f</v>,<v>xi</v>,<v>s</v>)
+        <a s=19>==&gt;</a> <a s=20>smooth_cusp_realization_at</a> <v>k</v> (<v>m</v>,<v>d</v>,<v>z</v>,<v>u</v>,<v>gen</v>,<v>n</v>) (<v>N</v>,<v>a'</v>,<v>b'</v>)
+              (<v>f</v>,<v>xi</v>,<v>s</v> <a s=21>UNION</a> <v>s'</v>)`</t>,
+  <a s=22>REPEAT</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a> <a s=25>REWRITE_TAC</a>[<a s=26>smooth_cusp_realization_at</a>] <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a>
+   (<a s=28>CONJUNCTS_THEN2</a> (<a s=30>LABEL_TAC</a> <g>"agree"</g>) <a s=31>MP_TAC</a>)) <a s=24>THEN</a>
+  <a s=22>REPEAT</a>(<a s=32>MATCH_MP_TAC</a> <a s=33>MONO_AND</a> <a s=24>THEN</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+   [<a s=25>REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=36>NO_TAC</a>; <a s=37>ALL_TAC</a>]) <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[<a s=39>FINITE_UNION</a>; <a s=40>IN_UNION</a>; <a s=41>DE_MORGAN_THM</a>] <a s=24>THEN</a>
+  <a s=42>STRIP_TAC</a> <a s=24>THEN</a> <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+   [<a s=43>X_GEN_TAC</a> <t>`P:A-&gt;bool`</t> <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+    <a s=44>REMOVE_THEN</a> <g>"agree"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=46>SPEC</a> <t>`P:A-&gt;bool`</t>) <a s=24>THEN</a>
+    <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+    <a s=27>DISCH_THEN</a>(<a s=47>SUBST1_TAC</a> <a s=45>o</a> <a s=48>SYM</a> <a s=45>o</a> <a s=49>CONJUNCT1</a>) <a s=24>THEN</a>
+    <a s=50>FIRST_X_ASSUM</a> <a s=32>MATCH_MP_TAC</a> <a s=24>THEN</a> <a s=38>ASM_REWRITE_TAC</a>[];
+    <a s=43>X_GEN_TAC</a> <t>`P:A-&gt;bool`</t> <a s=24>THEN</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+    <a s=44>REMOVE_THEN</a> <g>"agree"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=46>SPEC</a> <t>`P:A-&gt;bool`</t>) <a s=24>THEN</a>
+    <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+    <a s=27>DISCH_THEN</a>(<a s=47>SUBST1_TAC</a> <a s=45>o</a> <a s=48>SYM</a> <a s=45>o</a> <a s=51>CONJUNCT2</a>) <a s=24>THEN</a>
+    <a s=50>FIRST_X_ASSUM</a> <a s=32>MATCH_MP_TAC</a> <a s=24>THEN</a> <a s=38>ASM_REWRITE_TAC</a>[]]);;
+
+<k>let</k> <d s=52>ARITH_BOUNDED_GENUINE_CUSP_REALIZABLE_AGREE</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>k</v>:A ring) <v>ps</v> <v>N</v> <v>a</v> <v>b</v> <v>a'</v> <v>b'</v> <v>s</v>.
+        <a s=12>FINITE</a> <v>s</v> <a s=13>/\</a>
+        (<a s=11>!</a><v>P</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>k</v>) <v>P</v> <a s=13>/\</a> <a s=16>~</a>(<v>P</v> = {<a s=17>ring_0</a> <v>k</v>}) <a s=13>/\</a>
+             <a s=16>~</a>(<v>P</v> <a s=18>IN</a> <v>s</v>)
+             <a s=19>==&gt;</a> <v>a</v> <v>P</v> = <v>a'</v> <v>P</v> <a s=13>/\</a> <v>b</v> <v>P</v> = <v>b'</v> <v>P</v>) <a s=13>/\</a>
+        <a s=53>arith_bounded_genuine_cusp_realizable</a> <v>k</v> <v>ps</v> (<v>N</v>,<v>a</v>,<v>b</v>)
+        <a s=19>==&gt;</a> <a s=53>arith_bounded_genuine_cusp_realizable</a> <v>k</v> <v>ps</v> (<v>N</v>,<v>a'</v>,<v>b'</v>)`</t>,
+  <a s=22>REPEAT</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a>
+  <a s=25>REWRITE_TAC</a>[<a s=54>arith_bounded_genuine_cusp_realizable</a>; <a s=55>to_raw_central</a>] <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a>
+   (<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a> (<a s=30>LABEL_TAC</a> <g>"real"</g>))) <a s=24>THEN</a>
+  <a s=22>REPEAT</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<k>fun</k> th -&gt; <a s=44>REMOVE_THEN</a> <g>"real"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=56>C</a> <a s=57>MATCH_MP</a> <a href="#L164">th</a>)) <a s=24>THEN</a>
+  <a s=32>MATCH_MP_TAC</a> <a s=58>MONO_EXISTS</a> <a s=24>THEN</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a>
+  <a s=32>MATCH_MP_TAC</a> <a s=58>MONO_EXISTS</a> <a s=24>THEN</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=59>X_CHOOSE_THEN</a> <t>`s1:(A-&gt;bool)-&gt;bool`</t> <a s=60>STRIP_ASSUME_TAC</a>) <a s=24>THEN</a>
+  <a s=61>EXISTS_TAC</a> <t>`(s1:(A-&gt;bool)-&gt;bool) <a s=21>UNION</a> s`</t> <a s=24>THEN</a> <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=32>MATCH_MP_TAC</a> <a s=9>SMOOTH_CUSP_REALIZATION_AT_AGREE</a> <a s=24>THEN</a>
+  <a s=62>MAP_EVERY</a> <a s=61>EXISTS_TAC</a>
+   [<t>`a:(A-&gt;bool)-&gt;<a s=63>complex</a>`</t>;
+    <t>`\<v>P</v>. <a s=64>inv</a>(<a s=65>Cx</a>(<m c=0>&amp;</m>(<a s=68>ideal_norm</a> (<a s=15>ring_of_integers</a> (k:A ring)) <v>P</v>))) <m c=1>*</m>
+         (b:(A-&gt;bool)-&gt;<a s=63>complex</a>) <v>P</v>`</t>] <a s=24>THEN</a>
+  <a s=72>ASM_SIMP_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* General lemma: the two forms of "the prime P of l lies over the prime p   *)</c>
+<c>(* of k" for fields k inside l on one type (the inclusion is I): p is        *)</c>
+<c>(* contained in P, the form of ANT/relative_split.ml for h = I, iff P meets  *)</c>
+<c>(* the integers of k in p, the form of lt_prime_over (FLT/ltgalois.ml).      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=73>RING_OF_INTEGERS_PRIME_IDEAL_ABOVE_INTER</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>k</v>:A ring) <v>l</v> <v>p</v> <v>P</v>.
+        <a s=74>field</a> <v>k</v> <a s=13>/\</a> <a s=75>number_field</a> <v>l</v> <a s=13>/\</a> <a s=76>ring_homomorphism</a>(<v>k</v>,<v>l</v>) <a s=77>I</a> <a s=13>/\</a>
+        <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>k</v>) <v>p</v> <a s=13>/\</a> <a s=16>~</a>(<v>p</v> = {<a s=17>ring_0</a> <v>k</v>}) <a s=13>/\</a>
+        <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>l</v>) <v>P</v>
+        <a s=19>==&gt;</a> (<a s=78>IMAGE</a> <a s=77>I</a> <v>p</v> <a s=79>SUBSET</a> <v>P</v> &lt;=&gt;
+             <v>P</v> <a s=80>INTER</a> <a s=81>ring_carrier</a>(<a s=15>ring_of_integers</a> <v>k</v>) = <v>p</v>)`</t>,
+  <a s=22>REPEAT</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=31>MP_TAC</a>(<a s=82>ISPECL</a> [<t>`k:A ring`</t>; <t>`l:A ring`</t>; <t>`<a s=77>I</a>:A-&gt;A`</t>; <t>`p:A-&gt;bool`</t>;
+                 <t>`P:A-&gt;bool`</t>] <a s=83>RING_OF_INTEGERS_PRIME_IDEAL_CONTRACTION</a>) <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[<a s=84>I_THM</a>] <a s=24>THEN</a> <a s=27>DISCH_THEN</a> <a s=47>SUBST1_TAC</a> <a s=24>THEN</a>
+  <a s=85>AP_THM_TAC</a> <a s=24>THEN</a> <a s=86>AP_TERM_TAC</a> <a s=24>THEN</a> <a s=87>SET_TAC</a>[]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Step 5: the dihedral table determines the eigenvalues. Let chi be a       *)</c>
+<c>(* function on the ideles of m. If (a,b) has, outside s, the values that the *)</c>
+<c>(* theta theorem gives (sum and product of the values of chi at two          *)</c>
+<c>(* different primes over P; 0 and minus the value of chi at a prime of       *)</c>
+<c>(* residue degree 2 over P), and (a',b') has, outside s', the values of the  *)</c>
+<c>(* table of the Galois side (the same at two different primes; at a prime Q  *)</c>
+<c>(* that is the only one over P: its residue degree is 2, and 0 and minus the *)</c>
+<c>(* value of chi at Q), then a = a' and b = b' outside s UNION s'. There is a *)</c>
+<c>(* prime of m over P (NUMBER_FIELD_PRIME_IDEALS_ABOVE), and it is either the *)</c>
+<c>(* only one or there is a second one.                                        *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=88>LTDF_EIGENVALUES_AGREE</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>k</v>:A ring) (<v>m</v>:A ring) <v>chi</v> <v>a</v> <v>b</v> <v>a'</v> <v>b'</v> <v>s</v> <v>s'</v>.
+        <a s=74>field</a> <v>k</v> <a s=13>/\</a> <a s=75>number_field</a> <v>m</v> <a s=13>/\</a> <a s=76>ring_homomorphism</a>(<v>k</v>,<v>m</v>) <a s=77>I</a> <a s=13>/\</a>
+        (<a s=11>!</a><v>P</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>k</v>) <v>P</v> <a s=13>/\</a> <a s=16>~</a>(<v>P</v> = {<a s=17>ring_0</a> <v>k</v>}) <a s=13>/\</a>
+             <a s=16>~</a>(<v>P</v> <a s=18>IN</a> <v>s</v>)
+             <a s=19>==&gt;</a> (<a s=11>!</a><v>P1</v> <v>P2</v>.
+                    <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>m</v>) <v>P1</v> <a s=13>/\</a>
+                    <a s=78>IMAGE</a> <a s=77>I</a> <v>P</v> <a s=79>SUBSET</a> <v>P1</v> <a s=13>/\</a>
+                    <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>m</v>) <v>P2</v> <a s=13>/\</a>
+                    <a s=78>IMAGE</a> <a s=77>I</a> <v>P</v> <a s=79>SUBSET</a> <v>P2</v> <a s=13>/\</a> <a s=16>~</a>(<v>P1</v> = <v>P2</v>)
+                    <a s=19>==&gt;</a> <v>a</v> <v>P</v> = <v>chi</v>(<a s=89>uniformizer_idele</a> <v>m</v> <v>P1</v>) <m c=2>+</m>
+                              <v>chi</v>(<a s=89>uniformizer_idele</a> <v>m</v> <v>P2</v>) <a s=13>/\</a>
+                        <v>b</v> <v>P</v> = <v>chi</v>(<a s=89>uniformizer_idele</a> <v>m</v> <v>P1</v>) <m c=1>*</m>
+                              <v>chi</v>(<a s=89>uniformizer_idele</a> <v>m</v> <v>P2</v>)) <a s=13>/\</a>
+                 (<a s=11>!</a><v>Q</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>m</v>) <v>Q</v> <a s=13>/\</a>
+                      <a s=78>IMAGE</a> <a s=77>I</a> <v>P</v> <a s=79>SUBSET</a> <v>Q</v> <a s=13>/\</a>
+                      <a s=93>residue_degree</a>
+                        (<a s=15>ring_of_integers</a> <v>k</v>,<a s=15>ring_of_integers</a> <v>m</v>) <a s=77>I</a> <v>Q</v> = 2
+                      <a s=19>==&gt;</a> <v>a</v> <v>P</v> = <a s=65>Cx</a>(<m c=0>&amp;</m>0) <a s=13>/\</a>
+                          <v>b</v> <v>P</v> = <m c=3>--</m><v>chi</v>(<a s=89>uniformizer_idele</a> <v>m</v> <v>Q</v>))) <a s=13>/\</a>
+        (<a s=11>!</a><v>P</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>k</v>) <v>P</v> <a s=13>/\</a> <a s=16>~</a>(<v>P</v> = {<a s=17>ring_0</a> <v>k</v>}) <a s=13>/\</a>
+             <a s=16>~</a>(<v>P</v> <a s=18>IN</a> <v>s'</v>)
+             <a s=19>==&gt;</a> (<a s=11>!</a><v>P1</v> <v>P2</v>.
+                    <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>m</v>) <v>P1</v> <a s=13>/\</a>
+                    <a s=78>IMAGE</a> <a s=77>I</a> <v>P</v> <a s=79>SUBSET</a> <v>P1</v> <a s=13>/\</a>
+                    <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>m</v>) <v>P2</v> <a s=13>/\</a>
+                    <a s=78>IMAGE</a> <a s=77>I</a> <v>P</v> <a s=79>SUBSET</a> <v>P2</v> <a s=13>/\</a> <a s=16>~</a>(<v>P1</v> = <v>P2</v>)
+                    <a s=19>==&gt;</a> <v>a'</v> <v>P</v> = <v>chi</v>(<a s=89>uniformizer_idele</a> <v>m</v> <v>P1</v>) <m c=2>+</m>
+                               <v>chi</v>(<a s=89>uniformizer_idele</a> <v>m</v> <v>P2</v>) <a s=13>/\</a>
+                        <v>b'</v> <v>P</v> = <v>chi</v>(<a s=89>uniformizer_idele</a> <v>m</v> <v>P1</v>) <m c=1>*</m>
+                               <v>chi</v>(<a s=89>uniformizer_idele</a> <v>m</v> <v>P2</v>)) <a s=13>/\</a>
+                 (<a s=11>!</a><v>Q</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>m</v>) <v>Q</v> <a s=13>/\</a>
+                      <a s=78>IMAGE</a> <a s=77>I</a> <v>P</v> <a s=79>SUBSET</a> <v>Q</v> <a s=13>/\</a>
+                      (<a s=11>!</a><v>Q'</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>m</v>) <v>Q'</v> <a s=13>/\</a>
+                            <a s=78>IMAGE</a> <a s=77>I</a> <v>P</v> <a s=79>SUBSET</a> <v>Q'</v>
+                            <a s=19>==&gt;</a> <v>Q'</v> = <v>Q</v>)
+                      <a s=19>==&gt;</a> <a s=93>residue_degree</a>
+                            (<a s=15>ring_of_integers</a> <v>k</v>,<a s=15>ring_of_integers</a> <v>m</v>) <a s=77>I</a> <v>Q</v> = 2 <a s=13>/\</a>
+                          <v>a'</v> <v>P</v> = <a s=65>Cx</a>(<m c=0>&amp;</m>0) <a s=13>/\</a>
+                          <v>b'</v> <v>P</v> = <m c=3>--</m><v>chi</v>(<a s=89>uniformizer_idele</a> <v>m</v> <v>Q</v>)))
+        <a s=19>==&gt;</a> <a s=11>!</a><v>P</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>k</v>) <v>P</v> <a s=13>/\</a> <a s=16>~</a>(<v>P</v> = {<a s=17>ring_0</a> <v>k</v>}) <a s=13>/\</a>
+                <a s=16>~</a>(<v>P</v> <a s=18>IN</a> <v>s</v>) <a s=13>/\</a> <a s=16>~</a>(<v>P</v> <a s=18>IN</a> <v>s'</v>)
+                <a s=19>==&gt;</a> <v>a</v> <v>P</v> = <v>a'</v> <v>P</v> <a s=13>/\</a> <v>b</v> <v>P</v> = <v>b'</v> <v>P</v>`</t>,
+  <a s=22>REPEAT</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a> (<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a>
+   (<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a>
+     (<a s=28>CONJUNCTS_THEN2</a> (<a s=30>LABEL_TAC</a> <g>"theta"</g>) (<a s=30>LABEL_TAC</a> <g>"seed"</g>))))) <a s=24>THEN</a>
+  <a s=43>X_GEN_TAC</a> <t>`P:A-&gt;bool`</t> <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=44>REMOVE_THEN</a> <g>"theta"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=46>SPEC</a> <t>`P:A-&gt;bool`</t>) <a s=24>THEN</a>
+  <a s=44>REMOVE_THEN</a> <g>"seed"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=46>SPEC</a> <t>`P:A-&gt;bool`</t>) <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=28>CONJUNCTS_THEN2</a> (<a s=30>LABEL_TAC</a> <g>"s2"</g>) (<a s=30>LABEL_TAC</a> <g>"s1"</g>)) <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=28>CONJUNCTS_THEN2</a> (<a s=30>LABEL_TAC</a> <g>"t2"</g>) (<a s=30>LABEL_TAC</a> <g>"t1"</g>)) <a s=24>THEN</a>
+  <a s=31>MP_TAC</a>(<a s=82>ISPECL</a> [<t>`k:A ring`</t>; <t>`m:A ring`</t>; <t>`<a s=77>I</a>:A-&gt;A`</t>; <t>`P:A-&gt;bool`</t>]
+    <a s=96>NUMBER_FIELD_PRIME_IDEALS_ABOVE</a>) <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=27>DISCH_THEN</a>(<a s=31>MP_TAC</a> <a s=45>o</a> <a s=51>CONJUNCT2</a>) <a s=24>THEN</a>
+  <a s=25>REWRITE_TAC</a>[<a s=97>GSYM</a> <a s=98>MEMBER_NOT_EMPTY</a>; <a s=99>IN_ELIM_THM</a>] <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=59>X_CHOOSE_THEN</a> <t>`Q:A-&gt;bool`</t> <a s=60>STRIP_ASSUME_TAC</a>) <a s=24>THEN</a>
+  <a s=100>ASM_CASES_TAC</a>
+   <t>`<a s=11>!</a><v>Q'</v>:A-&gt;bool.
+        <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> (m:A ring)) <v>Q'</v> <a s=13>/\</a>
+        <a s=78>IMAGE</a> <a s=77>I</a> (P:A-&gt;bool) <a s=79>SUBSET</a> <v>Q'</v>
+        <a s=19>==&gt;</a> <v>Q'</v> = Q`</t>
+  <a s=35>THENL</a>
+   [<a s=44>REMOVE_THEN</a> <g>"s1"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=46>SPEC</a> <t>`Q:A-&gt;bool`</t>) <a s=24>THEN</a>
+    <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+    <a s=44>REMOVE_THEN</a> <g>"t1"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=46>SPEC</a> <t>`Q:A-&gt;bool`</t>) <a s=24>THEN</a>
+    <a s=38>ASM_REWRITE_TAC</a>[];
+    <a s=50>FIRST_X_ASSUM</a>(<a s=31>MP_TAC</a> <a s=45>o</a> <a s=101>GEN_REWRITE_RULE</a> <a s=102>I</a> [<a s=103>NOT_FORALL_THM</a>]) <a s=24>THEN</a>
+    <a s=25>REWRITE_TAC</a>[<a s=104>NOT_IMP</a>] <a s=24>THEN</a>
+    <a s=27>DISCH_THEN</a>(<a s=59>X_CHOOSE_THEN</a> <t>`Q':A-&gt;bool`</t> <a s=60>STRIP_ASSUME_TAC</a>) <a s=24>THEN</a>
+    <a s=44>REMOVE_THEN</a> <g>"s2"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=105>SPECL</a> [<t>`Q':A-&gt;bool`</t>; <t>`Q:A-&gt;bool`</t>]) <a s=24>THEN</a>
+    <a s=44>REMOVE_THEN</a> <g>"t2"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=105>SPECL</a> [<t>`Q':A-&gt;bool`</t>; <t>`Q:A-&gt;bool`</t>]) <a s=24>THEN</a>
+    <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+    <a s=27>DISCH_THEN</a>(<a s=106>CONJUNCTS_THEN</a> <a s=47>SUBST1_TAC</a>) <a s=24>THEN</a>
+    <a s=27>DISCH_THEN</a>(<a s=106>CONJUNCTS_THEN</a> <a s=47>SUBST1_TAC</a>) <a s=24>THEN</a> <a s=25>REWRITE_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Steps 1, 2 and 4: the Galois side in the words of the theta theorem. For  *)</c>
+<c>(* the seed (N,a,b) over K6 there are a number field M of degree 2 over K6   *)</c>
+<c>(* and a Hecke character chi of M of finite order such that, outside a       *)</c>
+<c>(* finite set of primes w of K6: at two different primes P1, P2 of M over w, *)</c>
+<c>(* lt_iota(a w) and lt_iota(b w) are the sum and the product of the values   *)</c>
+<c>(* of chi at the uniformizer ideles of P1 and P2; and if Q is the only prime *)</c>
+<c>(* of M over w, its residue degree is 2, lt_iota(a w) = 0 and lt_iota(b w)   *)</c>
+<c>(* is minus the value of chi at the uniformizer idele of Q; and outside      *)</c>
+<c>(* every finite set there is a prime w with two primes P1, P2 over it at     *)</c>
+<c>(* which chi is unramified with different values. "Over" is in the form of   *)</c>
+<c>(* the theta theorem, IMAGE I w SUBSET P. M and the character theta of       *)</c>
+<c>(* galois_group(M,L) I are those of LT_DIHEDRAL_GALOIS, chi is the Hecke     *)</c>
+<c>(* character of theta (HECKE_CHARACTER_OF_ABELIAN_GALOIS_CHARACTER_TOWER),   *)</c>
+<c>(* and the exceptional set is the union of the two exceptional sets.         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=107>LTDF_HECKE_CHARACTER</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>L</v>:B ring) (<v>e</v>:(B-&gt;B)-&gt;int^2^2) (<v>N</v>:B-&gt;bool) <v>a</v> <v>b</v>.
+     let K6 = <a s=108>subfield_generated</a> <v>L</v> (<a s=109>fixed_field</a> <v>L</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>)) in
+     <a s=75>number_field</a> <v>L</v> <a s=13>/\</a>
+     <a s=111>galois_extension</a>(<a s=108>subfield_generated</a> <v>L</v> {},<v>L</v>) <a s=77>I</a> <a s=13>/\</a>
+     <a s=112>group_isomorphism</a>
+       (<a s=113>galois_group</a>(<a s=108>subfield_generated</a> <v>L</v> {},<v>L</v>) <a s=77>I</a>,
+        <a s=114>general_linear_group</a>(<a s=115>integer_mod_ring</a> 3)) <v>e</v> <a s=13>/\</a>
+     <a s=116>lt_lift_trace_seed</a> <v>L</v> <v>e</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>) = (<v>N</v>,<v>a</v>,<v>b</v>)
+     <a s=19>==&gt;</a> <a s=117>?</a>(<v>M</v>:B ring) <v>chi</v>.
+           <a s=75>number_field</a> K6 <a s=13>/\</a> <a s=75>number_field</a> <v>M</v> <a s=13>/\</a>
+           <a s=76>ring_homomorphism</a>(K6,<v>M</v>) <a s=77>I</a> <a s=13>/\</a>
+           <a s=118>extension_degree</a>(K6,<v>M</v>) <a s=77>I</a> = 2 <a s=13>/\</a>
+           <a s=119>finite_order_hecke_character</a> <v>M</v> <v>chi</v> <a s=13>/\</a>
+           (<a s=117>?</a><v>s</v>. <a s=12>FINITE</a> <v>s</v> <a s=13>/\</a>
+                <a s=11>!</a><v>w</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> K6) <v>w</v> <a s=13>/\</a>
+                    <a s=16>~</a>(<v>w</v> = {<a s=17>ring_0</a> K6}) <a s=13>/\</a> <a s=16>~</a>(<v>w</v> <a s=18>IN</a> <v>s</v>)
+                    <a s=19>==&gt;</a> (<a s=11>!</a><v>P1</v> <v>P2</v>.
+                           <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>M</v>) <v>P1</v> <a s=13>/\</a>
+                           <a s=78>IMAGE</a> <a s=77>I</a> <v>w</v> <a s=79>SUBSET</a> <v>P1</v> <a s=13>/\</a>
+                           <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>M</v>) <v>P2</v> <a s=13>/\</a>
+                           <a s=78>IMAGE</a> <a s=77>I</a> <v>w</v> <a s=79>SUBSET</a> <v>P2</v> <a s=13>/\</a> <a s=16>~</a>(<v>P1</v> = <v>P2</v>)
+                           <a s=19>==&gt;</a> <a s=120>lt_iota</a>(<v>a</v> <v>w</v>) =
+                               <v>chi</v>(<a s=89>uniformizer_idele</a> <v>M</v> <v>P1</v>) <m c=2>+</m>
+                               <v>chi</v>(<a s=89>uniformizer_idele</a> <v>M</v> <v>P2</v>) <a s=13>/\</a>
+                               <a s=120>lt_iota</a>(<v>b</v> <v>w</v>) =
+                               <v>chi</v>(<a s=89>uniformizer_idele</a> <v>M</v> <v>P1</v>) <m c=1>*</m>
+                               <v>chi</v>(<a s=89>uniformizer_idele</a> <v>M</v> <v>P2</v>)) <a s=13>/\</a>
+                        (<a s=11>!</a><v>Q</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>M</v>) <v>Q</v> <a s=13>/\</a>
+                             <a s=78>IMAGE</a> <a s=77>I</a> <v>w</v> <a s=79>SUBSET</a> <v>Q</v> <a s=13>/\</a>
+                             (<a s=11>!</a><v>Q'</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>M</v>) <v>Q'</v> <a s=13>/\</a>
+                                   <a s=78>IMAGE</a> <a s=77>I</a> <v>w</v> <a s=79>SUBSET</a> <v>Q'</v>
+                                   <a s=19>==&gt;</a> <v>Q'</v> = <v>Q</v>)
+                             <a s=19>==&gt;</a> <a s=93>residue_degree</a>
+                                   (<a s=15>ring_of_integers</a> K6,<a s=15>ring_of_integers</a> <v>M</v>)
+                                   <a s=77>I</a> <v>Q</v> = 2 <a s=13>/\</a>
+                                 <a s=120>lt_iota</a>(<v>a</v> <v>w</v>) = <a s=65>Cx</a>(<m c=0>&amp;</m>0) <a s=13>/\</a>
+                                 <a s=120>lt_iota</a>(<v>b</v> <v>w</v>) =
+                                 <m c=3>--</m><v>chi</v>(<a s=89>uniformizer_idele</a> <v>M</v> <v>Q</v>))) <a s=13>/\</a>
+           (<a s=11>!</a><v>s</v>. <a s=12>FINITE</a> <v>s</v>
+                <a s=19>==&gt;</a> <a s=117>?</a><v>w</v> <v>P1</v> <v>P2</v>.
+                      <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> K6) <v>w</v> <a s=13>/\</a>
+                      <a s=16>~</a>(<v>w</v> = {<a s=17>ring_0</a> K6}) <a s=13>/\</a> <a s=16>~</a>(<v>w</v> <a s=18>IN</a> <v>s</v>) <a s=13>/\</a>
+                      <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>M</v>) <v>P1</v> <a s=13>/\</a>
+                      <a s=78>IMAGE</a> <a s=77>I</a> <v>w</v> <a s=79>SUBSET</a> <v>P1</v> <a s=13>/\</a>
+                      <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> <v>M</v>) <v>P2</v> <a s=13>/\</a>
+                      <a s=78>IMAGE</a> <a s=77>I</a> <v>w</v> <a s=79>SUBSET</a> <v>P2</v> <a s=13>/\</a> <a s=16>~</a>(<v>P1</v> = <v>P2</v>) <a s=13>/\</a>
+                      <a s=121>hecke_unramified_at</a> <v>M</v> <v>chi</v> <v>P1</v> <a s=13>/\</a>
+                      <a s=121>hecke_unramified_at</a> <v>M</v> <v>chi</v> <v>P2</v> <a s=13>/\</a>
+                      <a s=16>~</a>(<v>chi</v>(<a s=89>uniformizer_idele</a> <v>M</v> <v>P1</v>) =
+                        <v>chi</v>(<a s=89>uniformizer_idele</a> <v>M</v> <v>P2</v>)))`</t>,
+  <a s=22>REPEAT</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a> <a s=122>CONV_TAC</a>(<a s=123>TOP_DEPTH_CONV</a> <a s=124>let_CONV</a>) <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=31>MP_TAC</a>(<a s=105>SPECL</a> [<t>`L:B ring`</t>; <t>`e:(B-&gt;B)-&gt;int^2^2`</t>; <t>`N:B-&gt;bool`</t>;
+                <t>`a:(B-&gt;bool)-&gt;int#int`</t>; <t>`b:(B-&gt;bool)-&gt;int#int`</t>]
+    (<a s=125>LTDG_UNLET</a> <a s=126>LT_DIHEDRAL_GALOIS</a>)) <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=127>ABBREV_TAC</a>
+   <t>`K6 = <a s=108>subfield_generated</a> (L:B ring) (<a s=109>fixed_field</a> L (<a s=110>lt_quat_h</a> L e))`</t> <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=59>X_CHOOSE_THEN</a> <t>`M:B ring`</t>
+   (<a s=59>X_CHOOSE_THEN</a> <t>`theta:(B-&gt;B)-&gt;<a s=63>complex</a>`</t> (<k>fun</k> th -&gt;
+      <k>let</k> ths = <a s=128>CONJUNCTS</a> <a href="#L362">th</a> <k>in</k>
+      <a s=62>MAP_EVERY</a> <a s=29>ASSUME_TAC</a> (fst(<a s=129>chop_list</a> 8 <a href="#L363">ths</a>)) <a s=24>THEN</a>
+      <a s=59>X_CHOOSE_THEN</a> <t>`t:(B-&gt;bool)-&gt;bool`</t>
+        (<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a> (<a s=30>LABEL_TAC</a> <g>"table"</g>)) (<a s=130>el</a> 8 <a href="#L363">ths</a>) <a s=24>THEN</a>
+      <a s=30>LABEL_TAC</a> <g>"split"</g> (<a s=130>el</a> 9 <a href="#L363">ths</a>)))) <a s=24>THEN</a>
+  <a s=31>MP_TAC</a>(<a s=82>ISPECL</a> [<t>`K6:B ring`</t>; <t>`M:B ring`</t>; <t>`L:B ring`</t>;
+                 <t>`theta:(B-&gt;B)-&gt;<a s=63>complex</a>`</t>]
+    <a s=131>HECKE_CHARACTER_OF_ABELIAN_GALOIS_CHARACTER_TOWER</a>) <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=59>X_CHOOSE_THEN</a>
+   <t>`chi:((B-&gt;<a s=63>complex</a>)-&gt;<a s=63>complex</a>)#
+        ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)-&gt;<a s=63>complex</a>`</t>
+   (<a s=59>X_CHOOSE_THEN</a> <t>`s0:(B-&gt;bool)-&gt;bool`</t>
+     (<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a>
+       (<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a> (<a s=30>LABEL_TAC</a> <g>"hecke"</g>))))) <a s=24>THEN</a>
+  <a s=62>MAP_EVERY</a> <a s=61>EXISTS_TAC</a>
+   [<t>`M:B ring`</t>;
+    <t>`chi:((B-&gt;<a s=63>complex</a>)-&gt;<a s=63>complex</a>)#
+         ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)-&gt;<a s=63>complex</a>`</t>] <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=132>SUBGOAL_THEN</a>
+   <t>`<a s=11>!</a><v>w</v> <v>Q</v>. <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> (K6:B ring)) <v>w</v> <a s=13>/\</a>
+          <a s=16>~</a>(<v>w</v> = {<a s=17>ring_0</a> K6}) <a s=13>/\</a>
+          <a s=14>prime_ideal</a> (<a s=15>ring_of_integers</a> (M:B ring)) <v>Q</v>
+          <a s=19>==&gt;</a> (<a s=78>IMAGE</a> <a s=77>I</a> <v>w</v> <a s=79>SUBSET</a> <v>Q</v> &lt;=&gt;
+               <v>Q</v> <a s=80>INTER</a> <a s=81>ring_carrier</a>(<a s=15>ring_of_integers</a> K6) = <v>w</v>)`</t>
+   (<a s=30>LABEL_TAC</a> <g>"bridge"</g>) <a s=35>THENL</a>
+   [<a s=22>REPEAT</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+    <a s=32>MATCH_MP_TAC</a> <a s=73>RING_OF_INTEGERS_PRIME_IDEAL_ABOVE_INTER</a> <a s=24>THEN</a>
+    <a s=61>EXISTS_TAC</a> <t>`M:B ring`</t> <a s=24>THEN</a> <a s=72>ASM_SIMP_TAC</a>[<a s=133>NUMBER_FIELD_IMP_FIELD</a>];
+    <a s=37>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+   [<a s=61>EXISTS_TAC</a> <t>`(t:(B-&gt;bool)-&gt;bool) <a s=21>UNION</a> s0`</t> <a s=24>THEN</a>
+    <a s=38>ASM_REWRITE_TAC</a>[<a s=39>FINITE_UNION</a>; <a s=40>IN_UNION</a>; <a s=41>DE_MORGAN_THM</a>] <a s=24>THEN</a>
+    <a s=43>X_GEN_TAC</a> <t>`w:B-&gt;bool`</t> <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+    <a s=44>REMOVE_THEN</a> <g>"table"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=46>SPEC</a> <t>`w:B-&gt;bool`</t>) <a s=24>THEN</a>
+    <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+    <a s=27>DISCH_THEN</a>(<a s=28>CONJUNCTS_THEN2</a> (<a s=134>K</a> <a s=37>ALL_TAC</a>) (<a s=28>CONJUNCTS_THEN2</a> (<a s=134>K</a> <a s=37>ALL_TAC</a>)
+     (<a s=28>CONJUNCTS_THEN2</a> (<a s=30>LABEL_TAC</a> <g>"two"</g>) (<a s=30>LABEL_TAC</a> <g>"one"</g>)))) <a s=24>THEN</a>
+    <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+     [<a s=62>MAP_EVERY</a> <a s=43>X_GEN_TAC</a> [<t>`P1:B-&gt;bool`</t>; <t>`P2:B-&gt;bool`</t>] <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+      <a s=135>LTDG_USE_TAC</a> <g>"bridge"</g> [<t>`w:B-&gt;bool`</t>; <t>`P1:B-&gt;bool`</t>] <a s=24>THEN</a>
+      <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=136>DISCH_TAC</a> <a s=24>THEN</a>
+      <a s=135>LTDG_USE_TAC</a> <g>"bridge"</g> [<t>`w:B-&gt;bool`</t>; <t>`P2:B-&gt;bool`</t>] <a s=24>THEN</a>
+      <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=136>DISCH_TAC</a> <a s=24>THEN</a>
+      <a s=135>LTDG_USE_TAC</a> <g>"hecke"</g> [<t>`w:B-&gt;bool`</t>; <t>`P1:B-&gt;bool`</t>] <a s=24>THEN</a>
+      <a s=27>DISCH_THEN</a>(<a s=47>SUBST1_TAC</a> <a s=45>o</a> <a s=49>CONJUNCT1</a> <a s=45>o</a> <a s=51>CONJUNCT2</a>) <a s=24>THEN</a>
+      <a s=135>LTDG_USE_TAC</a> <g>"hecke"</g> [<t>`w:B-&gt;bool`</t>; <t>`P2:B-&gt;bool`</t>] <a s=24>THEN</a>
+      <a s=27>DISCH_THEN</a>(<a s=47>SUBST1_TAC</a> <a s=45>o</a> <a s=49>CONJUNCT1</a> <a s=45>o</a> <a s=51>CONJUNCT2</a>) <a s=24>THEN</a>
+      <a s=44>REMOVE_THEN</a> <g>"two"</g> <a s=32>MATCH_MP_TAC</a> <a s=24>THEN</a> <a s=38>ASM_REWRITE_TAC</a>[];
+      <a s=43>X_GEN_TAC</a> <t>`Q:B-&gt;bool`</t> <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+      <a s=135>LTDG_USE_TAC</a> <g>"bridge"</g> [<t>`w:B-&gt;bool`</t>; <t>`Q:B-&gt;bool`</t>] <a s=24>THEN</a>
+      <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=136>DISCH_TAC</a> <a s=24>THEN</a>
+      <a s=135>LTDG_USE_TAC</a> <g>"hecke"</g> [<t>`w:B-&gt;bool`</t>; <t>`Q:B-&gt;bool`</t>] <a s=24>THEN</a>
+      <a s=27>DISCH_THEN</a>(<a s=47>SUBST1_TAC</a> <a s=45>o</a> <a s=49>CONJUNCT1</a> <a s=45>o</a> <a s=51>CONJUNCT2</a>) <a s=24>THEN</a>
+      <a s=44>REMOVE_THEN</a> <g>"one"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=46>SPEC</a> <t>`Q:B-&gt;bool`</t>) <a s=24>THEN</a>
+      <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=137>ANTS_TAC</a> <a s=35>THENL</a>
+       [<a s=43>X_GEN_TAC</a> <t>`Q':B-&gt;bool`</t> <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+        <a s=50>FIRST_X_ASSUM</a> <a s=32>MATCH_MP_TAC</a> <a s=24>THEN</a> <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+        <a s=135>LTDG_USE_TAC</a> <g>"bridge"</g> [<t>`w:B-&gt;bool`</t>; <t>`Q':B-&gt;bool`</t>] <a s=24>THEN</a>
+        <a s=38>ASM_REWRITE_TAC</a>[];
+        <a s=42>STRIP_TAC</a> <a s=24>THEN</a> <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+        <a s=25>REWRITE_TAC</a>[<a s=138>lt_iota</a>; <a s=139>FST</a>; <a s=140>SND</a>; <a s=141>int_of_num_th</a>; <a s=142>COMPLEX_MUL_LZERO</a>;
+                    <a s=143>COMPLEX_ADD_LID</a>]]];
+    <a s=43>X_GEN_TAC</a> <t>`s:(B-&gt;bool)-&gt;bool`</t> <a s=24>THEN</a> <a s=136>DISCH_TAC</a> <a s=24>THEN</a>
+    <a s=44>REMOVE_THEN</a> <g>"split"</g> (<a s=31>MP_TAC</a> <a s=45>o</a> <a s=46>SPEC</a> <t>`(s:(B-&gt;bool)-&gt;bool) <a s=21>UNION</a> s0`</t>) <a s=24>THEN</a>
+    <a s=38>ASM_REWRITE_TAC</a>[<a s=39>FINITE_UNION</a>; <a s=40>IN_UNION</a>; <a s=41>DE_MORGAN_THM</a>] <a s=24>THEN</a>
+    <a s=32>MATCH_MP_TAC</a> <a s=58>MONO_EXISTS</a> <a s=24>THEN</a> <a s=43>X_GEN_TAC</a> <t>`w:B-&gt;bool`</t> <a s=24>THEN</a>
+    <a s=32>MATCH_MP_TAC</a> <a s=58>MONO_EXISTS</a> <a s=24>THEN</a> <a s=43>X_GEN_TAC</a> <t>`P1:B-&gt;bool`</t> <a s=24>THEN</a>
+    <a s=32>MATCH_MP_TAC</a> <a s=58>MONO_EXISTS</a> <a s=24>THEN</a> <a s=43>X_GEN_TAC</a> <t>`P2:B-&gt;bool`</t> <a s=24>THEN</a>
+    <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+    <a s=135>LTDG_USE_TAC</a> <g>"hecke"</g> [<t>`w:B-&gt;bool`</t>; <t>`P1:B-&gt;bool`</t>] <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+    <a s=135>LTDG_USE_TAC</a> <g>"hecke"</g> [<t>`w:B-&gt;bool`</t>; <t>`P2:B-&gt;bool`</t>] <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+    <a s=135>LTDG_USE_TAC</a> <g>"bridge"</g> [<t>`w:B-&gt;bool`</t>; <t>`P1:B-&gt;bool`</t>] <a s=24>THEN</a>
+    <a s=135>LTDG_USE_TAC</a> <g>"bridge"</g> [<t>`w:B-&gt;bool`</t>; <t>`P2:B-&gt;bool`</t>] <a s=24>THEN</a>
+    <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a> <a s=144>SIMP_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The dihedral form over K6 (steps 3, 4 and 6), with the witness: the theta *)</c>
+<c>(* theorem for K6, M and chi gives a complex eigensystem (N,a,b), realizable *)</c>
+<c>(* at the production pins of every Siegel union, whose values are those of   *)</c>
+<c>(* the table outside a finite set; so the image of (N,a0,b0) under lt_iota,  *)</c>
+<c>(* a0 and b0 the values of the seed, is realizable there as well, and        *)</c>
+<c>(* (N,a0,b0) is a Hecke eigensystem with values in zsqrtd_ring(--(&amp;2)). K6   *)</c>
+<c>(* has no real embedding by LT_K6_NO_REAL_EMBEDDING (the only use of         *)</c>
+<c>(* lt_det_dictionary_row).                                                   *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=145>LTDF_SEED_REALIZABLE</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>L</v>:B ring) (<v>e</v>:(B-&gt;B)-&gt;int^2^2) (<v>N0</v>:B-&gt;bool) <v>a0</v> <v>b0</v>.
+        let K6 = <a s=108>subfield_generated</a> <v>L</v> (<a s=109>fixed_field</a> <v>L</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>)) in
+        <a s=75>number_field</a> <v>L</v> <a s=13>/\</a>
+        <a s=111>galois_extension</a>(<a s=108>subfield_generated</a> <v>L</v> {},<v>L</v>) <a s=77>I</a> <a s=13>/\</a>
+        <a s=112>group_isomorphism</a>
+          (<a s=113>galois_group</a>(<a s=108>subfield_generated</a> <v>L</v> {},<v>L</v>) <a s=77>I</a>,
+           <a s=114>general_linear_group</a>(<a s=115>integer_mod_ring</a> 3)) <v>e</v> <a s=13>/\</a>
+        <a s=146>lt_det_dictionary_row</a> <v>L</v> <v>e</v> <a s=13>/\</a>
+        <a s=116>lt_lift_trace_seed</a> <v>L</v> <v>e</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>) = (<v>N0</v>,<v>a0</v>,<v>b0</v>)
+        <a s=19>==&gt;</a> <a s=117>?</a><v>N</v>. <a s=147>hecke_eigensystem</a> K6 (<a s=148>zsqrtd_ring</a>(<m c=3>--</m>(<m c=0>&amp;</m>2))) (<v>N</v>,<v>a0</v>,<v>b0</v>) <a s=13>/\</a>
+                <a s=11>!</a><v>t</v> <v>c</v> <v>u</v> <v>d1</v> <v>d2</v>.
+                   <a s=12>FINITE</a> <v>t</v> <a s=13>/\</a>
+                   <v>t</v> <a s=79>SUBSET</a>
+                   <a s=149>group_carrier</a>(<a s=114>general_linear_group</a>(<a s=150>adele_ring</a> K6)) <a s=13>/\</a>
+                   <m c=0>&amp;</m>0 <m c=4>&lt;</m> <v>c</v> <a s=13>/\</a> <m c=0>&amp;</m>0 <m c=4>&lt;</m> <v>d1</v>
+                   <a s=19>==&gt;</a> <a s=53>arith_bounded_genuine_cusp_realizable</a> K6
+                         (<a s=154>production_pins</a> K6 (<a s=155>siegel_union</a> K6 <v>t</v> <v>c</v> <v>u</v> <v>d1</v> <v>d2</v>))
+                         (<a s=156>eigensystem_map</a> <a s=120>lt_iota</a> (<v>N</v>,<v>a0</v>,<v>b0</v>))`</t>,
+  <a s=22>REPEAT</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a> <a s=122>CONV_TAC</a>(<a s=123>TOP_DEPTH_CONV</a> <a s=124>let_CONV</a>) <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=132>SUBGOAL_THEN</a>
+   <t>`<a s=157>real_embeddings</a>
+      (<a s=108>subfield_generated</a> (L:B ring) (<a s=109>fixed_field</a> L (<a s=110>lt_quat_h</a> L e))) = {}`</t>
+  <a s=29>ASSUME_TAC</a> <a s=35>THENL</a>
+   [<a s=32>MATCH_MP_TAC</a> <a s=158>LT_K6_NO_REAL_EMBEDDING</a> <a s=24>THEN</a>
+    <a s=72>ASM_SIMP_TAC</a>[<a s=159>GROUP_ISOMORPHISM_IMP_HOMOMORPHISM</a>];
+    <a s=37>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=31>MP_TAC</a>(<a s=105>SPECL</a> [<t>`L:B ring`</t>; <t>`e:(B-&gt;B)-&gt;int^2^2`</t>; <t>`N0:B-&gt;bool`</t>;
+                <t>`a0:(B-&gt;bool)-&gt;int#int`</t>; <t>`b0:(B-&gt;bool)-&gt;int#int`</t>]
+    (<a s=125>LTDG_UNLET</a> <a s=107>LTDF_HECKE_CHARACTER</a>)) <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=127>ABBREV_TAC</a>
+   <t>`K6 = <a s=108>subfield_generated</a> (L:B ring) (<a s=109>fixed_field</a> L (<a s=110>lt_quat_h</a> L e))`</t> <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=59>X_CHOOSE_THEN</a> <t>`M:B ring`</t> (<a s=59>X_CHOOSE_THEN</a>
+   <t>`chi:((B-&gt;<a s=63>complex</a>)-&gt;<a s=63>complex</a>)#
+        ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)-&gt;<a s=63>complex</a>`</t>
+   (<k>fun</k> th -&gt;
+      <k>let</k> ths = <a s=128>CONJUNCTS</a> <a href="#L487">th</a> <k>in</k>
+      <a s=62>MAP_EVERY</a> <a s=29>ASSUME_TAC</a> (fst(<a s=129>chop_list</a> 5 <a href="#L488">ths</a>)) <a s=24>THEN</a>
+      <a s=59>X_CHOOSE_THEN</a> <t>`s0:(B-&gt;bool)-&gt;bool`</t>
+        (<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a> (<a s=30>LABEL_TAC</a> <g>"seed"</g>)) (<a s=130>el</a> 5 <a href="#L488">ths</a>) <a s=24>THEN</a>
+      <a s=31>MP_TAC</a>(<a s=46>SPEC</a> <t>`{}:(B-&gt;bool)-&gt;bool`</t> (<a s=130>el</a> 6 <a href="#L488">ths</a>))))) <a s=24>THEN</a>
+  <a s=25>REWRITE_TAC</a>[<a s=160>FINITE_EMPTY</a>; <a s=161>NOT_IN_EMPTY</a>] <a s=24>THEN</a> <a s=136>DISCH_TAC</a> <a s=24>THEN</a>
+  <a s=31>MP_TAC</a>(<a s=82>ISPECL</a>
+   [<t>`K6:B ring`</t>; <t>`M:B ring`</t>;
+    <t>`chi:((B-&gt;<a s=63>complex</a>)-&gt;<a s=63>complex</a>)#
+         ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)-&gt;<a s=63>complex</a>`</t>]
+   <a s=162>DIHEDRAL_THETA_CUSP_REALIZABLE</a>) <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=59>X_CHOOSE_THEN</a> <t>`N:B-&gt;bool`</t>
+   (<a s=59>X_CHOOSE_THEN</a> <t>`a:(B-&gt;bool)-&gt;<a s=63>complex</a>`</t>
+     (<a s=59>X_CHOOSE_THEN</a> <t>`b:(B-&gt;bool)-&gt;<a s=63>complex</a>`</t>
+       (<a s=59>X_CHOOSE_THEN</a> <t>`s:(B-&gt;bool)-&gt;bool`</t>
+         (<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a> (<a s=28>CONJUNCTS_THEN2</a> <a s=29>ASSUME_TAC</a>
+           (<a s=28>CONJUNCTS_THEN2</a> (<a s=30>LABEL_TAC</a> <g>"theta"</g>)
+                            (<a s=30>LABEL_TAC</a> <g>"real"</g>)))))))) <a s=24>THEN</a>
+  <a s=61>EXISTS_TAC</a> <t>`N:B-&gt;bool`</t> <a s=24>THEN</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+   [<a s=163>UNDISCH_TAC</a> <t>`<a s=147>hecke_eigensystem</a> (K6:B ring) <a s=164>complex_ring</a> (N,a,b)`</t> <a s=24>THEN</a>
+    <a s=25>REWRITE_TAC</a>[<a s=165>hecke_eigensystem</a>; <a s=166>IN_ZSQRTD_RING</a>] <a s=24>THEN</a> <a s=144>SIMP_TAC</a>[];
+    <a s=37>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=22>REPEAT</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<k>fun</k> th -&gt;
+    <a s=167>USE_THEN</a> <g>"real"</g> (<k>fun</k> r -&gt; <a s=29>ASSUME_TAC</a>(<a s=57>MATCH_MP</a> <a href="#L513">r</a> <a href="#L512">th</a>))) <a s=24>THEN</a>
+  <a s=25>REWRITE_TAC</a>[<a s=168>eigensystem_map</a>] <a s=24>THEN</a>
+  <a s=32>MATCH_MP_TAC</a> <a s=52>ARITH_BOUNDED_GENUINE_CUSP_REALIZABLE_AGREE</a> <a s=24>THEN</a>
+  <a s=62>MAP_EVERY</a> <a s=61>EXISTS_TAC</a>
+   [<t>`a:(B-&gt;bool)-&gt;<a s=63>complex</a>`</t>; <t>`b:(B-&gt;bool)-&gt;<a s=63>complex</a>`</t>;
+    <t>`(s:(B-&gt;bool)-&gt;bool) <a s=21>UNION</a> s0`</t>] <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[<a s=39>FINITE_UNION</a>; <a s=40>IN_UNION</a>; <a s=41>DE_MORGAN_THM</a>] <a s=24>THEN</a>
+  <a s=32>MATCH_MP_TAC</a> <a s=88>LTDF_EIGENVALUES_AGREE</a> <a s=24>THEN</a>
+  <a s=62>MAP_EVERY</a> <a s=61>EXISTS_TAC</a>
+   [<t>`M:B ring`</t>;
+    <t>`chi:((B-&gt;<a s=63>complex</a>)-&gt;<a s=63>complex</a>)#
+         ((B-&gt;bool)-&gt;(num-&gt;B-&gt;bool)#(num-&gt;B-&gt;bool)-&gt;bool)-&gt;<a s=63>complex</a>`</t>] <a s=24>THEN</a>
+  <a s=22>REPEAT</a> <a s=34>CONJ_TAC</a> <a s=35>THENL</a>
+   [<a s=72>ASM_SIMP_TAC</a>[<a s=133>NUMBER_FIELD_IMP_FIELD</a>];
+    <a s=169>FIRST_ASSUM</a> <a s=170>ACCEPT_TAC</a>;
+    <a s=169>FIRST_ASSUM</a> <a s=170>ACCEPT_TAC</a>;
+    <a s=167>USE_THEN</a> <g>"theta"</g> <a s=170>ACCEPT_TAC</a>;
+    <a s=167>USE_THEN</a> <g>"seed"</g> <a s=170>ACCEPT_TAC</a>]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The statement for the descent from K6. The witness is (N,a0,b0) for the   *)</c>
+<c>(* seed (N0,a0,b0); it agrees with the seed at every prime (the levels may   *)</c>
+<c>(* differ).                                                                  *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=171>LT_DIHEDRAL_FORM</d> = <a s=10>prove</a>
+ (<t>`<a s=11>!</a>(<v>L</v>:B ring) (<v>e</v>:(B-&gt;B)-&gt;int^2^2).
+        <a s=75>number_field</a> <v>L</v> <a s=13>/\</a>
+        <a s=111>galois_extension</a>(<a s=108>subfield_generated</a> <v>L</v> {},<v>L</v>) <a s=77>I</a> <a s=13>/\</a>
+        <a s=112>group_isomorphism</a>
+          (<a s=113>galois_group</a>(<a s=108>subfield_generated</a> <v>L</v> {},<v>L</v>) <a s=77>I</a>,
+           <a s=114>general_linear_group</a>(<a s=115>integer_mod_ring</a> 3)) <v>e</v> <a s=13>/\</a>
+        <a s=146>lt_det_dictionary_row</a> <v>L</v> <v>e</v>
+        <a s=19>==&gt;</a> <a s=117>?</a><v>N</v> <v>a</v> <v>b</v>.
+              <a s=147>hecke_eigensystem</a>
+                (<a s=108>subfield_generated</a> <v>L</v> (<a s=109>fixed_field</a> <v>L</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>)))
+                (<a s=148>zsqrtd_ring</a>(<m c=3>--</m>(<m c=0>&amp;</m>2))) (<v>N</v>,<v>a</v>,<v>b</v>) <a s=13>/\</a>
+              <a s=172>agrees_away_from_finite</a>
+                (<a s=108>subfield_generated</a> <v>L</v> (<a s=109>fixed_field</a> <v>L</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>)))
+                (<v>N</v>,<v>a</v>,<v>b</v>) (<a s=116>lt_lift_trace_seed</a> <v>L</v> <v>e</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>)) <a s=13>/\</a>
+              <a s=11>!</a><v>t</v> <v>c</v> <v>u</v> <v>d1</v> <v>d2</v>.
+                 <a s=12>FINITE</a> <v>t</v> <a s=13>/\</a>
+                 <v>t</v> <a s=79>SUBSET</a>
+                 <a s=149>group_carrier</a>
+                  (<a s=114>general_linear_group</a>
+                    (<a s=150>adele_ring</a>
+                      (<a s=108>subfield_generated</a> <v>L</v>
+                         (<a s=109>fixed_field</a> <v>L</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>))))) <a s=13>/\</a>
+                 <m c=0>&amp;</m>0 <m c=4>&lt;</m> <v>c</v> <a s=13>/\</a> <m c=0>&amp;</m>0 <m c=4>&lt;</m> <v>d1</v>
+                 <a s=19>==&gt;</a> <a s=53>arith_bounded_genuine_cusp_realizable</a>
+                       (<a s=108>subfield_generated</a> <v>L</v> (<a s=109>fixed_field</a> <v>L</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>)))
+                       (<a s=154>production_pins</a>
+                         (<a s=108>subfield_generated</a> <v>L</v>
+                            (<a s=109>fixed_field</a> <v>L</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>)))
+                         (<a s=155>siegel_union</a>
+                           (<a s=108>subfield_generated</a> <v>L</v>
+                              (<a s=109>fixed_field</a> <v>L</v> (<a s=110>lt_quat_h</a> <v>L</v> <v>e</v>)))
+                           <v>t</v> <v>c</v> <v>u</v> <v>d1</v> <v>d2</v>))
+                       (<a s=156>eigensystem_map</a> <a s=120>lt_iota</a> (<v>N</v>,<v>a</v>,<v>b</v>))`</t>,
+  <a s=22>REPEAT</a> <a s=23>GEN_TAC</a> <a s=24>THEN</a> <a s=42>STRIP_TAC</a> <a s=24>THEN</a>
+  <a s=132>SUBGOAL_THEN</a>
+   <t>`<a s=117>?</a>(N0:B-&gt;bool) (a0:(B-&gt;bool)-&gt;int#int) (b0:(B-&gt;bool)-&gt;int#int).
+        <a s=116>lt_lift_trace_seed</a> (L:B ring) e (<a s=110>lt_quat_h</a> L e) = (N0,a0,b0)`</t>
+  <a s=60>STRIP_ASSUME_TAC</a> <a s=35>THENL</a> [<a s=173>MESON_TAC</a>[<a s=174>PAIR_SURJECTIVE</a>]; <a s=37>ALL_TAC</a>] <a s=24>THEN</a>
+  <a s=31>MP_TAC</a>(<a s=105>SPECL</a> [<t>`L:B ring`</t>; <t>`e:(B-&gt;B)-&gt;int^2^2`</t>; <t>`N0:B-&gt;bool`</t>;
+                <t>`a0:(B-&gt;bool)-&gt;int#int`</t>; <t>`b0:(B-&gt;bool)-&gt;int#int`</t>]
+    (<a s=125>LTDG_UNLET</a> <a s=145>LTDF_SEED_REALIZABLE</a>)) <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[] <a s=24>THEN</a>
+  <a s=27>DISCH_THEN</a>(<a s=59>X_CHOOSE_THEN</a> <t>`N:B-&gt;bool`</t> <a s=60>STRIP_ASSUME_TAC</a>) <a s=24>THEN</a>
+  <a s=62>MAP_EVERY</a> <a s=61>EXISTS_TAC</a>
+   [<t>`N:B-&gt;bool`</t>; <t>`a0:(B-&gt;bool)-&gt;int#int`</t>; <t>`b0:(B-&gt;bool)-&gt;int#int`</t>] <a s=24>THEN</a>
+  <a s=38>ASM_REWRITE_TAC</a>[<a s=175>agrees_away_from_finite</a>] <a s=24>THEN</a>
+  <a s=61>EXISTS_TAC</a> <t>`{}:(B-&gt;bool)-&gt;bool`</t> <a s=24>THEN</a> <a s=25>REWRITE_TAC</a>[<a s=160>FINITE_EMPTY</a>]);;
+
+<a s=4>the_interface</a> := <a s=3>ltdihedralform_saved_interface</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[1027,""],[3060,"../../hol-light/preterm.ml.html"],[3040,"../../hol-light/hol_loader.ml.html"],[3061,"../../hol-light/printer.ml.html"],[3045,"../../hol-light/int.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[2907,"../../hol-light/ANT/numfield.ml.html"],[658,"cusprealization.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[3026,"../../hol-light/class.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3029,"../../hol-light/drule.ml.html"],[2893,"../../hol-light/ANT/ideal_norm.ml.html"],[3017,"../../hol-light/arith.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[2923,"../../hol-light/ANT/relative_split.ml.html"],[850,"heckechar.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[2912,"../../hol-light/ANT/prime_split.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[2955,"../../hol-light/Library/galois.ml.html"],[1030,"ltgalois.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[3058,"../../hol-light/pair.ml.html"],[1028,"ltdihedralgalois.ml.html"],[851,"heckecharartin.ml.html"],[743,"eigensystem.ml.html"],[1035,"ltlift.ml.html"],[176,"adele_ring.ml.html"],[659,"cuspspectral.ml.html"],[2896,"../../hol-light/ANT/infinite_places.ml.html"],[1024,"ltcuberoots.ml.html"],[2661,"thetadihedral.ml.html"],[2982,"../../hol-light/Multivariate/complex_ring.ml.html"],[3053,"../../hol-light/meson.ml.html"]];window.HOLDOC_SYMBOLS=[[0,96,0],[1,27,2],[2,115,12],[0,109,1],[3,99,23],[4,68,8],[5,14,0],[6,48,0],[6,1757,225],[0,124,2],[7,907,115],[8,244,70],[9,134,696],[8,98,68],[10,14441,2733],[11,93,65],[8,429,74],[10,49,2674],[9,39,680],[8,159,69],[12,53,8],[9,91,686],[7,183,16],[7,518,65],[7,134,8],[13,666,55],[12,52,2],[7,639,79],[7,620,75],[7,249,32],[7,244,31],[7,446,58],[7,582,73],[14,353,58],[7,538,67],[7,134,9],[7,174,13],[7,177,14],[13,675,59],[9,1450,252],[9,182,31],[15,185,20],[7,688,89],[7,472,62],[7,291,41],[16,28,7],[8,249,31],[7,404,53],[17,66,7],[8,124,13],[7,698,91],[8,136,14],[0,151,3],[12,223,11],[12,222,5],[12,36,1],[16,24,5],[18,501,17],[14,366,63],[7,642,80],[7,671,85],[7,474,64],[7,192,19],[5,41,370],[5,58,374],[5,44,371],[4,87,568],[6,397,242],[19,53,23],[4,130,572],[20,146,271],[5,54,373],[13,738,76],[0,183,4],[10,5369,2704],[11,89,64],[10,6139,2705],[21,22,18],[9,145,698],[9,117,692],[9,97,688],[10,45,2673],[8,294,36],[22,236,8],[21,36,4],[7,396,51],[7,392,50],[9,334,54],[0,209,5],[23,229,53],[4,105,570],[20,49,270],[24,2659,1253],[25,80,28],[4,95,569],[24,2656,1252],[22,576,14],[17,373,43],[9,374,59],[9,63,4],[15,165,18],[13,640,44],[16,20,3],[15,245,29],[15,191,22],[8,263,32],[7,629,76],[0,303,6],[26,294,694],[27,809,265],[28,561,28],[27,660,264],[29,3371,1492],[27,24,263],[30,349,366],[10,22170,2753],[28,632,33],[8,326,71],[26,4365,702],[23,144,47],[28,696,37],[23,206,51],[7,350,46],[17,217,34],[31,486,57],[32,849,21],[32,2505,35],[13,748,79],[8,152,16],[16,253,45],[16,67,15],[33,2413,28],[7,705,92],[11,356,7],[16,22,4],[32,450,13],[7,432,57],[7,762,100],[28,695,24],[31,87,18],[31,91,19],[4,89,14],[5,214,41],[5,154,26],[13,732,73],[0,451,7],[28,581,29],[34,17,3],[35,66,61],[29,30,1464],[36,393,32],[4,78,565],[6,1767,256],[20,278,274],[12,127,9],[37,128,8],[12,28,6],[38,108,38],[39,915,14],[29,3930,402],[9,1414,248],[9,174,29],[40,54,2],[7,458,60],[41,17,19],[34,16,0],[35,90,2],[7,285,40],[12,27,0],[7,273,38],[7,337,45],[0,538,8],[34,28,4],[42,981,71],[31,77,17],[34,27,1]];window.HOLDOC_SETS=[[66,67],[69,70,71],[90,91,92],[94,95],[151,152,153]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

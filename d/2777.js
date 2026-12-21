@@ -1,0 +1,1 @@
+HOLDOC.defs(2777,[["theorem","PRODUCT_LE_MUL_FINITE_SUPPORT","|- !(s:B->bool) (f:B->real) g h.\n     FINITE {x | x IN s /\\ ~(f x = &1)} /\\\n     FINITE {x | x IN s /\\ ~(g x = &1)} /\\\n     FINITE {x | x IN s /\\ ~(h x = &1)} /\\\n     (!x. x IN s ==> &0 <= f x /\\ f x <= g x * h x)\n     ==> product s f <= product s g * product s h","Library/products_lemmas.ml:8"]]);

@@ -1,0 +1,1 @@
+HOLDOC.defs(3,[["theorem","NONARCHIMEDEAN_ABSOLUTE_VALUE_MUL_ADD_BOUND","|- !k (f:A->real) x y b.\n        nonarchimedean_absolute_value k f /\\\n        x IN ring_carrier k /\\ y IN ring_carrier k\n        ==> (f(ring_mul k x y) <= b * b /\\ f(ring_add k x y) <= b <=>\n             f x <= b /\\ f y <= b)","ANT/dedekind_absolute_lemmas.ml:9"]]);

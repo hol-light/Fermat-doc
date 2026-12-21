@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/cusprealization.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/cusprealization.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/cusprealization.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (12)</summary><ul class="outline"><li class="k-definition"><a href="#L27" title="eigensystem_map">eigensystem_map</a></li>
+<li class="k-constant"><a href="#L28" title="eigensystem_map">eigensystem_map</a></li>
+<li class="k-definition"><a href="#L36" title="to_raw_central">to_raw_central</a></li>
+<li class="k-constant"><a href="#L37" title="to_raw_central">to_raw_central</a></li>
+<li class="k-definition"><a href="#L52" title="smooth_cusp_realization_at">smooth_cusp_realization_at</a></li>
+<li class="k-constant"><a href="#L53" title="smooth_cusp_realization_at">smooth_cusp_realization_at</a></li>
+<li class="k-definition"><a href="#L126" title="production_pins">production_pins</a></li>
+<li class="k-constant"><a href="#L127" title="production_pins">production_pins</a></li>
+<li class="k-definition"><a href="#L159" title="general_siegel_domain">general_siegel_domain</a></li>
+<li class="k-constant"><a href="#L160" title="general_siegel_domain">general_siegel_domain</a></li>
+<li class="k-definition"><a href="#L222" title="arith_bounded_genuine_cusp_realizable">arith_bounded_genuine_cusp_realizable</a></li>
+<li class="k-constant"><a href="#L223" title="arith_bounded_genuine_cusp_realizable">arith_bounded_genuine_cusp_realizable</a></li></ul></details>
+<details open><summary>Loads (7)</summary><ul><li><a href="automorphic.ml.html">FLT/automorphic.ml</a></li><li><a href="adelicgl2.ml.html">FLT/adelicgl2.ml</a></li><li><a href="adelic_box.ml.html">FLT/adelic_box.ml</a></li><li><a href="siegelsets.ml.html">FLT/siegelsets.ml</a></li><li><a href="adelicfourier.ml.html">FLT/adelicfourier.ml</a></li><li><a href="idele_content.ml.html">FLT/idele_content.ml</a></li><li><a href="../../hol-light/ANT/ideal_norm.ml.html">ANT/ideal_norm.ml</a></li></ul></details>
+<details><summary>Loaded by (8)</summary><ul><li><a href="adele_l2box.ml.html">FLT/adele_l2box.ml</a></li><li><a href="cbd_tower_bc.ml.html">FLT/cbd_tower_bc.ml</a></li><li><a href="cuspgeneral.ml.html">FLT/cuspgeneral.ml</a></li><li><a href="cuspheckedescent.ml.html">FLT/cuspheckedescent.ml</a></li><li><a href="ltcentralchar.ml.html">FLT/ltcentralchar.ml</a></li><li><a href="productionpins.ml.html">FLT/productionpins.ml</a></li><li><a href="spectralcore.ml.html">FLT/spectralcore.ml</a></li><li><a href="thetahecke.ml.html">FLT/thetahecke.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="263"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Cuspidal realizations of Hecke eigensystems and their pins: the image of  *)</c>
+<c>(* an eigensystem under a map of rings, the raw central normalization,       *)</c>
+<c>(* smooth cuspidal realizations at pins, the production pins (general        *)</c>
+<c>(* domain d) and the general pins, the general Siegel domain, and            *)</c>
+<c>(* arithmetic genuine and bounded genuine cuspidal realizability.            *)</c>
+<c>(* Definitions only. HOL has no Haar constant (haar_measure is a             *)</c>
+<c>(* predicate): the pins sets range over ANY Haar measure of GL2(A_k) and     *)</c>
+<c>(* ANY additive Haar measure of A_k, and realizability holds at EVERY pins   *)</c>
+<c>(* of the set, as these uses are scale invariant. adelic_box k w needs a     *)</c>
+<c>(* Z-basis w of the integers: the pins sets range over every such w, so the  *)</c>
+<c>(* statements hold for every w.                                              *)</c>
+<c>(* ========================================================================= *)</c>
+
+<a s=0>needs</a> <a href="automorphic.ml.html"><g>"FLT/automorphic.ml"</g></a>;;
+<a s=0>needs</a> <a href="adelicgl2.ml.html"><g>"FLT/adelicgl2.ml"</g></a>;;
+<a s=0>needs</a> <a href="adelic_box.ml.html"><g>"FLT/adelic_box.ml"</g></a>;;
+<a s=0>needs</a> <a href="siegelsets.ml.html"><g>"FLT/siegelsets.ml"</g></a>;;
+<a s=0>needs</a> <a href="adelicfourier.ml.html"><g>"FLT/adelicfourier.ml"</g></a>;;
+<a s=0>needs</a> <a href="idele_content.ml.html"><g>"FLT/idele_content.ml"</g></a>;;
+<a s=0>needs</a> <a href="../../hol-light/ANT/ideal_norm.ml.html"><g>"ANT/ideal_norm.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The image of an eigensystem under a map i of the value rings.             *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=1>eigensystem_map</d> = <m c=0>new_definition</m>
+ <t>`<d s=4>eigensystem_map</d> (i:R-&gt;S) (N:A-&gt;bool,a:(A-&gt;bool)-&gt;R,b:(A-&gt;bool)-&gt;R) =
+        N,(\<v>P</v>. i(a <v>P</v>)),(\<v>P</v>. i(b <v>P</v>))`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The raw central normalization of a complex eigensystem: b P is divided by *)</c>
+<c>(* the absolute norm of P, level and a unchanged.                            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=5>to_raw_central</d> = <m c=0>new_definition</m>
+ <t>`<d s=6>to_raw_central</d> (k:A ring)
+        (N:A-&gt;bool,a:(A-&gt;bool)-&gt;<a s=7>complex</a>,b:(A-&gt;bool)-&gt;<a s=7>complex</a>) =
+        N,a,(\<v>P</v>. <a s=8>inv</a>(<a s=9>Cx</a>(<m c=1>&amp;</m>(<a s=12>ideal_norm</a> (<a s=13>ring_of_integers</a> k) <v>P</v>))) <m c=2>*</m> b <v>P</v>)`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A smooth cuspidal realization of a complex eigensystem at the pins        *)</c>
+<c>(* (m,d,z,u,gen,n) (the measure on GL2(A_k), the domain, the central         *)</c>
+<c>(* ideles, the level subgroups, the Hecke generators and the measure on      *)</c>
+<c>(* A_k): f is a nonzero cusp form for m, d, z, the central character xi and  *)</c>
+<c>(* n, smooth under the finite-adelic part of GL2(A_k), invariant under the   *)</c>
+<c>(* level u N, and outside the finite set s of primes a Hecke coset           *)</c>
+<c>(* eigenfunction with eigenvalue a P (N(P) + 1 cosets of u N (gen P) u N)    *)</c>
+<c>(* on which the scalar det(gen P) acts by b P.                               *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=17>smooth_cusp_realization_at</d> = <m c=0>new_definition</m>
+ <t>`<d s=18>smooth_cusp_realization_at</d> (k:A ring) (m,d,z,u,gen,n)
+        (N:A-&gt;bool,a:(A-&gt;bool)-&gt;<a s=7>complex</a>,b:(A-&gt;bool)-&gt;<a s=7>complex</a>)
+        (f,xi,s:(A-&gt;bool)-&gt;bool) &lt;=&gt;
+        (<a s=19>?</a><v>g</v>. <v>g</v> <a s=20>IN</a> <a s=21>group_carrier</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k)) <a s=24>/\</a>
+             <a s=25>~</a>(f <v>g</v> = <a s=9>Cx</a>(<m c=1>&amp;</m>0))) <a s=24>/\</a>
+        (<a s=26>!</a><v>x</v> <v>y</v>. <v>x</v> <a s=20>IN</a> z <a s=24>/\</a> <v>y</v> <a s=20>IN</a> z
+               <a s=27>==&gt;</a> xi(<a s=28>ring_mul</a> (<a s=23>adele_ring</a> k) <v>x</v> <v>y</v>) = xi <v>x</v> <m c=2>*</m> xi <v>y</v>) <a s=24>/\</a>
+        (<a s=26>!</a><v>x</v>. <v>x</v> <a s=20>IN</a> z <a s=27>==&gt;</a> <a s=25>~</a>(xi <v>x</v> = <a s=9>Cx</a>(<m c=1>&amp;</m>0))) <a s=24>/\</a>
+        <a s=29>adelic_cusp_form</a> k m d z xi n f <a s=24>/\</a>
+        (<a s=19>?</a><v>v</v>. open_in
+               (<a s=30>subtopology</a>
+                 (<a s=31>general_linear_topology</a> (<a s=23>adele_ring</a> k) (<a s=32>adele_topology</a> k))
+                 {g | g <a s=20>IN</a> <a s=21>group_carrier</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k)) <a s=24>/\</a>
+                      ((<a s=33>lambda</a> <v>i</v> <v>j</v>. <a s=34>FST</a>(g<a s=35>$</a><v>i</v><a s=35>$</a><v>j</v>)):((A-&gt;<a s=7>complex</a>)-&gt;<a s=7>complex</a>)^2^2) =
+                      <a s=36>ring_mat2</a> (<a s=37>ring_1</a>(<a s=38>infinite_adele_ring</a> k))
+                                (<a s=39>ring_0</a>(<a s=38>infinite_adele_ring</a> k))
+                                (<a s=39>ring_0</a>(<a s=38>infinite_adele_ring</a> k))
+                                (<a s=37>ring_1</a>(<a s=38>infinite_adele_ring</a> k))}) <v>v</v> <a s=24>/\</a>
+             <a s=40>group_id</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k)) <a s=20>IN</a> <v>v</v> <a s=24>/\</a>
+             <a s=26>!</a><v>g</v> <v>x</v>. <v>g</v> <a s=20>IN</a> <a s=21>group_carrier</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k)) <a s=24>/\</a>
+                   <v>x</v> <a s=20>IN</a> <v>v</v>
+                   <a s=27>==&gt;</a> f(<a s=41>ring_matrix_mul</a> (<a s=23>adele_ring</a> k) <v>g</v> <v>x</v>) = f <v>g</v>) <a s=24>/\</a>
+        (<a s=26>!</a><v>g</v> <v>x</v>. <v>g</v> <a s=20>IN</a> <a s=21>group_carrier</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k)) <a s=24>/\</a>
+               <v>x</v> <a s=20>IN</a> u N
+               <a s=27>==&gt;</a> f(<a s=41>ring_matrix_mul</a> (<a s=23>adele_ring</a> k) <v>g</v> <v>x</v>) = f <v>g</v>) <a s=24>/\</a>
+        <a s=42>FINITE</a> s <a s=24>/\</a>
+        (<a s=26>!</a><v>P</v>. <a s=43>prime_ideal</a> (<a s=13>ring_of_integers</a> k) <v>P</v> <a s=24>/\</a> <a s=25>~</a>(<v>P</v> = {<a s=39>ring_0</a> k}) <a s=24>/\</a>
+             <a s=25>~</a>(<v>P</v> <a s=20>IN</a> s)
+             <a s=27>==&gt;</a> <a s=19>?</a><v>reps</v>.
+                   (<a s=26>!</a><v>i</v>. <v>i</v> <a s=20>IN</a> 0<a s=44>..</a><a s=12>ideal_norm</a> (<a s=13>ring_of_integers</a> k) <v>P</v>
+                        <a s=27>==&gt;</a> <v>reps</v> <v>i</v> <a s=20>IN</a>
+                            <a s=45>group_setmul</a> (<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                             (<a s=46>right_coset</a> (<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                                (u N) (gen <v>P</v>))
+                             (u N)) <a s=24>/\</a>
+                   (<a s=26>!</a><v>x</v>. <v>x</v> <a s=20>IN</a>
+                        <a s=45>group_setmul</a> (<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                         (<a s=46>right_coset</a> (<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                            (u N) (gen <v>P</v>))
+                         (u N)
+                        <a s=27>==&gt;</a> <a s=19>?</a><v>i</v>. <v>i</v> <a s=20>IN</a> 0<a s=44>..</a><a s=12>ideal_norm</a> (<a s=13>ring_of_integers</a> k) <v>P</v> <a s=24>/\</a>
+                                <a s=47>left_coset</a> (<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                                  <v>x</v> (u N) =
+                                <a s=47>left_coset</a> (<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                                  (<v>reps</v> <v>i</v>) (u N)) <a s=24>/\</a>
+                   (<a s=26>!</a><v>i</v> <v>j</v>. <v>i</v> <a s=20>IN</a> 0<a s=44>..</a><a s=12>ideal_norm</a> (<a s=13>ring_of_integers</a> k) <v>P</v> <a s=24>/\</a>
+                          <v>j</v> <a s=20>IN</a> 0<a s=44>..</a><a s=12>ideal_norm</a> (<a s=13>ring_of_integers</a> k) <v>P</v> <a s=24>/\</a>
+                          <a s=47>left_coset</a> (<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                            (<v>reps</v> <v>i</v>) (u N) =
+                          <a s=47>left_coset</a> (<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                            (<v>reps</v> <v>j</v>) (u N)
+                          <a s=27>==&gt;</a> <v>i</v> = <v>j</v>) <a s=24>/\</a>
+                   <a s=26>!</a><v>g</v>. <v>g</v> <a s=20>IN</a> <a s=21>group_carrier</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                       <a s=27>==&gt;</a> <a s=48>vsum</a> (0<a s=44>..</a><a s=12>ideal_norm</a> (<a s=13>ring_of_integers</a> k) <v>P</v>)
+                             (\<v>i</v>. f(<a s=41>ring_matrix_mul</a> (<a s=23>adele_ring</a> k) <v>g</v>
+                                      (<v>reps</v> <v>i</v>))) =
+                           a <v>P</v> <m c=2>*</m> f <v>g</v>) <a s=24>/\</a>
+        (<a s=26>!</a><v>P</v> <v>g</v>. <a s=43>prime_ideal</a> (<a s=13>ring_of_integers</a> k) <v>P</v> <a s=24>/\</a> <a s=25>~</a>(<v>P</v> = {<a s=39>ring_0</a> k}) <a s=24>/\</a>
+               <a s=25>~</a>(<v>P</v> <a s=20>IN</a> s) <a s=24>/\</a>
+               <v>g</v> <a s=20>IN</a> <a s=21>group_carrier</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+               <a s=27>==&gt;</a> f(<a s=41>ring_matrix_mul</a> (<a s=23>adele_ring</a> k)
+                      (<a s=49>ring_matrix_scalar</a> (<a s=23>adele_ring</a> k)
+                         (<a s=50>ring_matrix_det</a> (<a s=23>adele_ring</a> k) (gen <v>P</v>))) <v>g</v>) =
+                   b <v>P</v> <m c=2>*</m> f <v>g</v>)`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The production pins with domain d: the set of all pins (m,d,z,u,gen,n)    *)</c>
+<c>(* with m ANY Haar measure on GL2(A_k), z all ideles, u N the level-one      *)</c>
+<c>(* subgroup of level N meet the finite-adelic part, gen the Hecke            *)</c>
+<c>(* generators, and n ANY additive Haar measure h of A_k conditioned on the   *)</c>
+<c>(* box of ANY Z-basis w of the integers of k.                                *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=51>production_pins</d> = <m c=0>new_definition</m>
+ <t>`<d s=52>production_pins</d> (k:A ring)
+        (d:((((A-&gt;<a s=7>complex</a>)-&gt;<a s=7>complex</a>)#
+             ((A-&gt;bool)-&gt;(num-&gt;A-&gt;bool)#(num-&gt;A-&gt;bool)-&gt;bool))^2^2)-&gt;bool)
+        (m:((((A-&gt;<a s=7>complex</a>)-&gt;<a s=7>complex</a>)#
+             ((A-&gt;bool)-&gt;(num-&gt;A-&gt;bool)#(num-&gt;A-&gt;bool)-&gt;bool))^2^2)
+           measure_space,d',z,u,gen,n) &lt;=&gt;
+        <a s=53>haar_measure</a> (<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+          (<a s=31>general_linear_topology</a> (<a s=23>adele_ring</a> k) (<a s=32>adele_topology</a> k)) m <a s=24>/\</a>
+        d' = d <a s=24>/\</a>
+        z = {x | <a s=54>ring_unit</a> (<a s=23>adele_ring</a> k) x} <a s=24>/\</a>
+        u = (\<v>N</v>. <a s=55>adelic_level_one</a> k <v>N</v> <a s=56>INTER</a>
+                 {g | g <a s=20>IN</a> <a s=21>group_carrier</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k)) <a s=24>/\</a>
+                      ((<a s=33>lambda</a> <v>i</v> <v>j</v>. <a s=34>FST</a>(g<a s=35>$</a><v>i</v><a s=35>$</a><v>j</v>)):((A-&gt;<a s=7>complex</a>)-&gt;<a s=7>complex</a>)^2^2) =
+                      <a s=36>ring_mat2</a> (<a s=37>ring_1</a>(<a s=38>infinite_adele_ring</a> k))
+                                (<a s=39>ring_0</a>(<a s=38>infinite_adele_ring</a> k))
+                                (<a s=39>ring_0</a>(<a s=38>infinite_adele_ring</a> k))
+                                (<a s=37>ring_1</a>(<a s=38>infinite_adele_ring</a> k))}) <a s=24>/\</a>
+        gen = <a s=57>hecke_generator</a> k <a s=24>/\</a>
+        <a s=19>?</a><v>h</v> <v>w</v>. <a s=53>haar_measure</a> (<a s=58>ring_additive_group</a>(<a s=23>adele_ring</a> k))
+                (<a s=32>adele_topology</a> k) <v>h</v> <a s=24>/\</a>
+              <a s=59>free_basis</a> (<a s=60>integer_ring</a>,<a s=13>ring_of_integers</a> k) (<a s=61>ring_of_int</a> k)
+                (<a s=62>extension_degree</a> (<a s=63>subfield_generated</a> k {},k) <a s=64>I</a>) <v>w</v> <a s=24>/\</a>
+              n = <a s=65>measure_scale</a> (<a s=8>inv</a>(<a s=66>measure_value</a> <v>h</v> (<a s=67>adelic_box</a> k <v>w</v>)))
+                    (<a s=68>restrict_measure</a> <v>h</v> (<a s=67>adelic_box</a> k <v>w</v>))`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The general Siegel domain: the right translates of the centre-cut Siegel  *)</c>
+<c>(* set with c = 1/2, u = 1, d1 = 1/2, d2 = 2 by diag(delta,1), delta over a  *)</c>
+<c>(* system of finite ideles (containing 1) representing the ideal classes     *)</c>
+<c>(* modulo squares, picked by choice.                                         *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=69>general_siegel_domain</d> = <m c=0>new_definition</m>
+ <t>`<d s=70>general_siegel_domain</d> (k:A ring) =
+        <a s=71>UNIONS</a>
+         (<a s=72>IMAGE</a>
+          (\<v>x</v>. <a s=72>IMAGE</a> (\<v>g</v>. <a s=41>ring_matrix_mul</a> (<a s=23>adele_ring</a> k) <v>g</v> <v>x</v>)
+                 (<a s=73>centre_cut_siegel_set</a> k (<m c=1>&amp;</m>1 <m c=3>/</m> <m c=1>&amp;</m>2) (<m c=1>&amp;</m>1) (<m c=1>&amp;</m>1 <m c=3>/</m> <m c=1>&amp;</m>2) (<m c=1>&amp;</m>2)))
+          (<a s=72>IMAGE</a> (\<v>e</v>. <a s=36>ring_mat2</a> (<a s=37>ring_1</a>(<a s=38>infinite_adele_ring</a> k),<v>e</v>)
+                                    (<a s=39>ring_0</a>(<a s=23>adele_ring</a> k))
+                                    (<a s=39>ring_0</a>(<a s=23>adele_ring</a> k))
+                                    (<a s=37>ring_1</a>(<a s=23>adele_ring</a> k)))
+                (@<v>t</v>. <a s=42>FINITE</a> <v>t</v> <a s=24>/\</a>
+                     <a s=37>ring_1</a>(<a s=76>finite_adele_ring</a>(<a s=13>ring_of_integers</a> k)) <a s=20>IN</a> <v>t</v> <a s=24>/\</a>
+                     (<a s=26>!</a><v>e</v>. <v>e</v> <a s=20>IN</a> <v>t</v>
+                          <a s=27>==&gt;</a> <a s=54>ring_unit</a> (<a s=76>finite_adele_ring</a>(<a s=13>ring_of_integers</a> k))
+                                <v>e</v>) <a s=24>/\</a>
+                     (<a s=26>!</a><v>e</v>. <a s=54>ring_unit</a> (<a s=76>finite_adele_ring</a>(<a s=13>ring_of_integers</a> k)) <v>e</v>
+                          <a s=27>==&gt;</a> <a s=19>?</a><v>e'</v>. <v>e'</v> <a s=20>IN</a> <v>t</v> <a s=24>/\</a>
+                                   <a s=19>?</a><v>x</v> <v>c</v>. <v>x</v> <a s=20>IN</a> <a s=77>ring_carrier</a> k <a s=24>/\</a>
+                                         <a s=25>~</a>(<v>x</v> = <a s=39>ring_0</a> k) <a s=24>/\</a>
+                                         <v>c</v> <a s=20>IN</a> <a s=21>group_carrier</a>
+                                               (<a s=78>divisor_group</a>
+                                                 (<a s=13>ring_of_integers</a> k)) <a s=24>/\</a>
+                                         <a s=79>finite_idele_content</a>
+                                           (<a s=13>ring_of_integers</a> k) <v>e</v> =
+                                         <a s=80>group_mul</a>
+                                          (<a s=78>divisor_group</a>(<a s=13>ring_of_integers</a> k))
+                                          (<a s=79>finite_idele_content</a>
+                                            (<a s=13>ring_of_integers</a> k) <v>e'</v>)
+                                          (<a s=80>group_mul</a>
+                                           (<a s=78>divisor_group</a>(<a s=13>ring_of_integers</a> k))
+                                           (<a s=81>principal_divisor</a>
+                                             (<a s=13>ring_of_integers</a> k,k) <a s=64>I</a> <v>x</v>)
+                                           (<a s=82>group_pow</a>
+                                             (<a s=78>divisor_group</a>
+                                               (<a s=13>ring_of_integers</a> k)) <v>c</v> 2))) <a s=24>/\</a>
+                     (<a s=26>!</a><v>e</v> <v>e'</v>. <v>e</v> <a s=20>IN</a> <v>t</v> <a s=24>/\</a> <v>e'</v> <a s=20>IN</a> <v>t</v> <a s=24>/\</a>
+                             (<a s=19>?</a><v>x</v> <v>c</v>. <v>x</v> <a s=20>IN</a> <a s=77>ring_carrier</a> k <a s=24>/\</a> <a s=25>~</a>(<v>x</v> = <a s=39>ring_0</a> k) <a s=24>/\</a>
+                                    <v>c</v> <a s=20>IN</a> <a s=21>group_carrier</a>
+                                          (<a s=78>divisor_group</a>
+                                            (<a s=13>ring_of_integers</a> k)) <a s=24>/\</a>
+                                    <a s=79>finite_idele_content</a>
+                                      (<a s=13>ring_of_integers</a> k) <v>e</v> =
+                                    <a s=80>group_mul</a>
+                                     (<a s=78>divisor_group</a>(<a s=13>ring_of_integers</a> k))
+                                     (<a s=79>finite_idele_content</a>
+                                       (<a s=13>ring_of_integers</a> k) <v>e'</v>)
+                                     (<a s=80>group_mul</a>
+                                      (<a s=78>divisor_group</a>(<a s=13>ring_of_integers</a> k))
+                                      (<a s=81>principal_divisor</a>
+                                        (<a s=13>ring_of_integers</a> k,k) <a s=64>I</a> <v>x</v>)
+                                      (<a s=82>group_pow</a>
+                                        (<a s=78>divisor_group</a>(<a s=13>ring_of_integers</a> k))
+                                        <v>c</v> 2)))
+                             <a s=27>==&gt;</a> <v>e</v> = <v>e'</v>))))`</t>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Arithmetic bounded genuine cuspidal realizability (at the standard        *)</c>
+<c>(* additive character of A_k, the character of every use): moreover the      *)</c>
+<c>(* realization is bounded on the finite unions of translates of centre-cut   *)</c>
+<c>(* Siegel sets, its Whittaker integrands are integrable and its Whittaker    *)</c>
+<c>(* coefficients over k are absolutely summable.                              *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=83>arith_bounded_genuine_cusp_realizable</d> = <m c=0>new_definition</m>
+ <t>`<d s=84>arith_bounded_genuine_cusp_realizable</d> (k:A ring) ps
+        (N:A-&gt;bool,a:(A-&gt;bool)-&gt;<a s=7>complex</a>,b:(A-&gt;bool)-&gt;<a s=7>complex</a>) &lt;=&gt;
+        <a s=26>!</a><v>m</v> <v>d</v> <v>z</v> <v>u</v> <v>gen</v> <v>n</v>.
+          (<v>m</v>,<v>d</v>,<v>z</v>,<v>u</v>,<v>gen</v>,<v>n</v>) <a s=20>IN</a> ps
+          <a s=27>==&gt;</a> <a s=19>?</a><v>f</v> <v>xi</v> <v>s</v>.
+                <a s=18>smooth_cusp_realization_at</a> k (<v>m</v>,<v>d</v>,<v>z</v>,<v>u</v>,<v>gen</v>,<v>n</v>)
+                  (<a s=6>to_raw_central</a> k (N,a,b)) (<v>f</v>,<v>xi</v>,<v>s</v>) <a s=24>/\</a>
+                <a s=85>continuous_map</a>
+                  (<a s=31>general_linear_topology</a> (<a s=23>adele_ring</a> k) (<a s=32>adele_topology</a> k),
+                   <a s=86>euclidean</a>) <v>f</v> <a s=24>/\</a>
+                (<a s=26>!</a><v>c</v> <v>u'</v> <v>d1</v> <v>d2</v> <v>t</v>.
+                   <a s=42>FINITE</a> <v>t</v> <a s=24>/\</a>
+                   <v>t</v> <a s=87>SUBSET</a> <a s=21>group_carrier</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k)) <a s=24>/\</a>
+                   <m c=1>&amp;</m>0 <m c=4>&lt;</m> <v>c</v> <a s=24>/\</a> <m c=1>&amp;</m>0 <m c=4>&lt;</m> <v>d1</v>
+                   <a s=27>==&gt;</a> <a s=19>?</a><v>C</v>. <a s=26>!</a><v>g</v>. <v>g</v> <a s=20>IN</a>
+                               <a s=71>UNIONS</a>
+                                {<a s=72>IMAGE</a> (\<v>g</v>. <a s=41>ring_matrix_mul</a> (<a s=23>adele_ring</a> k) <v>g</v> x)
+                                   (<a s=73>centre_cut_siegel_set</a> k <v>c</v> <v>u'</v> <v>d1</v> <v>d2</v>) |
+                                 x <a s=20>IN</a> <v>t</v>}
+                               <a s=27>==&gt;</a> <a s=91>norm</a>(<v>f</v> <v>g</v>) <m c=5>&lt;=</m> <v>C</v>) <a s=24>/\</a>
+                (<a s=26>!</a><v>alpha</v> <v>g</v>.
+                   <v>alpha</v> <a s=20>IN</a> <a s=77>ring_carrier</a> k <a s=24>/\</a>
+                   <v>g</v> <a s=20>IN</a> <a s=21>group_carrier</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                   <a s=27>==&gt;</a> <a s=95>measure_integrable</a> <v>n</v>
+                         (\<v>x</v>. <v>f</v>(<a s=41>ring_matrix_mul</a> (<a s=23>adele_ring</a> k)
+                                 (<a s=36>ring_mat2</a> (<a s=37>ring_1</a>(<a s=23>adele_ring</a> k)) <v>x</v>
+                                    (<a s=39>ring_0</a>(<a s=23>adele_ring</a> k))
+                                    (<a s=37>ring_1</a>(<a s=23>adele_ring</a> k))) <v>g</v>) <m c=2>*</m>
+                              <a s=96>standard_adelic_character</a> k
+                                (<a s=97>ring_neg</a> (<a s=23>adele_ring</a> k)
+                                  (<a s=28>ring_mul</a> (<a s=23>adele_ring</a> k)
+                                     (<a s=98>adele_map</a> k <v>alpha</v>) <v>x</v>)))) <a s=24>/\</a>
+                (<a s=26>!</a><v>g</v>. <v>g</v> <a s=20>IN</a> <a s=21>group_carrier</a>(<a s=22>general_linear_group</a>(<a s=23>adele_ring</a> k))
+                     <a s=27>==&gt;</a> <a s=19>?</a><v>B</v>. <a s=26>!</a><v>t</v>. <a s=42>FINITE</a> <v>t</v> <a s=24>/\</a> <v>t</v> <a s=87>SUBSET</a> <a s=77>ring_carrier</a> k
+                                 <a s=27>==&gt;</a> <a s=99>sum</a> <v>t</v>
+                                       (\<v>alpha</v>.
+                                          <a s=91>norm</a>(<a s=100>whittaker_coefficient</a>
+                                                (<a s=23>adele_ring</a> k) <v>n</v>
+                                                (<a s=96>standard_adelic_character</a> k)
+                                                <v>f</v> (<a s=98>adele_map</a> k <v>alpha</v>) <v>g</v>))
+                                     <m c=5>&lt;=</m> <v>B</v>)`</t>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[658,""],[3029,"../../hol-light/drule.ml.html"],[3058,"../../hol-light/pair.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[3045,"../../hol-light/int.ml.html"],[3065,"../../hol-light/realax.ml.html"],[2893,"../../hol-light/ANT/ideal_norm.ml.html"],[2907,"../../hol-light/ANT/numfield.ml.html"],[3017,"../../hol-light/arith.ml.html"],[3020,"../../hol-light/bool.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[176,"adele_ring.ml.html"],[2972,"../../hol-light/Library/ringtheory.ml.html"],[242,"automorphic.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[828,"gltopology.ml.html"],[3025,"../../hol-light/cart.ml.html"],[3047,"../../hol-light/iterate.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[1056,"measurespace.ml.html"],[188,"adelicgl2.ml.html"],[2971,"../../hol-light/Library/ring_groups.ml.html"],[2970,"../../hol-light/Library/ring_det.ml.html"],[2951,"../../hol-light/Library/fieldtheory.ml.html"],[3075,"../../hol-light/trivia.ml.html"],[180,"adelic_box.ml.html"],[2601,"siegelsets.ml.html"],[178,"adeles.ml.html"],[894,"idele_content.ml.html"],[3006,"../../hol-light/Multivariate/topology.ml.html"],[187,"adelicfourier.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,27,0],[2,575,19],[3,150,27],[1,28,6],[1,36,1],[1,37,7],[4,41,370],[4,58,374],[4,44,371],[5,87,568],[6,397,242],[7,53,23],[8,93,65],[5,130,572],[9,146,271],[4,54,373],[1,52,2],[1,53,8],[10,326,71],[11,39,680],[12,30,1464],[13,349,366],[14,393,32],[10,98,68],[10,429,74],[10,244,70],[10,159,69],[15,65,2678],[16,1074,82],[17,428,2671],[18,27,14],[14,398,33],[19,127,108],[3,68,70],[19,116,107],[13,643,369],[15,53,2675],[14,97,29],[15,49,2674],[12,33,1465],[13,81,362],[11,134,696],[15,14441,2733],[20,19,341],[12,5341,1497],[12,6459,1501],[12,6462,1502],[21,1229,1245],[13,1422,375],[13,90,364],[1,126,3],[1,127,9],[22,270,188],[15,2208,2691],[23,113,78],[11,97,688],[23,135,80],[24,44,44],[25,4190,306],[15,21986,2752],[15,508,2683],[26,4365,702],[26,294,694],[27,22,18],[22,153,174],[22,91,164],[28,25,13],[22,147,173],[1,159,4],[1,160,10],[11,94,687],[11,145,698],[29,57,89],[6,1783,261],[4,62,375],[30,61,43],[15,45,2673],[31,52,13],[31,56,14],[12,39,1467],[31,191,15],[12,372,1472],[1,222,5],[1,223,11],[17,2215,2678],[32,24,2516],[11,117,692],[5,78,565],[6,1767,256],[9,278,274],[21,411,1243],[5,75,564],[9,274,273],[17,44795,2797],[22,185,178],[33,296,17],[15,57,2676],[14,403,34],[20,2070,351],[16,90,78]];window.HOLDOC_SETS=[[2,3],[10,11],[14,15,16],[74,75],[88,89,90],[92,93,94]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

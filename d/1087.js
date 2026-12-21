@@ -1,0 +1,1 @@
+HOLDOC.defs(1087,[["value","mf_eishecke_saved_interface","","FLT/mf_eishecke.ml:44"],["theorem","HECKEW_WT_EQ","|- !wt wt' n k f z.\n        (!a. a divides n ==> wt a = wt' a)\n        ==> heckew wt n k f z = heckew wt' n k f z","FLT/mf_eishecke.ml:54"]]);

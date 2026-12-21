@@ -1,0 +1,1 @@
+HOLDOC.defs(750,[["value","fermat_last_theorem_saved_tie","","FLT/fermat_last_theorem.ml:44"],["value","fermat_last_theorem_saved_interface","","FLT/fermat_last_theorem.ml:52"],["theorem","FERMAT_LAST_THEOREM","|- !n x y z. 3 <= n /\\ ~(x = 0) /\\ ~(y = 0) /\\ ~(z = 0)\n             ==> ~(x EXP n + y EXP n = z EXP n)","FLT/fermat_last_theorem.ml:61"]]);

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/mg_newform_dual.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/mg_newform_dual.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/mg_newform_dual.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (4)</summary><ul class="outline"><li class="k-value"><a href="#L60" title="mg_newform_dual_saved_interface">mg_newform_dual_saved_interface</a></li>
+<li class="k-value"><a href="#L61" title="mg_newform_dual_saved_tie">mg_newform_dual_saved_tie</a></li>
+<li class="k-theorem"><a href="#L73" title="NORMNEW_DUAL_EIGENVECTOR">NORMNEW_DUAL_EIGENVECTOR</a></li>
+<li class="k-theorem"><a href="#L190" title="NORMNEW_DUAL_EIGENSPACE">NORMNEW_DUAL_EIGENSPACE</a></li></ul></details>
+<details open><summary>Loads (1)</summary><ul><li><a href="mf_heckealgebra.ml.html">FLT/mf_heckealgebra.ml</a></li></ul></details>
+<details><summary>Loaded by (3)</summary><ul><li><a href="mg_eigenplane_det.ml.html">FLT/mg_eigenplane_det.ml</a></li><li><a href="mg_eigenplane_good.ml.html">FLT/mg_eigenplane_good.ml</a></li><li><a href="mg_eigenplane_lat.ml.html">FLT/mg_eigenplane_lat.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="346"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* The newform side of G5: the dilates of newforms span S_2(Gamma0(M)), and  *)</c>
+<c>(* multiplicity one in the dual of S_2(Gamma0(M)) (G5 is the statement       *)</c>
+<c>(* MG_G5_ORDQ_SELF of FLT/mg_g5_ordq.ml).                                    *)</c>
+<c>(*                                                                           *)</c>
+<c>(* Two theorems in the notions of the FLT/mf_*.ml files: newform,            *)</c>
+<c>(* normnew (mf_newforms.ml; GAMMA0_IS_NEWFORM_IFF_NORMNEW of                 *)</c>
+<c>(* mf_newformnotions.ml is the bridge to gamma0_is_newform), petersson0      *)</c>
+<c>(* (mf_petlevel.ml; linear in its first argument), dilates written h(Cx(&amp;d)  *)</c>
+<c>(* * z).                                                                     *)</c>
+<c>(*                                                                           *)</c>
+<c>(* General lemmas:                                                           *)</c>
+<c>(*   FINDEP_IMAGE_INJ        an injectively indexed family whose image is    *)</c>
+<c>(*                           independent is independent as a family (the     *)</c>
+<c>(*                           converse of IINDEP_IMAGE of mf_albasis.ml).     *)</c>
+<c>(*   NEWFORM_DILATES_BASIS   weight k &gt;= 1, level M: a finite set bs of      *)</c>
+<c>(*                           triples (rl,d,gn), gn a normalized newform of   *)</c>
+<c>(*                           level rl and d * rl dividing M, such that the   *)</c>
+<c>(*                           gn(d z) are a basis of S_k(Gamma0(M)). It is    *)</c>
+<c>(*                           AL_BASIS of mf_albasis.ml (with ALMO_ALL of     *)</c>
+<c>(*                           mf_almo.ml) indexed by triples: the family      *)</c>
+<c>(*                           alfam M nb is the injective image of a set of   *)</c>
+<c>(*                           triples (SUBSET_IMAGE_INJ).                     *)</c>
+<c>(* The theorems:                                                             *)</c>
+<c>(*   CUSP_FORM_GAMMA0_SPAN_NEWFORM_DILATES   the first theorem:              *)</c>
+<c>(*                           the spanning clause of the basis at k = 2.      *)</c>
+<c>(*   NORMNEW_DUAL_EIGENVECTOR   for a functional fl as in the second theorem *)</c>
+<c>(*                           and a common eigenvector b of the T_l, l prime  *)</c>
+<c>(*                           outside M: fl b &lt;gn,gn&gt; = &lt;b,gn&gt; fl gn. Either  *)</c>
+<c>(*                           b has the eigenvalues a_l(gn) at all l outside  *)</c>
+<c>(*                           M and ps, and then b is a multiple of gn        *)</c>
+<c>(*                           (NORMNEW_PRIME_EIGENSPACE_EQ of                 *)</c>
+<c>(*                           mf_heckealgebra.ml: strong multiplicity one),   *)</c>
+<c>(*                           or it differs at one such l, and then fl b = 0  *)</c>
+<c>(*                           and &lt;b,gn&gt; = 0 (EIGEN_ORTHOGONAL).              *)</c>
+<c>(*   NORMNEW_DUAL_EIGENSPACE   the second theorem: a functional fl           *)</c>
+<c>(*                           on S_2(Gamma0(M)) with fl o T_l = a_l(gn) fl at *)</c>
+<c>(*                           the primes l outside M and a finite set ps is   *)</c>
+<c>(*                           c &lt;. ,gn&gt;: expand in the eigenbasis of          *)</c>
+<c>(*                           HECKE_EIGENBASIS_GAMMA0 and sum the identity    *)</c>
+<c>(*                           above (FDIMLE_CRD_VSUM, IPROD_VSUM_SET_LEFT).   *)</c>
+<c>(*   NORMNEW_DUAL_EIGENSPACE_PETERSSON   the functional &lt;. ,gn&gt; is such a    *)</c>
+<c>(*                           functional (for every n prime to M) and is not  *)</c>
+<c>(*                           0 at gn: with the second theorem, the common    *)</c>
+<c>(*                           eigenspace of the dual maps has dimension       *)</c>
+<c>(*                           exactly one.                                    *)</c>
+<c>(*   NORMNEW_DUAL_EIGENSPACE_EQ   the second theorem and its converse as one *)</c>
+<c>(*                           equivalence, in the manner of                   *)</c>
+<c>(*                           NORMNEW_PRIME_EIGENSPACE_EQ: a linear           *)</c>
+<c>(*                           functional has the eigenvalues of gn exactly    *)</c>
+<c>(*                           when it is a multiple of &lt;. ,gn&gt;.               *)</c>
+<c>(* Both are read off the Atkin-Lehner theory that the tree has already       *)</c>
+<c>(* (mf_albasis.ml, mf_almo.ml, mf_heckealgebra.ml), without an induction of  *)</c>
+<c>(* their own.                                                                *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 2 of the 7 theorems of this file are kept.    *)</c>
+
+<a s=0>needs</a> <a href="mf_heckealgebra.ml.html"><g>"FLT/mf_heckealgebra.ml"</g></a>;;
+
+<k>let</k> <d s=1>mg_newform_dual_saved_interface</d> = !<a s=2>the_interface</a>;;
+<k>let</k> <d s=3>mg_newform_dual_saved_tie</d> = !<a s=4>type_invention_error</a>;;
+<a s=5>prioritize_num</a>();;
+<a s=6>prioritize_real</a>();;
+<a s=7>prioritize_complex</a>();;
+<a s=4>type_invention_error</a> := <k>true</k>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The second theorem. First on one common eigenvector b of the T_l, l prime *)</c>
+<c>(* outside M: for a functional fl as in the theorem, fl b &lt;gn,gn&gt; = &lt;b,gn&gt;   *)</c>
+<c>(* fl gn (both sides are a(1) of b times fl gn &lt;gn,gn&gt;, or both are 0).      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=8>NORMNEW_DUAL_EIGENVECTOR</d> = <a s=9>prove</a>
+ (<t>`<a s=10>!</a><v>M</v> (<v>gn</v>:<a s=11>complex</a>-&gt;<a s=11>complex</a>) (<v>ps</v>:num-&gt;bool)
+    (<v>fl</v>:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) (<v>b</v>:<a s=11>complex</a>-&gt;<a s=11>complex</a>).
+        <a s=12>~</a>(<v>M</v> = 0) <a s=13>/\</a> <a s=14>normnew</a> <v>M</v> 2 <v>gn</v> <a s=13>/\</a> <a s=15>FINITE</a> <v>ps</v> <a s=13>/\</a>
+        (<a s=10>!</a><v>c</v> <v>f1</v>. <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f1</v>
+                <a s=18>==&gt;</a> <v>fl</v> (\<v>z</v>. <v>c</v> <m c=0>*</m> <v>f1</v> <v>z</v>) = <v>c</v> <m c=0>*</m> <v>fl</v> <v>f1</v>) <a s=13>/\</a>
+        (<a s=10>!</a><v>f1</v> <v>f2</v>. <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f1</v> <a s=13>/\</a>
+         <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f2</v> <a s=13>/\</a>
+                 (<a s=10>!</a><v>z</v>. <v>z</v> <a s=22>IN</a> <a s=23>upper_halfplane</a> <a s=18>==&gt;</a> <v>f1</v> <v>z</v> = <v>f2</v> <v>z</v>)
+                 <a s=18>==&gt;</a> <v>fl</v> <v>f1</v> = <v>fl</v> <v>f2</v>) <a s=13>/\</a>
+        (<a s=10>!</a><v>l</v> <v>f1</v>. <a s=24>prime</a> <v>l</v> <a s=13>/\</a> <a s=12>~</a>(<v>l</v> <m c=1>divides</m> <v>M</v>) <a s=13>/\</a> <a s=12>~</a>(<v>l</v> <a s=22>IN</a> <v>ps</v>) <a s=13>/\</a>
+                <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f1</v>
+                <a s=18>==&gt;</a> <v>fl</v> (<a s=27>hecke</a> <v>l</v> 2 <v>f1</v>) = <a s=28>qcoefficient</a> (<m c=2>&amp;</m>1) <v>gn</v> <v>l</v> <m c=0>*</m> <v>fl</v> <v>f1</v>) <a s=13>/\</a>
+        <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>b</v> <a s=13>/\</a>
+        (<a s=10>!</a><v>l</v>. <a s=24>prime</a> <v>l</v> <a s=13>/\</a> <a s=12>~</a>(<v>l</v> <m c=1>divides</m> <v>M</v>)
+             <a s=18>==&gt;</a> <a s=31>?</a><v>e</v>. <a s=10>!</a><v>z</v>. <v>z</v> <a s=22>IN</a> <a s=23>upper_halfplane</a> <a s=18>==&gt;</a> <a s=27>hecke</a> <v>l</v> 2 <v>b</v> <v>z</v> = <v>e</v> <m c=0>*</m> <v>b</v> <v>z</v>)
+        <a s=18>==&gt;</a> <v>fl</v> <v>b</v> <m c=0>*</m> <a s=32>petersson0</a> <v>M</v> 2 <v>gn</v> <v>gn</v> = <a s=32>petersson0</a> <v>M</v> 2 <v>b</v> <v>gn</v> <m c=0>*</m> <v>fl</v> <v>gn</v>`</t>,
+  <a s=33>REPEAT</a> <a s=34>GEN_TAC</a> <a s=35>THEN</a>
+  <a s=36>DISCH_THEN</a>(<a s=37>CONJUNCTS_THEN2</a> <a s=38>ASSUME_TAC</a> (<a s=37>CONJUNCTS_THEN2</a> <a s=38>ASSUME_TAC</a>
+   (<a s=37>CONJUNCTS_THEN2</a> <a s=38>ASSUME_TAC</a> (<a s=37>CONJUNCTS_THEN2</a> (<a s=39>LABEL_TAC</a> <g>"mul"</g>)
+    (<a s=37>CONJUNCTS_THEN2</a> (<a s=39>LABEL_TAC</a> <g>"ext"</g>) (<a s=37>CONJUNCTS_THEN2</a> (<a s=39>LABEL_TAC</a> <g>"eig"</g>)
+     (<a s=37>CONJUNCTS_THEN2</a> <a s=38>ASSUME_TAC</a> (<a s=39>LABEL_TAC</a> <g>"be"</g>)))))))) <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a> <t>`<a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> M) gn`</t> <a s=38>ASSUME_TAC</a> <a s=41>THENL</a>
+   [<a s=42>MATCH_MP_TAC</a> <a s=43>NORMNEW_CUSP_FORM</a> <a s=35>THEN</a> <a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=47>ASM_CASES_TAC</a>
+   <t>`<a s=10>!</a><v>l</v> <v>z</v>. <a s=24>prime</a> <v>l</v> <a s=13>/\</a> <a s=12>~</a>(<v>l</v> <m c=1>divides</m> M) <a s=13>/\</a> <a s=12>~</a>(<v>l</v> <a s=22>IN</a> ps) <a s=13>/\</a> <v>z</v> <a s=22>IN</a> <a s=23>upper_halfplane</a>
+          <a s=18>==&gt;</a> <a s=27>hecke</a> <v>l</v> 2 b <v>z</v> = <a s=28>qcoefficient</a> (<m c=2>&amp;</m>1) gn <v>l</v> <m c=0>*</m> (b:<a s=11>complex</a>-&gt;<a s=11>complex</a>) <v>z</v>`</t>
+  <a s=41>THENL</a>
+   [<a s=48>MP_TAC</a>(<a s=49>SPECL</a> [<t>`M:num`</t>; <t>`ps:num-&gt;bool`</t>; <t>`gn:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>;
+                  <t>`b:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>] <a s=50>NORMNEW_PRIME_EIGENSPACE_EQ</a>) <a s=35>THEN</a>
+    <a s=51>ANTS_TAC</a> <a s=41>THENL</a> [<a s=52>ASM_REWRITE_TAC</a>[]; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+    <a s=36>DISCH_THEN</a>(<a s=48>MP_TAC</a> <a s=53>o</a> fst <a s=53>o</a> <a s=54>EQ_IMP_RULE</a>) <a s=35>THEN</a>
+    <a s=51>ANTS_TAC</a> <a s=41>THENL</a> [<a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+    <a s=36>DISCH_THEN</a>(<a s=55>X_CHOOSE_TAC</a> <t>`a:<a s=11>complex</a>`</t>) <a s=35>THEN</a>
+    <a s=40>SUBGOAL_THEN</a> <t>`(fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) b = a <m c=0>*</m> fl gn`</t>
+    <a s=56>SUBST1_TAC</a> <a s=41>THENL</a>
+     [<a s=57>TRANS_TAC</a> <a s=58>EQ_TRANS</a>
+       <t>`(fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) (\<v>z</v>. a <m c=0>*</m> gn <v>z</v>)`</t> <a s=35>THEN</a>
+      <a s=59>CONJ_TAC</a> <a s=41>THENL</a>
+       [<a s=60>USE_THEN</a> <g>"ext"</g> <a s=42>MATCH_MP_TAC</a> <a s=35>THEN</a> <a s=61>ASM_SIMP_TAC</a>[<a s=62>CUSP_FORM_CMUL</a>];
+        <a s=60>USE_THEN</a> <g>"mul"</g> <a s=42>MATCH_MP_TAC</a> <a s=35>THEN</a> <a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>];
+      <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+    <a s=40>SUBGOAL_THEN</a> <t>`<a s=32>petersson0</a> M 2 b gn = a <m c=0>*</m> <a s=32>petersson0</a> M 2 gn gn`</t>
+    <a s=56>SUBST1_TAC</a> <a s=41>THENL</a>
+     [<a s=57>TRANS_TAC</a> <a s=58>EQ_TRANS</a>
+       <t>`<a s=32>petersson0</a> M 2 (\<v>z</v>. a <m c=0>*</m> (gn:<a s=11>complex</a>-&gt;<a s=11>complex</a>) <v>z</v>) gn`</t> <a s=35>THEN</a>
+      <a s=59>CONJ_TAC</a> <a s=41>THENL</a>
+       [<a s=42>MATCH_MP_TAC</a> <a s=63>PETERSSON0_EQ</a> <a s=35>THEN</a> <a s=61>ASM_SIMP_TAC</a>[];
+        <a s=48>MP_TAC</a>(<a s=64>ISPECL</a>
+               [<t>`{f | <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> M) f}`</t>; <t>`<a s=32>petersson0</a> M
+                2`</t>;
+                       <t>`a:<a s=11>complex</a>`</t>; <t>`gn:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>;
+                       <t>`gn:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>] <a s=65>IPROD_CMUL_LEFT</a>) <a s=35>THEN</a>
+        <a s=61>ASM_SIMP_TAC</a>[<a s=66>FSPACE_CUSP_GAMMA0</a>; <a s=67>IPROD_PETERSSON0</a>; <a s=68>IN_ELIM_THM</a>]];
+      <a s=69>CONV_TAC</a> <a s=70>COMPLEX_RING</a>];
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=71>POP_ASSUM</a> <a s=48>MP_TAC</a> <a s=35>THEN</a>
+  <a s=72>REWRITE_TAC</a>[<a s=73>NOT_FORALL_THM</a>; <a s=74>NOT_IMP</a>; <a s=75>LEFT_IMP_EXISTS_THM</a>] <a s=35>THEN</a>
+  <a s=76>MAP_EVERY</a> <a s=77>X_GEN_TAC</a> [<t>`l:num`</t>; <t>`w:<a s=11>complex</a>`</t>] <a s=35>THEN</a> <a s=78>STRIP_TAC</a> <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a> <t>`<a s=12>~</a>(l = 0) <a s=13>/\</a> <m c=3>coprime</m>(l,M)`</t> <a s=81>STRIP_ASSUME_TAC</a> <a s=41>THENL</a>
+   [<a s=59>CONJ_TAC</a> <a s=41>THENL</a>
+     [<a s=82>DISCH_TAC</a> <a s=35>THEN</a> <a s=83>UNDISCH_TAC</a> <t>`<a s=24>prime</a> l`</t> <a s=35>THEN</a> <a s=52>ASM_REWRITE_TAC</a>[<a s=84>PRIME_0</a>];
+      <a s=61>ASM_SIMP_TAC</a>[<a s=85>PRIME_COPRIME_EQ</a>]];
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=60>USE_THEN</a> <g>"be"</g> (<a s=48>MP_TAC</a> <a s=53>o</a> <a s=86>SPEC</a> <t>`l:num`</t>) <a s=35>THEN</a>
+  <a s=51>ANTS_TAC</a> <a s=41>THENL</a> [<a s=52>ASM_REWRITE_TAC</a>[]; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=36>DISCH_THEN</a>(<a s=55>X_CHOOSE_TAC</a> <t>`e:<a s=11>complex</a>`</t>) <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a> <t>`<a s=12>~</a>(e = <a s=28>qcoefficient</a> (<m c=2>&amp;</m>1) gn l)`</t> <a s=38>ASSUME_TAC</a> <a s=41>THENL</a>
+   [<a s=82>DISCH_TAC</a> <a s=35>THEN</a>
+    <a s=83>UNDISCH_TAC</a>
+     <t>`<a s=12>~</a>(<a s=27>hecke</a> l 2 b w = <a s=28>qcoefficient</a> (<m c=2>&amp;</m>1) gn l <m c=0>*</m> (b:<a s=11>complex</a>-&gt;<a s=11>complex</a>) w)`</t> <a s=35>THEN</a>
+    <a s=61>ASM_SIMP_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a> <t>`(fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) b = <a s=87>Cx</a>(<m c=2>&amp;</m>0)`</t>
+  <a s=38>ASSUME_TAC</a> <a s=41>THENL</a>
+   [<a s=42>MATCH_MP_TAC</a>(<a s=88>COMPLEX_FIELD</a>
+     <t>`<a s=10>!</a><v>x</v> <v>e</v> <v>q</v>. <a s=12>~</a>(<v>e</v> = <v>q</v>) <a s=13>/\</a> <v>q</v> <m c=0>*</m> <v>x</v> = <v>e</v> <m c=0>*</m> <v>x</v> <a s=18>==&gt;</a> <v>x</v> = <a s=87>Cx</a>(<m c=2>&amp;</m>0)`</t>) <a s=35>THEN</a>
+    <a s=76>MAP_EVERY</a> <a s=89>EXISTS_TAC</a> [<t>`e:<a s=11>complex</a>`</t>; <t>`<a s=28>qcoefficient</a> (<m c=2>&amp;</m>1) gn l`</t>] <a s=35>THEN</a>
+    <a s=59>CONJ_TAC</a> <a s=41>THENL</a> [<a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+    <a s=57>TRANS_TAC</a> <a s=58>EQ_TRANS</a> <t>`(fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) (<a s=27>hecke</a> l 2 b)`</t> <a s=35>THEN</a>
+    <a s=59>CONJ_TAC</a> <a s=41>THENL</a>
+     [<a s=69>CONV_TAC</a> <a s=90>SYM_CONV</a> <a s=35>THEN</a> <a s=60>USE_THEN</a> <g>"eig"</g> <a s=42>MATCH_MP_TAC</a> <a s=35>THEN</a>
+      <a s=52>ASM_REWRITE_TAC</a>[];
+      <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+    <a s=57>TRANS_TAC</a> <a s=58>EQ_TRANS</a> <t>`(fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) (\<v>z</v>. e <m c=0>*</m> b <v>z</v>)`</t> <a s=35>THEN</a>
+    <a s=59>CONJ_TAC</a> <a s=41>THENL</a>
+     [<a s=60>USE_THEN</a> <g>"ext"</g> <a s=42>MATCH_MP_TAC</a> <a s=35>THEN</a>
+      <a s=61>ASM_SIMP_TAC</a>[<a s=62>CUSP_FORM_CMUL</a>; <a s=91>HECKE_CUSP_FORM_GAMMA0</a>];
+      <a s=60>USE_THEN</a> <g>"mul"</g> <a s=42>MATCH_MP_TAC</a> <a s=35>THEN</a> <a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>];
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a>
+   <t>`(<a s=10>!</a><v>z</v>. <v>z</v> <a s=22>IN</a> <a s=23>upper_halfplane</a>
+     <a s=18>==&gt;</a> <a s=27>hecke</a> l 2 gn <v>z</v> = <a s=28>qcoefficient</a> (<m c=2>&amp;</m>1) gn l <m c=0>*</m> gn <v>z</v>) <a s=13>/\</a>
+    <a s=92>real</a>(<a s=28>qcoefficient</a> (<m c=2>&amp;</m>1) gn l)`</t>
+  <a s=81>STRIP_ASSUME_TAC</a> <a s=41>THENL</a>
+   [<a s=59>CONJ_TAC</a> <a s=41>THENL</a>
+     [<a s=77>X_GEN_TAC</a> <t>`z:<a s=11>complex</a>`</t> <a s=35>THEN</a> <a s=82>DISCH_TAC</a> <a s=35>THEN</a>
+      <a s=48>MP_TAC</a>(<a s=49>SPECL</a> [<t>`M:num`</t>; <t>`2`</t>; <t>`gn:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>] <a s=93>NORMNEW_HECKE</a>) <a s=35>THEN</a>
+      <a s=51>ANTS_TAC</a> <a s=41>THENL</a> [<a s=52>ASM_REWRITE_TAC</a>[<a s=94>ARITH</a>]; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+      <a s=36>DISCH_THEN</a> <a s=42>MATCH_MP_TAC</a> <a s=35>THEN</a> <a s=52>ASM_REWRITE_TAC</a>[];
+      <a s=42>MATCH_MP_TAC</a> <a s=95>NORMNEW_REAL</a> <a s=35>THEN</a>
+      <a s=76>MAP_EVERY</a> <a s=89>EXISTS_TAC</a> [<t>`M:num`</t>; <t>`2`</t>] <a s=35>THEN</a> <a s=52>ASM_REWRITE_TAC</a>[<a s=94>ARITH</a>]];
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a> <t>`<a s=32>petersson0</a> M 2 b gn = <a s=87>Cx</a>(<m c=2>&amp;</m>0)`</t> <a s=38>ASSUME_TAC</a> <a s=41>THENL</a>
+   [<a s=42>MATCH_MP_TAC</a>(<m c=4>TAUT</m> <t>`(<a s=12>~</a>p <a s=18>==&gt;</a> <a s=98>F</a>) <a s=18>==&gt;</a> p`</t>) <a s=35>THEN</a> <a s=82>DISCH_TAC</a> <a s=35>THEN</a>
+    <a s=48>MP_TAC</a>(<a s=49>SPECL</a> [<t>`M:num`</t>; <t>`2`</t>; <t>`l:num`</t>; <t>`b:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>;
+                  <t>`gn:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>; <t>`e:<a s=11>complex</a>`</t>; <t>`<a s=28>qcoefficient</a> (<m c=2>&amp;</m>1) gn l`</t>]
+      <a s=99>EIGEN_ORTHOGONAL</a>) <a s=35>THEN</a>
+    <a s=52>ASM_REWRITE_TAC</a>[<a s=94>ARITH</a>];
+    <a s=52>ASM_REWRITE_TAC</a>[<a s=100>COMPLEX_MUL_LZERO</a>]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The second theorem: a functional on S_2(Gamma0(M)) with the eigenvalues   *)</c>
+<c>(* of the normalized newform gn under the T_l, l prime outside M and a       *)</c>
+<c>(* finite set ps, is a multiple of the Petersson product with gn.            *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=101>NORMNEW_DUAL_EIGENSPACE</d> = <a s=9>prove</a>
+ (<t>`<a s=10>!</a>(<v>M</v>:num) (<v>gn</v>:<a s=11>complex</a>-&gt;<a s=11>complex</a>) (<v>ps</v>:num-&gt;bool)
+   (<v>fl</v>:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>).
+    <a s=12>~</a>(<v>M</v> = 0) <a s=13>/\</a> <a s=102>newform</a> <v>M</v> 2 <v>gn</v> <a s=13>/\</a> <a s=28>qcoefficient</a> (<m c=2>&amp;</m>1) <v>gn</v> 1 = <a s=87>Cx</a>(<m c=2>&amp;</m>1) <a s=13>/\</a>
+        <a s=15>FINITE</a> <v>ps</v> <a s=13>/\</a>
+    (<a s=10>!</a><v>f1</v> <v>f2</v>. <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f1</v> <a s=13>/\</a>
+     <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f2</v>
+             <a s=18>==&gt;</a> <v>fl</v> (\<v>z</v>. <v>f1</v> <v>z</v> <m c=5>+</m> <v>f2</v> <v>z</v>) = <v>fl</v> <v>f1</v> <m c=5>+</m> <v>fl</v> <v>f2</v>) <a s=13>/\</a>
+    (<a s=10>!</a><v>c</v> <v>f1</v>. <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f1</v>
+            <a s=18>==&gt;</a> <v>fl</v> (\<v>z</v>. <v>c</v> <m c=0>*</m> <v>f1</v> <v>z</v>) = <v>c</v> <m c=0>*</m> <v>fl</v> <v>f1</v>) <a s=13>/\</a>
+    (<a s=10>!</a><v>f1</v> <v>f2</v>. <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f1</v> <a s=13>/\</a>
+     <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f2</v> <a s=13>/\</a>
+             (<a s=10>!</a><v>z</v>. <v>z</v> <a s=22>IN</a> <a s=23>upper_halfplane</a> <a s=18>==&gt;</a> <v>f1</v> <v>z</v> = <v>f2</v> <v>z</v>)
+             <a s=18>==&gt;</a> <v>fl</v> <v>f1</v> = <v>fl</v> <v>f2</v>) <a s=13>/\</a>
+    (<a s=10>!</a><v>l</v> <v>f1</v>. <a s=24>prime</a> <v>l</v> <a s=13>/\</a> <a s=12>~</a>(<v>l</v> <m c=1>divides</m> <v>M</v>) <a s=13>/\</a> <a s=12>~</a>(<v>l</v> <a s=22>IN</a> <v>ps</v>) <a s=13>/\</a>
+            <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f1</v>
+            <a s=18>==&gt;</a> <v>fl</v> (<a s=27>hecke</a> <v>l</v> 2 <v>f1</v>) = <a s=28>qcoefficient</a> (<m c=2>&amp;</m>1) <v>gn</v> <v>l</v> <m c=0>*</m> <v>fl</v> <v>f1</v>)
+    <a s=18>==&gt;</a> <a s=31>?</a><v>c</v>. <a s=10>!</a><v>f1</v>. <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> <v>M</v>) <v>f1</v>
+                 <a s=18>==&gt;</a> <v>fl</v> <v>f1</v> = <v>c</v> <m c=0>*</m> <a s=32>petersson0</a> <v>M</v> 2 <v>f1</v> <v>gn</v>`</t>,
+  <a s=33>REPEAT</a> <a s=34>GEN_TAC</a> <a s=35>THEN</a>
+  <a s=36>DISCH_THEN</a>(<a s=37>CONJUNCTS_THEN2</a> <a s=38>ASSUME_TAC</a> (<a s=37>CONJUNCTS_THEN2</a> <a s=38>ASSUME_TAC</a>
+   (<a s=37>CONJUNCTS_THEN2</a> <a s=38>ASSUME_TAC</a> (<a s=37>CONJUNCTS_THEN2</a> <a s=38>ASSUME_TAC</a>
+    (<a s=37>CONJUNCTS_THEN2</a> (<a s=39>LABEL_TAC</a> <g>"add"</g>) (<a s=37>CONJUNCTS_THEN2</a> (<a s=39>LABEL_TAC</a> <g>"mul"</g>)
+     (<a s=37>CONJUNCTS_THEN2</a> (<a s=39>LABEL_TAC</a> <g>"ext"</g>) (<a s=39>LABEL_TAC</a> <g>"eig"</g>)))))))) <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a> <t>`<a s=14>normnew</a> M 2 gn`</t> <a s=38>ASSUME_TAC</a> <a s=41>THENL</a>
+   [<a s=52>ASM_REWRITE_TAC</a>[<a s=106>normnew</a>]; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a> <t>`<a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> M) gn`</t> <a s=38>ASSUME_TAC</a> <a s=41>THENL</a>
+   [<a s=42>MATCH_MP_TAC</a> <a s=43>NORMNEW_CUSP_FORM</a> <a s=35>THEN</a> <a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a> <t>`<a s=12>~</a>(<a s=32>petersson0</a> M 2 gn gn = <a s=87>Cx</a>(<m c=2>&amp;</m>0))`</t> <a s=38>ASSUME_TAC</a> <a s=41>THENL</a>
+   [<a s=82>DISCH_TAC</a> <a s=35>THEN</a> <a s=83>UNDISCH_TAC</a> <t>`<a s=102>newform</a> M 2 gn`</t> <a s=35>THEN</a>
+    <a s=72>REWRITE_TAC</a>[<a s=107>newform</a>] <a s=35>THEN</a> <a s=78>STRIP_TAC</a> <a s=35>THEN</a>
+    <a s=48>MP_TAC</a>(<a s=49>SPECL</a> [<t>`M:num`</t>; <t>`2`</t>; <t>`gn:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>]
+      <a s=108>PETERSSON0_SELF_EQ_0</a>) <a s=35>THEN</a>
+    <a s=52>ASM_REWRITE_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a>
+   <t>`<a s=10>!</a><v>f1</v> <v>f2</v> <v>a</v> <v>b</v>.
+        <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> M) <v>f1</v> <a s=13>/\</a>
+            <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> M) <v>f2</v>
+        <a s=18>==&gt;</a> (fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) (\<v>z</v>. <v>a</v> <m c=0>*</m> <v>f1</v> <v>z</v> <m c=5>+</m> <v>b</v> <m c=0>*</m> <v>f2</v> <v>z</v>) =
+            <v>a</v> <m c=0>*</m> fl <v>f1</v> <m c=5>+</m> <v>b</v> <m c=0>*</m> fl <v>f2</v>`</t>
+  (<a s=39>LABEL_TAC</a> <g>"lin"</g>) <a s=41>THENL</a>
+   [<a s=33>REPEAT</a> <a s=78>STRIP_TAC</a> <a s=35>THEN</a>
+    <a s=57>TRANS_TAC</a> <a s=58>EQ_TRANS</a>
+     <t>`(fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) (\<v>z</v>. a <m c=0>*</m> f1 <v>z</v>) <m c=5>+</m>
+      fl (\<v>z</v>. b <m c=0>*</m> f2 <v>z</v>)`</t> <a s=35>THEN</a>
+    <a s=59>CONJ_TAC</a> <a s=41>THENL</a>
+     [<a s=60>USE_THEN</a> <g>"add"</g> (<a s=48>MP_TAC</a> <a s=53>o</a> <a s=49>SPECL</a>
+       [<t>`\<v>z</v>. a <m c=0>*</m> (f1:<a s=11>complex</a>-&gt;<a s=11>complex</a>) <v>z</v>`</t>;
+        <t>`\<v>z</v>. b <m c=0>*</m> (f2:<a s=11>complex</a>-&gt;<a s=11>complex</a>) <v>z</v>`</t>]) <a s=35>THEN</a>
+      <a s=51>ANTS_TAC</a> <a s=41>THENL</a> [<a s=61>ASM_SIMP_TAC</a>[<a s=62>CUSP_FORM_CMUL</a>]; <a s=72>REWRITE_TAC</a>[]];
+      <a s=109>BINOP_TAC</a> <a s=35>THEN</a> <a s=60>USE_THEN</a> <g>"mul"</g> <a s=42>MATCH_MP_TAC</a> <a s=35>THEN</a>
+      <a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>];
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=48>MP_TAC</a>(<a s=49>SPECL</a> [<t>`M:num`</t>; <t>`2`</t>] <a s=110>HECKE_EIGENBASIS_GAMMA0</a>) <a s=35>THEN</a>
+  <a s=51>ANTS_TAC</a> <a s=41>THENL</a> [<a s=52>ASM_REWRITE_TAC</a>[<a s=94>ARITH</a>]; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=36>DISCH_THEN</a>(<a s=111>X_CHOOSE_THEN</a> <t>`bz:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;bool`</t>
+   (<a s=37>CONJUNCTS_THEN2</a> <a s=38>ASSUME_TAC</a> (<a s=37>CONJUNCTS_THEN2</a> (<a s=39>LABEL_TAC</a> <g>"beig"</g>)
+     (<a s=37>CONJUNCTS_THEN2</a> (<a s=112>K</a> <a s=46>ALL_TAC</a>)
+       (<a s=37>CONJUNCTS_THEN2</a> (<a s=39>LABEL_TAC</a> <g>"span"</g>) (<a s=112>K</a> <a s=46>ALL_TAC</a>)))))) <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a>
+   <t>`<a s=10>!</a><v>b</v>. <v>b</v> <a s=22>IN</a> bz
+        <a s=18>==&gt;</a> <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> M) <v>b</v> <a s=13>/\</a>
+            (fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) <v>b</v> <m c=0>*</m> <a s=32>petersson0</a> M 2 gn gn =
+            <a s=32>petersson0</a> M 2 <v>b</v> gn <m c=0>*</m> fl gn`</t>
+  (<a s=39>LABEL_TAC</a> <g>"key"</g>) <a s=41>THENL</a>
+   [<a s=77>X_GEN_TAC</a> <t>`b:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t> <a s=35>THEN</a> <a s=82>DISCH_TAC</a> <a s=35>THEN</a>
+    <a s=60>USE_THEN</a> <g>"beig"</g> (<a s=48>MP_TAC</a> <a s=53>o</a> <a s=86>SPEC</a> <t>`b:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>) <a s=35>THEN</a>
+    <a s=51>ANTS_TAC</a> <a s=41>THENL</a> [<a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+    <a s=36>DISCH_THEN</a>(<a s=37>CONJUNCTS_THEN2</a> <a s=38>ASSUME_TAC</a> (<a s=39>LABEL_TAC</a> <g>"bn"</g> <a s=53>o</a> <a s=113>CONJUNCT2</a>)) <a s=35>THEN</a>
+    <a s=59>CONJ_TAC</a> <a s=41>THENL</a> [<a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+    <a s=40>SUBGOAL_THEN</a>
+     <t>`<a s=10>!</a><v>l</v>. <a s=24>prime</a> <v>l</v> <a s=13>/\</a> <a s=12>~</a>(<v>l</v> <m c=1>divides</m> M)
+          <a s=18>==&gt;</a> <a s=31>?</a><v>e</v>. <a s=10>!</a><v>z</v>. <v>z</v> <a s=22>IN</a> <a s=23>upper_halfplane</a>
+                      <a s=18>==&gt;</a> <a s=27>hecke</a> <v>l</v> 2 b <v>z</v> = <v>e</v> <m c=0>*</m> (b:<a s=11>complex</a>-&gt;<a s=11>complex</a>) <v>z</v>`</t>
+    <a s=38>ASSUME_TAC</a> <a s=41>THENL</a>
+     [<a s=77>X_GEN_TAC</a> <t>`l:num`</t> <a s=35>THEN</a> <a s=78>STRIP_TAC</a> <a s=35>THEN</a>
+      <a s=60>USE_THEN</a> <g>"bn"</g> (<a s=48>MP_TAC</a> <a s=53>o</a> <a s=86>SPEC</a> <t>`l:num`</t>) <a s=35>THEN</a> <a s=51>ANTS_TAC</a> <a s=41>THENL</a>
+       [<a s=59>CONJ_TAC</a> <a s=41>THENL</a>
+         [<a s=82>DISCH_TAC</a> <a s=35>THEN</a> <a s=83>UNDISCH_TAC</a> <t>`<a s=24>prime</a> l`</t> <a s=35>THEN</a>
+          <a s=52>ASM_REWRITE_TAC</a>[<a s=84>PRIME_0</a>];
+          <a s=61>ASM_SIMP_TAC</a>[<a s=85>PRIME_COPRIME_EQ</a>]];
+        <a s=114>MESON_TAC</a>[]];
+      <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+    <a s=42>MATCH_MP_TAC</a> <a s=8>NORMNEW_DUAL_EIGENVECTOR</a> <a s=35>THEN</a>
+    <a s=89>EXISTS_TAC</a> <t>`ps:num-&gt;bool`</t> <a s=35>THEN</a>
+    <a s=33>REPEAT</a> <a s=59>CONJ_TAC</a> <a s=35>THEN</a> <a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>;
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=89>EXISTS_TAC</a>
+   <t>`(fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) gn <m c=6>/</m> <a s=32>petersson0</a> M 2 gn gn`</t> <a s=35>THEN</a>
+  <a s=77>X_GEN_TAC</a> <t>`f1:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t> <a s=35>THEN</a> <a s=82>DISCH_TAC</a> <a s=35>THEN</a>
+  <a s=60>USE_THEN</a> <g>"span"</g> (<a s=48>MP_TAC</a> <a s=53>o</a> <a s=86>SPEC</a> <t>`f1:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>) <a s=35>THEN</a>
+  <a s=51>ANTS_TAC</a> <a s=41>THENL</a> [<a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=36>DISCH_THEN</a>(<a s=55>X_CHOOSE_TAC</a> <t>`ct:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>`</t>) <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a>
+   <t>`<a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> M)
+       (\<v>z</v>. <a s=117>vsum</a> bz (\<v>b</v>. ct <v>b</v> <m c=0>*</m> (<v>b</v>:<a s=11>complex</a>-&gt;<a s=11>complex</a>) <v>z</v>))`</t>
+  <a s=38>ASSUME_TAC</a> <a s=41>THENL</a>
+   [<a s=48>MP_TAC</a>(<a s=64>ISPECL</a> [<t>`{f | <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> M) f}`</t>;
+                   <t>`bz:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;bool`</t>;
+                   <t>`ct:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>`</t>] <a s=118>FSPACE_VSUM_SET</a>) <a s=35>THEN</a>
+    <a s=72>REWRITE_TAC</a>[<a s=66>FSPACE_CUSP_GAMMA0</a>; <a s=119>SUBSET</a>; <a s=68>IN_ELIM_THM</a>] <a s=35>THEN</a>
+    <a s=36>DISCH_THEN</a> <a s=42>MATCH_MP_TAC</a> <a s=35>THEN</a> <a s=61>ASM_SIMP_TAC</a>[];
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a>
+   <t>`(fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) f1 = <a s=117>vsum</a> bz (\<v>b</v>. ct <v>b</v> <m c=0>*</m> fl <v>b</v>)`</t>
+  <a s=56>SUBST1_TAC</a> <a s=41>THENL</a>
+   [<a s=57>TRANS_TAC</a> <a s=58>EQ_TRANS</a>
+     <t>`(fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>)
+        (\<v>z</v>. <a s=117>vsum</a> bz (\<v>b</v>. ct <v>b</v> <m c=0>*</m> <v>b</v> <v>z</v>))`</t> <a s=35>THEN</a>
+    <a s=59>CONJ_TAC</a> <a s=41>THENL</a>
+     [<a s=60>USE_THEN</a> <g>"ext"</g> <a s=42>MATCH_MP_TAC</a> <a s=35>THEN</a> <a s=61>ASM_SIMP_TAC</a>[];
+      <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+    <a s=48>MP_TAC</a>(<a s=64>ISPECL</a> [<t>`{f | <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> M) f}`</t>;
+                   <t>`\(<v>f</v>:<a s=11>complex</a>-&gt;<a s=11>complex</a>) (<v>n</v>:num).
+                       (fl:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>) <v>f</v>`</t>;
+                   <t>`\<v>b</v>:<a s=11>complex</a>-&gt;<a s=11>complex</a>. <v>b</v>`</t>;
+                   <t>`ct:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>`</t>;
+                   <t>`bz:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;bool`</t>] <a s=120>FDIMLE_CRD_VSUM</a>) <a s=35>THEN</a>
+    <a s=72>REWRITE_TAC</a>[<a s=66>FSPACE_CUSP_GAMMA0</a>; <a s=68>IN_ELIM_THM</a>] <a s=35>THEN</a> <a s=51>ANTS_TAC</a> <a s=41>THENL</a>
+     [<a s=61>ASM_SIMP_TAC</a>[];
+      <a s=36>DISCH_THEN</a>(<a s=48>MP_TAC</a> <a s=53>o</a> <a s=121>C</a> <a s=122>AP_THM</a> <t>`0`</t>) <a s=35>THEN</a> <a s=72>REWRITE_TAC</a>[]];
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=40>SUBGOAL_THEN</a>
+   <t>`<a s=32>petersson0</a> M 2 f1 gn = <a s=117>vsum</a> bz (\<v>b</v>. ct <v>b</v> <m c=0>*</m> <a s=32>petersson0</a> M 2 <v>b</v> gn)`</t>
+  <a s=56>SUBST1_TAC</a> <a s=41>THENL</a>
+   [<a s=57>TRANS_TAC</a> <a s=58>EQ_TRANS</a>
+     <t>`<a s=32>petersson0</a> M 2
+        (\<v>z</v>. <a s=117>vsum</a> bz (\<v>b</v>. ct <v>b</v> <m c=0>*</m> (<v>b</v>:<a s=11>complex</a>-&gt;<a s=11>complex</a>) <v>z</v>)) gn`</t> <a s=35>THEN</a>
+    <a s=59>CONJ_TAC</a> <a s=41>THENL</a>
+     [<a s=42>MATCH_MP_TAC</a> <a s=63>PETERSSON0_EQ</a> <a s=35>THEN</a> <a s=61>ASM_SIMP_TAC</a>[];
+      <a s=48>MP_TAC</a>(<a s=64>ISPECL</a>
+             [<t>`{f | <a s=16>cusp_form</a> 2 (<a s=17>congruence_subgroup_0</a> M) f}`</t>; <t>`<a s=32>petersson0</a> M
+              2`</t>;
+                     <t>`bz:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;bool`</t>;
+                     <t>`ct:(<a s=11>complex</a>-&gt;<a s=11>complex</a>)-&gt;<a s=11>complex</a>`</t>;
+                     <t>`gn:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>] <a s=123>IPROD_VSUM_SET_LEFT</a>) <a s=35>THEN</a>
+      <a s=72>REWRITE_TAC</a>[<a s=66>FSPACE_CUSP_GAMMA0</a>; <a s=119>SUBSET</a>; <a s=68>IN_ELIM_THM</a>] <a s=35>THEN</a>
+      <a s=36>DISCH_THEN</a> <a s=42>MATCH_MP_TAC</a> <a s=35>THEN</a> <a s=61>ASM_SIMP_TAC</a>[<a s=67>IPROD_PETERSSON0</a>]];
+    <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=61>ASM_SIMP_TAC</a>[<a s=124>GSYM</a> <a s=125>VSUM_COMPLEX_LMUL</a>] <a s=35>THEN</a>
+  <a s=42>MATCH_MP_TAC</a> <a s=126>VSUM_EQ</a> <a s=35>THEN</a> <a s=77>X_GEN_TAC</a> <t>`b:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t> <a s=35>THEN</a>
+  <a s=82>DISCH_TAC</a> <a s=35>THEN</a> <a s=72>REWRITE_TAC</a>[] <a s=35>THEN</a>
+  <a s=60>USE_THEN</a> <g>"key"</g> (<a s=48>MP_TAC</a> <a s=53>o</a> <a s=86>SPEC</a> <t>`b:<a s=11>complex</a>-&gt;<a s=11>complex</a>`</t>) <a s=35>THEN</a>
+  <a s=51>ANTS_TAC</a> <a s=41>THENL</a> [<a s=44>FIRST_ASSUM</a> <a s=45>ACCEPT_TAC</a>; <a s=46>ALL_TAC</a>] <a s=35>THEN</a>
+  <a s=36>DISCH_THEN</a>(<a s=48>MP_TAC</a> <a s=53>o</a> <a s=113>CONJUNCT2</a>) <a s=35>THEN</a>
+  <a s=83>UNDISCH_TAC</a> <t>`<a s=12>~</a>(<a s=32>petersson0</a> M 2 gn gn = <a s=87>Cx</a>(<m c=2>&amp;</m>0))`</t> <a s=35>THEN</a>
+  <a s=69>CONV_TAC</a> <a s=88>COMPLEX_FIELD</a>);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* The two together, in the manner of NORMNEW_PRIME_EIGENSPACE_EQ: a linear  *)</c>
+<c>(* functional on S_2(Gamma0(M)) lies in the common eigenspace of the dual    *)</c>
+<c>(* maps exactly when it is a multiple of the Petersson product with gn.      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<a s=2>the_interface</a> := <a s=1>mg_newform_dual_saved_interface</a>;;
+<a s=4>type_invention_error</a> := <a s=3>mg_newform_dual_saved_tie</a>;;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[1706,""],[3061,"../../hol-light/printer.ml.html"],[3060,"../../hol-light/preterm.ml.html"],[3065,"../../hol-light/realax.ml.html"],[2980,"../../hol-light/Multivariate/complex_algebra.ml.html"],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[1178,"mf_newform_tools.ml.html"],[3068,"../../hol-light/sets.ml.html"],[1096,"mf_forms.ml.html"],[2771,"../Library/matrix_groups.ml.html"],[3045,"../../hol-light/int.ml.html"],[3017,"../../hol-light/arith.ml.html"],[2813,"../Modular/modular_group.ml.html"],[1120,"mf_hecke.ml.html"],[3000,"../../hol-light/Multivariate/periodic_holomorphic.ml.html"],[3026,"../../hol-light/class.ml.html"],[1122,"mf_heckealgebra.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3074,"../../hol-light/theorems.ml.html"],[1207,"mf_structure.ml.html"],[1179,"mf_newform_transport.ml.html"],[2966,"../../hol-light/Library/prime.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3022,"../../hol-light/calc_num.ml.html"],[3008,"../../hol-light/Multivariate/vectors.ml.html"],[3053,"../../hol-light/meson.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,60,0],[2,99,23],[1,61,1],[3,27,2],[4,48,0],[4,1757,225],[5,14,0],[1,73,2],[6,907,115],[7,244,70],[5,41,370],[7,429,74],[7,98,68],[8,3842,398],[9,134,696],[10,366,106],[11,1329,372],[7,159,69],[12,130,572],[13,146,271],[5,54,373],[9,39,680],[14,220,96],[12,2621,590],[12,1184,580],[12,2121,585],[15,408,33],[16,693,116],[12,87,568],[4,397,242],[7,326,71],[8,3091,391],[6,183,16],[6,518,65],[6,134,8],[6,639,79],[6,620,75],[6,249,32],[6,244,31],[6,705,92],[6,134,9],[6,582,73],[8,7195,356],[6,273,38],[6,337,45],[6,177,14],[17,165,18],[6,446,58],[7,263,32],[18,922,44],[6,762,100],[19,675,59],[20,28,7],[7,219,26],[6,473,63],[6,404,53],[6,603,74],[21,33,4],[6,538,67],[6,285,40],[19,738,76],[22,464,16],[8,3103,123],[7,294,36],[8,1954,85],[8,3403,140],[23,1361,51],[9,63,4],[6,350,46],[5,740,146],[6,259,34],[19,666,55],[17,245,29],[17,191,22],[21,333,54],[6,192,19],[6,472,62],[6,688,89],[12,1220,582],[12,2131,587],[6,671,85],[6,432,57],[6,458,60],[24,593,107],[24,620,113],[7,249,31],[5,44,371],[5,848,160],[6,474,64],[25,333,39],[8,3385,138],[5,1556,379],[23,1233,43],[26,196,17],[23,1279,46],[17,171,19],[17,371,52],[7,426,73],[23,1673,64],[5,214,41],[1,190,3],[8,3836,397],[12,105,570],[13,49,270],[27,2659,1253],[8,3841,173],[8,3835,172],[23,1323,49],[6,400,52],[23,1467,56],[6,642,80],[20,22,4],[7,136,14],[28,981,71],[4,1783,261],[5,62,375],[27,1229,1245],[8,2101,90],[9,116,15],[8,1987,87],[20,24,5],[25,62,6],[8,2110,91],[25,373,43],[5,1498,254],[27,1314,185]];window.HOLDOC_SETS=[[19,20,21],[25,26],[29,30],[79,80],[96,97],[103,104,105],[115,116]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

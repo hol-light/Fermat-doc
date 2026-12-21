@@ -1,0 +1,1 @@
+HOLDOC.defs(2317,[["value","modcurve_gaussvaluation_saved_interface","","FLT/modcurve_gaussvaluation.ml:64"],["value","LAURENT_INTEGRAL_COEFFS_RATIO_SUBFIELD_GENERATED","","FLT/modcurve_gaussvaluation.ml:273"]]);

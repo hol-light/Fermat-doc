@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLT/contmazur.ml — Fermat</title>
+<link rel="stylesheet" href="../../static/style.css">
+</head>
+<body data-root="../..">
+<header>
+<a class="home" href="../../index.html">Fermat</a>
+<span class="path">FLT/contmazur.ml</span> <a class="upstream" href="https://github.com/hol-light-family/Fermat/blob/3bce51c1c02c96cf37473a50e34e52b5e75eba01/FLT/contmazur.ml#L1">source</a>
+<input id="search" type="search" placeholder="Search names…" autocomplete="off">
+<div id="results"></div>
+</header>
+<div class="layout">
+<nav class="side">
+<details open><summary>Defined here (4)</summary><ul class="outline"><li class="k-theorem"><a href="#L50" title="KERNEL_FILTER_OPEN_SUBGROUPS">KERNEL_FILTER_OPEN_SUBGROUPS</a></li>
+<li class="k-theorem"><a href="#L62" title="CONTINUOUS_DEFORMATION_LIFT_KERNEL">CONTINUOUS_DEFORMATION_LIFT_KERNEL</a></li>
+<li class="k-theorem"><a href="#L92" title="LIFT_KERNEL_RESTRICTION_OPEN">LIFT_KERNEL_RESTRICTION_OPEN</a></li>
+<li class="k-theorem"><a href="#L136" title="CONTINUOUS_DEFORMATIONS_HULL_HYPOTHESES">CONTINUOUS_DEFORMATIONS_HULL_HYPOTHESES</a></li></ul></details>
+<details open><summary>Loads (4)</summary><ul><li><a href="contdeformation.ml.html">FLT/contdeformation.ml</a></li><li><a href="schlessinger.ml.html">FLT/schlessinger.ml</a></li><li><a href="../Library/representations.ml.html">Library/representations.ml</a></li><li><a href="defcondition.ml.html">FLT/defcondition.ml</a></li></ul></details>
+<details><summary>Loaded by (2)</summary><ul><li><a href="contlocal.ml.html">FLT/contlocal.ml</a></li><li><a href="universalrep.ml.html">FLT/universalrep.ml</a></li></ul></details>
+</nav>
+<main><div class="code"><pre class="gutter" data-lines="193"></pre><pre class="src"><c>(* ========================================================================= *)</c>
+<c>(* Continuous deformations: Schlessinger's theorem (with                     *)</c>
+<c>(* contdeformation.ml). For a topological group G with topology top, the     *)</c>
+<c>(* continuous deformations of rb (continuous_deformations: classes of lifts  *)</c>
+<c>(* that make the free module a discrete G-module) are the deformations       *)</c>
+<c>(* whose lifts have open kernels (CONTINUOUS_DEFORMATION_LIFT_KERNEL, by     *)</c>
+<c>(* OPEN_IN_DISCRETE_GROUP_MODULE_FREE_KERNEL and                             *)</c>
+<c>(* OPEN_IN_SUBGROUP_NEIGHBOURHOOD), so D_cont is the subfunctor D_F of       *)</c>
+<c>(* defcondbase.ml (kernel_deformations) for the family of open subgroups     *)</c>
+<c>(* (CONTINUOUS_DEFORMATIONS_KERNELS), which is closed under intersections    *)</c>
+<c>(* and enlargement to subgroups (KERNEL_FILTER_OPEN_SUBGROUPS).              *)</c>
+<c>(*                                                                           *)</c>
+<c>(* For G profinite and rb continuous, an isomorphism H^1_cont(G,ad rb) = k^d *)</c>
+<c>(* gives continuous crossed homomorphisms whose tangent lifts form a basis   *)</c>
+<c>(* of D_cont(k[eps]) (CONTINUOUS_DEFORMATIONS_DUAL_NUMBERS_BASIS, from       *)</c>
+<c>(* GROUP_CONTINUOUS_COHOMOLOGY_1_BASIS and                                   *)</c>
+<c>(* CONTINUOUS_DEFORMATIONS_DUAL_NUMBERS_CROSSED, as                          *)</c>
+<c>(* DEFORMATIONS_DUAL_NUMBERS_BASIS for D), with open kernels like that of rb *)</c>
+<c>(* (CONTINUOUS_DEFORMATIONS_HULL_HYPOTHESES, by CONTINUOUS_TANGENT_LIFT). So *)</c>
+<c>(* TANGENT_BASIS_HULL_KERNELS gives a hull of D_cont over                    *)</c>
+<c>(* l[[x_0,...,x_(d-1)]] (CONTINUOUS_DEFORMATION_FUNCTOR_HULL;                *)</c>
+<c>(* Gouvea, Park City lectures, Lecture 3, Theorem 3.3 and Lemmas 3.4-3.9,    *)</c>
+<c>(* pp. 273-275).                                                             *)</c>
+<c>(* ========================================================================= *)</c>
+<c>(* Pruned for this repository: 4 of the 8 theorems of this file are kept.    *)</c>
+
+<a s=0>needs</a> <a href="contdeformation.ml.html"><g>"FLT/contdeformation.ml"</g></a>;;
+<a s=0>needs</a> <a href="schlessinger.ml.html"><g>"FLT/schlessinger.ml"</g></a>;;
+<a s=0>needs</a> <a href="../Library/representations.ml.html"><g>"Library/representations.ml"</g></a>;;
+<a s=0>needs</a> <a href="defcondition.ml.html"><g>"FLT/defcondition.ml"</g></a>;;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* Continuous deformations as deformations with open kernels. In a           *)</c>
+<c>(* topological group the open subgroups are closed under intersections, and  *)</c>
+<c>(* a subgroup that contains an open subgroup is open                         *)</c>
+<c>(* (OPEN_IN_SUBGROUP_NEIGHBOURHOOD), so they form a kernel family            *)</c>
+<c>(* (KERNEL_FILTER_OPEN_SUBGROUPS), and so do those containing a fixed set N, *)</c>
+<c>(* such as an inertia group (KERNEL_FILTER_OPEN_SUPERGROUPS). A deformation  *)</c>
+<c>(* lift is continuous, its free module a discrete G-module, exactly when its *)</c>
+<c>(* kernel is open (CONTINUOUS_DEFORMATION_LIFT_KERNEL): the kernel is the    *)</c>
+<c>(* intersection of the stabilizers of the n basis vectors                    *)</c>
+<c>(* (OPEN_IN_DISCRETE_GROUP_MODULE_FREE_KERNEL), and each stabilizer is a     *)</c>
+<c>(* subgroup containing the kernel. Hence D_cont = D_F for the open subgroups *)</c>
+<c>(* (CONTINUOUS_DEFORMATIONS_KERNELS). Restricting a lift along a continuous  *)</c>
+<c>(* group homomorphism keeps its kernel open (LIFT_KERNEL_RESTRICTION_OPEN),  *)</c>
+<c>(* so the open kernel of a global lift gives the local kernel condition at a *)</c>
+<c>(* decomposition group.                                                      *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=1>KERNEL_FILTER_OPEN_SUBGROUPS</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>G</v> (<v>top</v>:H topology).
+        <a s=4>topological_group</a> <v>G</v> <v>top</v>
+        <a s=5>==&gt;</a> <a s=6>kernel_filter</a> <v>G</v> {h | h <a s=7>subgroup_of</a> <v>G</v> <a s=8>/\</a> open_in <v>top</v> h}`</t>,
+  <a s=9>REPEAT</a> <a s=10>STRIP_TAC</a> <a s=11>THEN</a> <a s=12>REWRITE_TAC</a>[<a s=13>kernel_filter</a>; <a s=14>IN_ELIM_THM</a>] <a s=11>THEN</a>
+  <a s=15>CONJ_TAC</a> <a s=11>THEN</a> <a s=16>MAP_EVERY</a> <a s=17>X_GEN_TAC</a> [<t>`s:H-&gt;bool`</t>; <t>`t:H-&gt;bool`</t>] <a s=11>THEN</a>
+  <a s=10>STRIP_TAC</a> <a s=18>THENL</a>
+   [<a s=19>ASM_SIMP_TAC</a>[<a s=20>SUBGROUP_OF_INTER</a>; <a s=21>OPEN_IN_INTER</a>];
+    <a s=22>ASM_REWRITE_TAC</a>[] <a s=11>THEN</a> <a s=23>MATCH_MP_TAC</a> <a s=24>OPEN_IN_SUBGROUP_NEIGHBOURHOOD</a> <a s=11>THEN</a>
+    <a s=16>MAP_EVERY</a> <a s=25>EXISTS_TAC</a> [<t>`G:H group`</t>; <t>`s:H-&gt;bool`</t>] <a s=11>THEN</a>
+    <a s=26>ASM_SMT_TAC</a>[<a s=27>subgroup_of</a>]]);;
+
+<k>let</k> <d s=28>CONTINUOUS_DEFORMATION_LIFT_KERNEL</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>G</v> (<v>top</v>:H topology) <v>n</v> (<v>k</v>:K ring) <v>rb</v> (<v>a</v>:A ring) <v>p</v> <v>rho</v>.
+        <a s=4>topological_group</a> <v>G</v> <v>top</v> <a s=8>/\</a> <a s=29>deformation_lift</a> <v>G</v> <v>n</v> <v>k</v> <v>rb</v> <v>a</v> <v>p</v> <v>rho</v>
+        <a s=5>==&gt;</a> (<a s=30>continuous_deformation_lift</a> <v>G</v> <v>top</v> <v>n</v> <v>k</v> <v>rb</v> <v>a</v> <v>p</v> <v>rho</v> &lt;=&gt;
+             open_in <v>top</v> (<a s=31>lift_kernel</a> <v>G</v> <v>n</v> <v>a</v> <v>rho</v>))`</t>,
+  <a s=9>REPEAT</a> <a s=10>STRIP_TAC</a> <a s=11>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[<a s=32>continuous_deformation_lift</a>] <a s=11>THEN</a>
+  <a s=33>EQ_TAC</a> <a s=11>THEN</a> <a s=34>DISCH_TAC</a> <a s=18>THENL</a>
+   [<a s=12>REWRITE_TAC</a>[<a s=35>lift_kernel</a>] <a s=11>THEN</a>
+    <a s=23>MATCH_MP_TAC</a> <a s=36>OPEN_IN_DISCRETE_GROUP_MODULE_FREE_KERNEL</a> <a s=11>THEN</a>
+    <a s=22>ASM_REWRITE_TAC</a>[<a s=37>FINITE_NUMSEG_LT</a>];
+    <a s=38>ALL_TAC</a>] <a s=11>THEN</a>
+  <a s=39>FIRST_ASSUM</a>(<a s=40>ASSUME_TAC</a> <a s=41>o</a> <a s=42>CONJUNCT1</a> <a s=41>o</a>
+    <a s=43>GEN_REWRITE_RULE</a> <a s=44>I</a> [<a s=45>deformation_lift</a>]) <a s=11>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[<a s=46>discrete_group_module</a>] <a s=11>THEN</a>
+  <a s=17>X_GEN_TAC</a> <t>`x:num-&gt;A`</t> <a s=11>THEN</a> <a s=34>DISCH_TAC</a> <a s=11>THEN</a>
+  <a s=23>MATCH_MP_TAC</a> <a s=24>OPEN_IN_SUBGROUP_NEIGHBOURHOOD</a> <a s=11>THEN</a>
+  <a s=16>MAP_EVERY</a> <a s=25>EXISTS_TAC</a>
+   [<t>`G:H group`</t>;
+    <t>`<a s=31>lift_kernel</a> (G:H group) n (a:A ring) (rho:H-&gt;(num-&gt;A)-&gt;num-&gt;A)`</t>] <a s=11>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[] <a s=11>THEN</a> <a s=9>REPEAT</a> <a s=15>CONJ_TAC</a> <a s=18>THENL</a>
+   [<a s=23>MATCH_MP_TAC</a> <a s=47>SUBGROUP_OF_GROUP_STABILIZER</a> <a s=11>THEN</a>
+    <a s=25>EXISTS_TAC</a>
+     <t>`<a s=48>group_carrier</a>(<a s=49>FST</a>(<a s=50>free_module</a> (a:A ring) {i:num | i <m c=0>&lt;</m> n}))`</t> <a s=11>THEN</a>
+    <a s=26>ASM_SMT_TAC</a>[<a s=54>group_module</a>];
+    <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`a:A ring`</t>;
+                   <t>`rho:H-&gt;(num-&gt;A)-&gt;num-&gt;A`</t>] <a s=57>LIFT_KERNEL_SUBGROUP</a>) <a s=11>THEN</a>
+    <a s=19>ASM_SIMP_TAC</a>[<a s=27>subgroup_of</a>];
+    <a s=12>REWRITE_TAC</a>[<a s=58>SUBSET</a>; <a s=35>lift_kernel</a>; <a s=59>group_stabilizer</a>; <a s=14>IN_ELIM_THM</a>] <a s=11>THEN</a>
+    <a s=19>ASM_SIMP_TAC</a>[]]);;
+
+<k>let</k> <d s=60>LIFT_KERNEL_RESTRICTION_OPEN</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a>(<v>G</v>:H group) <v>top</v> (<v>Gv</v>:E group) <v>topv</v> (<v>i</v>:E-&gt;H) <v>n</v> (<v>a</v>:A ring) <v>rho</v>.
+        <a s=61>group_homomorphism</a>(<v>Gv</v>,<v>G</v>) <v>i</v> <a s=8>/\</a> <a s=62>continuous_map</a>(<v>topv</v>,<v>top</v>) <v>i</v> <a s=8>/\</a>
+        <a s=63>topspace</a> <v>topv</v> = <a s=48>group_carrier</a> <v>Gv</v> <a s=8>/\</a>
+        <a s=31>lift_kernel</a> <v>G</v> <v>n</v> <v>a</v> <v>rho</v> <a s=7>subgroup_of</a> <v>G</v> <a s=8>/\</a>
+        open_in <v>top</v> (<a s=31>lift_kernel</a> <v>G</v> <v>n</v> <v>a</v> <v>rho</v>)
+        <a s=5>==&gt;</a> <a s=31>lift_kernel</a> <v>Gv</v> <v>n</v> <v>a</v> (\<v>g</v>. <v>rho</v>(<v>i</v> <v>g</v>)) <a s=7>subgroup_of</a> <v>Gv</v> <a s=8>/\</a>
+            open_in <v>topv</v> (<a s=31>lift_kernel</a> <v>Gv</v> <v>n</v> <v>a</v> (\<v>g</v>. <v>rho</v>(<v>i</v> <v>g</v>)))`</t>,
+  <a s=9>REPEAT</a> <a s=64>GEN_TAC</a> <a s=11>THEN</a> <a s=10>STRIP_TAC</a> <a s=11>THEN</a>
+  <a s=65>SUBGOAL_THEN</a>
+   <t>`<a s=31>lift_kernel</a> Gv n (a:A ring)
+      (\<v>g</v>. (rho:H-&gt;(num-&gt;A)-&gt;num-&gt;A) ((i:E-&gt;H) <v>g</v>)) =
+    {x | x <a s=66>IN</a> <a s=48>group_carrier</a> Gv <a s=8>/\</a> i x <a s=66>IN</a> <a s=31>lift_kernel</a> G n a rho}`</t>
+  <a s=67>SUBST1_TAC</a> <a s=18>THENL</a>
+   [<a s=39>FIRST_ASSUM</a>(<a s=55>MP_TAC</a> <a s=41>o</a> <a s=42>CONJUNCT1</a> <a s=41>o</a>
+                <a s=43>GEN_REWRITE_RULE</a> <a s=44>I</a> [<a s=68>group_homomorphism</a>]) <a s=11>THEN</a>
+    <a s=12>REWRITE_TAC</a>[<a s=35>lift_kernel</a>; <a s=69>EXTENSION</a>; <a s=14>IN_ELIM_THM</a>; <a s=58>SUBSET</a>;
+                <a s=70>FORALL_IN_IMAGE</a>] <a s=11>THEN</a>
+    <a s=71>MESON_TAC</a>[];
+    <a s=38>ALL_TAC</a>] <a s=11>THEN</a>
+  <a s=15>CONJ_TAC</a> <a s=18>THENL</a>
+   [<a s=23>MATCH_MP_TAC</a> <a s=72>SUBGROUP_OF_HOMOMORPHIC_PREIMAGE</a> <a s=11>THEN</a>
+    <a s=25>EXISTS_TAC</a> <t>`G:H group`</t> <a s=11>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[];
+    <a s=73>FIRST_X_ASSUM</a>(<a s=67>SUBST1_TAC</a> <a s=41>o</a> <a s=74>SYM</a> <a s=41>o</a> <a s=75>check</a> (<k>fun</k> th -&gt;
+      <a s=76>is_eq</a>(<a s=77>concl</a> <a href="#L115">th</a>) &amp;&amp; <a s=78>can</a> (<a s=79>find_term</a> ((=) <g>"topspace"</g> <a s=41>o</a> <a s=80>name_of</a>))
+                             (<a s=81>lhs</a>(<a s=77>concl</a> <a href="#L115">th</a>)))) <a s=11>THEN</a>
+    <a s=23>MATCH_MP_TAC</a> <a s=82>OPEN_IN_CONTINUOUS_MAP_PREIMAGE</a> <a s=11>THEN</a>
+    <a s=25>EXISTS_TAC</a> <t>`top:H topology`</t> <a s=11>THEN</a> <a s=22>ASM_REWRITE_TAC</a>[]]);;
+
+<c>(* ------------------------------------------------------------------------- *)</c>
+<c>(* A basis of the continuous tangent space (Gouvea, Park City lectures,      *)</c>
+<c>(* Lecture 3, Lemma 3.7 for (H3), and Lecture 4, p. 283, for the tangent     *)</c>
+<c>(* space as H^1). If H^1_cont(G,ad rb) is isomorphic to k^d for G profinite  *)</c>
+<c>(* and rb continuous, the continuous crossed homomorphisms c_0,...,c_(d-1)   *)</c>
+<c>(* of GROUP_CONTINUOUS_COHOMOLOGY_1_BASIS give a basis of D_cont(k[eps]):    *)</c>
+<c>(* every continuous class is the class of the tangent lift of a unique       *)</c>
+<c>(* combination (CONTINUOUS_DEFORMATIONS_DUAL_NUMBERS_BASIS, by               *)</c>
+<c>(* CONTINUOUS_DEFORMATIONS_DUAL_NUMBERS_CROSSED and                          *)</c>
+<c>(* DEFORMATIONS_DUAL_NUMBERS_CROSSED, as in                                  *)</c>
+<c>(* DEFORMATIONS_DUAL_NUMBERS_BASIS). The kernel of rb and those of the       *)</c>
+<c>(* tangent lifts of continuous crossed homomorphisms are open subgroups      *)</c>
+<c>(* (CONTINUOUS_DEFORMATIONS_HULL_HYPOTHESES, by CONTINUOUS_TANGENT_LIFT).    *)</c>
+<c>(* ------------------------------------------------------------------------- *)</c>
+
+<k>let</k> <d s=83>CONTINUOUS_DEFORMATIONS_HULL_HYPOTHESES</d> = <a s=2>prove</a>
+ (<t>`<a s=3>!</a><v>G</v> (<v>top</v>:H topology) <v>n</v> (<v>k</v>:K ring) <v>rb</v> (<v>s</v>:V-&gt;bool) <v>c</v>.
+        <a s=4>topological_group</a> <v>G</v> <v>top</v> <a s=8>/\</a>
+        <a s=84>discrete_group_module</a> <v>k</v> <v>G</v> <v>top</v> (<a s=50>free_module</a> <v>k</v> {i:num | i <m c=0>&lt;</m> <v>n</v>}) <v>rb</v> <a s=8>/\</a>
+        (<a s=3>!</a><v>v</v>. <v>v</v> <a s=66>IN</a> <v>s</v>
+             <a s=5>==&gt;</a> <v>c</v> <v>v</v> <a s=66>IN</a> <a s=85>continuous_crossed_homomorphisms</a> <v>G</v> <v>top</v>
+                   (<a s=86>hom_module</a> <v>k</v> (<a s=50>free_module</a> <v>k</v> {i | i <m c=0>&lt;</m> <v>n</v>},
+                                  <a s=50>free_module</a> <v>k</v> {i | i <m c=0>&lt;</m> <v>n</v>}))
+                   (<a s=87>hom_module_action</a> <v>G</v> (<a s=50>free_module</a> <v>k</v> {i | i <m c=0>&lt;</m> <v>n</v>}) <v>rb</v> <v>rb</v>))
+        <a s=5>==&gt;</a> <a s=88>group_module</a> <v>k</v> <v>G</v> (<a s=50>free_module</a> <v>k</v> {i | i <m c=0>&lt;</m> <v>n</v>}) <v>rb</v> <a s=8>/\</a>
+            (<a s=3>!</a><v>v</v>. <v>v</v> <a s=66>IN</a> <v>s</v>
+                 <a s=5>==&gt;</a> <v>c</v> <v>v</v> <a s=66>IN</a> <a s=89>crossed_homomorphisms</a> <v>G</v>
+                       (<a s=86>hom_module</a> <v>k</v> (<a s=50>free_module</a> <v>k</v> {i | i <m c=0>&lt;</m> <v>n</v>},
+                                      <a s=50>free_module</a> <v>k</v> {i | i <m c=0>&lt;</m> <v>n</v>}))
+                       (<a s=87>hom_module_action</a> <v>G</v> (<a s=50>free_module</a> <v>k</v> {i | i <m c=0>&lt;</m> <v>n</v>})
+                          <v>rb</v> <v>rb</v>)) <a s=8>/\</a>
+            <a s=31>lift_kernel</a> <v>G</v> <v>n</v> <v>k</v> <v>rb</v> <a s=66>IN</a> {h | h <a s=7>subgroup_of</a> <v>G</v> <a s=8>/\</a> open_in <v>top</v> h} <a s=8>/\</a>
+            (<a s=3>!</a><v>v</v>. <v>v</v> <a s=66>IN</a> <v>s</v>
+                 <a s=5>==&gt;</a> <a s=31>lift_kernel</a> <v>G</v> <v>n</v> (<a s=90>dual_numbers_ring</a> <v>k</v>)
+                       (<a s=91>tangent_lift</a> <v>n</v> <v>k</v> <v>rb</v> (<v>c</v> <v>v</v>)) <a s=66>IN</a>
+                     {h | h <a s=7>subgroup_of</a> <v>G</v> <a s=8>/\</a> open_in <v>top</v> h})`</t>,
+  <a s=9>REPEAT</a> <a s=64>GEN_TAC</a> <a s=11>THEN</a> <a s=10>STRIP_TAC</a> <a s=11>THEN</a>
+  <a s=39>FIRST_ASSUM</a>(<a s=40>ASSUME_TAC</a> <a s=41>o</a> <a s=42>CONJUNCT1</a> <a s=41>o</a>
+    <a s=43>GEN_REWRITE_RULE</a> <a s=44>I</a> [<a s=46>discrete_group_module</a>]) <a s=11>THEN</a>
+  <a s=65>SUBGOAL_THEN</a>
+   <t>`<a s=3>!</a><v>v</v>. <v>v</v> <a s=66>IN</a> s
+        <a s=5>==&gt;</a> (c:V-&gt;H-&gt;(num-&gt;K)-&gt;num-&gt;K) <v>v</v> <a s=66>IN</a> <a s=89>crossed_homomorphisms</a> G
+              (<a s=86>hom_module</a> k (<a s=50>free_module</a> k {i:num | i <m c=0>&lt;</m> n},
+                             <a s=50>free_module</a> k {i | i <m c=0>&lt;</m> n}))
+              (<a s=87>hom_module_action</a> G (<a s=50>free_module</a> k {i | i <m c=0>&lt;</m> n})
+                 (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K) rb)`</t>
+  <a s=40>ASSUME_TAC</a> <a s=18>THENL</a>
+   [<a s=17>X_GEN_TAC</a> <t>`v:V`</t> <a s=11>THEN</a> <a s=34>DISCH_TAC</a> <a s=11>THEN</a>
+    <a s=73>FIRST_X_ASSUM</a>(<a s=55>MP_TAC</a> <a s=41>o</a> <a s=92>SPEC</a> <t>`v:V`</t>) <a s=11>THEN</a>
+    <a s=19>ASM_SIMP_TAC</a>[<a s=93>continuous_crossed_homomorphisms</a>; <a s=14>IN_ELIM_THM</a>];
+    <a s=38>ALL_TAC</a>] <a s=11>THEN</a>
+  <a s=22>ASM_REWRITE_TAC</a>[<a s=14>IN_ELIM_THM</a>] <a s=11>THEN</a> <a s=15>CONJ_TAC</a> <a s=18>THENL</a>
+   [<a s=19>ASM_SIMP_TAC</a>[<a s=57>LIFT_KERNEL_SUBGROUP</a>] <a s=11>THEN</a> <a s=12>REWRITE_TAC</a>[<a s=35>lift_kernel</a>] <a s=11>THEN</a>
+    <a s=23>MATCH_MP_TAC</a> <a s=36>OPEN_IN_DISCRETE_GROUP_MODULE_FREE_KERNEL</a> <a s=11>THEN</a>
+    <a s=22>ASM_REWRITE_TAC</a>[<a s=37>FINITE_NUMSEG_LT</a>];
+    <a s=17>X_GEN_TAC</a> <t>`v:V`</t> <a s=11>THEN</a> <a s=34>DISCH_TAC</a> <a s=11>THEN</a>
+    <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`G:H group`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>;
+                   <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>; <t>`(c:V-&gt;H-&gt;(num-&gt;K)-&gt;num-&gt;K) v`</t>]
+      <a s=94>TANGENT_LIFT_DEFORMATION_LIFT</a>) <a s=11>THEN</a>
+    <a s=19>ASM_SIMP_TAC</a>[] <a s=11>THEN</a> <a s=34>DISCH_TAC</a> <a s=11>THEN</a> <a s=15>CONJ_TAC</a> <a s=18>THENL</a>
+     [<a s=23>MATCH_MP_TAC</a> <a s=57>LIFT_KERNEL_SUBGROUP</a> <a s=11>THEN</a> <a s=26>ASM_SMT_TAC</a>[<a s=45>deformation_lift</a>];
+      <a s=38>ALL_TAC</a>] <a s=11>THEN</a>
+    <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`G:H group`</t>; <t>`top:H topology`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>;
+                   <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>; <t>`<a s=90>dual_numbers_ring</a>(k:K ring)`</t>;
+                   <t>`<a s=49>FST</a>:K#K-&gt;K`</t>;
+                   <t>`<a s=91>tangent_lift</a> n (k:K ring) (rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K)
+                      ((c:V-&gt;H-&gt;(num-&gt;K)-&gt;num-&gt;K) v)`</t>]
+      <a s=28>CONTINUOUS_DEFORMATION_LIFT_KERNEL</a>) <a s=11>THEN</a>
+    <a s=22>ASM_REWRITE_TAC</a>[] <a s=11>THEN</a> <a s=95>DISCH_THEN</a>(<a s=67>SUBST1_TAC</a> <a s=41>o</a> <a s=74>SYM</a>) <a s=11>THEN</a>
+    <a s=55>MP_TAC</a>(<a s=56>ISPECL</a> [<t>`G:H group`</t>; <t>`top:H topology`</t>; <t>`n:num`</t>; <t>`k:K ring`</t>;
+                   <t>`rb:H-&gt;(num-&gt;K)-&gt;num-&gt;K`</t>; <t>`(c:V-&gt;H-&gt;(num-&gt;K)-&gt;num-&gt;K) v`</t>]
+      <a s=96>CONTINUOUS_TANGENT_LIFT</a>) <a s=11>THEN</a>
+    <a s=19>ASM_SIMP_TAC</a>[]]);;
+</pre></div></main>
+</div>
+<div id="tip" hidden></div>
+<script>window.HOLDOC_FILES=[[3040,"../../hol-light/hol_loader.ml.html"],[516,""],[3072,"../../hol-light/tactics.ml.html"],[3020,"../../hol-light/bool.ml.html"],[3003,"../../hol-light/Multivariate/profinite_groups.ml.html"],[681,"defcondbase.ml.html"],[2956,"../../hol-light/Library/grouptheory.ml.html"],[3069,"../../hol-light/simp.ml.html"],[3068,"../../hol-light/sets.ml.html"],[2996,"../../hol-light/Multivariate/metric.ml.html"],[3070,"../../hol-light/smt.ml.html"],[683,"deformation.ml.html"],[513,"contdeformation.ml.html"],[512,"contcohomology.ml.html"],[3048,"../../hol-light/lib.ml.html"],[3058,"../../hol-light/pair.ml.html"],[2772,"../Library/modules.ml.html"],[3045,"../../hol-light/int.ml.html"],[3065,"../../hol-light/realax.ml.html"],[3017,"../../hol-light/arith.ml.html"],[2764,"../Library/group_cohomology.ml.html"],[3053,"../../hol-light/meson.ml.html"],[3030,"../../hol-light/equal.ml.html"],[3032,"../../hol-light/fusion.ml.html"],[3018,"../../hol-light/basics.ml.html"],[3061,"../../hol-light/printer.ml.html"],[239,"artinlocal.ml.html"]];window.HOLDOC_SYMBOLS=[[0,115,12],[1,50,0],[2,907,115],[3,244,70],[4,99,63],[3,159,69],[5,401,29],[6,2059,1481],[3,98,68],[2,183,16],[2,688,89],[2,134,8],[7,666,55],[5,400,13],[8,63,4],[2,538,67],[2,192,19],[2,472,62],[2,134,9],[7,738,76],[6,2129,218],[9,110,14],[7,675,59],[2,582,73],[4,219,8],[2,474,64],[10,1875,62],[6,2058,206],[1,62,1],[11,57,46],[12,135,4],[5,144,28],[12,134,2],[2,451,59],[2,432,57],[5,143,7],[13,266,6],[8,3596,481],[2,177,14],[2,273,38],[2,249,32],[14,28,7],[3,124,13],[7,640,44],[14,20,3],[11,56,1],[13,137,0],[6,5900,582],[6,30,1464],[15,68,70],[16,2492,606],[17,78,565],[18,1767,256],[19,278,274],[20,166,0],[2,446,58],[3,294,36],[5,149,8],[8,116,15],[6,5888,579],[1,92,2],[6,3341,1487],[9,2215,2678],[9,89,2667],[2,518,65],[2,705,92],[8,39,680],[2,404,53],[6,3340,330],[8,45,1],[8,253,45],[21,981,71],[6,3869,393],[2,698,91],[22,66,7],[14,95,20],[23,652,71],[23,492,52],[14,93,19],[24,259,27],[25,160,32],[22,24,1],[9,2262,288],[1,136,3],[13,138,239],[13,2308,245],[16,4818,610],[20,510,551],[20,167,548],[20,2438,560],[26,594,33],[11,478,53],[3,249,31],[13,2307,51],[11,879,37],[2,639,79],[12,168,3]];window.HOLDOC_SETS=[[51,52,53]];</script>
+<script src="../../static/app.js"></script>
+</body>
+</html>

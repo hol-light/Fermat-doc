@@ -1,0 +1,1 @@
+HOLDOC.defs(1491,[["value","mg_g6_s3_resfield_saved_tie","","FLT/mg_g6_s3_resfield.ml:10"],["value","mg_g6_s3_resfield_saved_interface","","FLT/mg_g6_s3_resfield.ml:18"],["value","G6S3_PROVE_HYP","","FLT/mg_g6_s3_resfield.ml:27"],["value","G6S3_RESIDUE_FIELD_CLAUSES","","FLT/mg_g6_s3_resfield.ml:39"]]);

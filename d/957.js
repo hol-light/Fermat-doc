@@ -1,0 +1,1 @@
+HOLDOC.defs(957,[["value","jzerohecke_opcomm_saved_interface","","FLT/jzerohecke_opcomm.ml:194"],["theorem","HECKE_PIC0_BAR_HOMOMORPHISM","|- !(k:B ring) (h:real->B) (n:num) (q:num).\n     hecke_inputs_along k h n q\n     ==> group_homomorphism (jzero k h n,jzero k h n)\n                            (hecke_pic0_bar k h n q)","FLT/jzerohecke_opcomm.ml:204"]]);

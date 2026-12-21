@@ -1,0 +1,1 @@
+HOLDOC.defs(929,[["value","INV_CARD_INERTIA_MUL_SUM_INDUCED_EQ_FINSUM_UNRAMIFIED","","FLT/inducedinertia.ml:56"]]);
