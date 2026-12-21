@@ -1,1 +1,1 @@
-HOLDOC.shard("lb",[["LBC_QEXP_FIELD_COMPLEX","LBC_QEXP_FIELD_COMPLEX","theorem","src/FLT/mg_ig_w1sq.ml.html#L165","FLT/mg_ig_w1sq.ml"]]);
+HOLDOC.shard("lb",[["lbc_la","lbc_la","type","src/FLT/mg_g6_laurent_bc.ml.html#L217","FLT/mg_g6_laurent_bc.ml"],["lbc_lb","lbc_lb","type","src/FLT/mg_g6_laurent_bc.ml.html#L218","FLT/mg_g6_laurent_bc.ml"],["LBC_QEXP_FIELD_COMPLEX","LBC_QEXP_FIELD_COMPLEX","theorem","src/FLT/mg_ig_w1sq.ml.html#L165","FLT/mg_ig_w1sq.ml"]]);
