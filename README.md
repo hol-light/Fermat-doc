@@ -8,15 +8,11 @@ Served at <https://hol-light.github.io/benchmark-docs/fermat/> (see
 [benchmark-docs](https://github.com/hol-light/benchmark-docs)) and at
 <https://hol-light.github.io/Fermat-doc/>.
 
-Generated from Fermat commit [`3bce51c1c02c`](https://github.com/hol-light-family/Fermat/tree/3bce51c1c02c96cf37473a50e34e52b5e75eba01) (2026-12-13) and HOL Light commit
-[`18bf208633d2`](https://github.com/jrh13/hol-light/tree/18bf208633d206f69a63d7691630ed5ade0626fb) (2026-12-12).
-
 ## Rebuilding
 
-```
-hol-doc --config fermat.toml --workspace /path/to/Fermat \
-        --hol-path /path/to/hol-light -o .
-```
+From hol-doc:
 
-`fermat.toml` is the configuration. A rebuild replaces `src/`, `hol-light/`, `search/`, `static/` and `d/`,
-and rewrites `index.html` and `report.json` (coverage of the name resolution).
+```sh
+uv run hol-doc --config <Fermat-doc dir>/fermat.toml \
+    --workspace <Fermat dir> --hol-path /path/to/hol-light -o <Fermat-doc dir>
+```
